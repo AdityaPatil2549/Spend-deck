@@ -8,6 +8,7 @@ import { useStore } from '@/store';
 import { TextEffect } from '@/components/ui/motion/text-effect';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
 import { formatCurrency } from '@/lib/utils';
+import { sumRupees } from '@/lib/money';
 import { EditExpenseMorph } from '@/components/features/expenses/EditExpenseMorph';
 import { TransactionRow } from '@/components/features/ledger/TransactionRow';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
@@ -25,48 +26,57 @@ export default function DashboardPage() {
   const isHydrated = useHydrated();
   const { openBottomSheet, expenses, budget, isExpensesLoading, categoriesMap, accounts } = useStore();
 
-  const totalSpent = budget?.totalSpent || 0;
+  const monthExpenseOnly = useMemo(
+    () =>
+      expenses.filter(
+        (e) =>
+          !e.isDeleted &&
+          e.type !== 'income' &&
+          (!budget?.id || e.month === budget.id)
+      ),
+    [expenses, budget?.id]
+  );
+
+  const totalSpent = budget?.totalSpent ?? sumRupees(monthExpenseOnly.map((e) => e.amount));
   const budgetAmount = budget?.budgetAmount || 0;
   const totalIncome = budget?.totalIncome || 0;
   const balance = budgetAmount - totalSpent;
   const isOverBudget = balance < 0;
 
-  const { cashBalance, bankBalance, totalWalletBalance, cashLabel, bankLabel } = useMemo(() => {
-    const cashAcc = accounts.find((a) => a.id === 'cash' || a.type === 'cash');
-    const bankAcc = accounts.find((a) => a.id === 'bank' || a.type === 'bank');
-    const total = accounts.reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
+  const { walletItems, totalWalletBalance } = useMemo(() => {
+    const total = sumRupees(accounts.map((a) => Number(a.balance) || 0));
     return {
-      cashBalance: cashAcc?.balance ?? 0,
-      bankBalance: bankAcc?.balance ?? 0,
+      walletItems: accounts,
       totalWalletBalance: total,
-      cashLabel: cashAcc?.name || 'Cash',
-      bankLabel: bankAcc?.name || 'UPI / Bank',
     };
   }, [accounts]);
 
   const recentExpenses = useMemo(() => {
-    return expenses.slice(0, 5).map((exp) => {
-      const cat = categoriesMap.get(exp.categoryId) || categoriesMap.get(DEFAULT_CATEGORY_ID);
-      let timeLabel = 'Recent';
-      try {
-        const date = exp.date.toDate();
-        timeLabel = isToday(date) ? 'Today' : isYesterday(date) ? 'Yesterday' : format(date, 'MMM d');
-      } catch {
-        // Fallback
-      }
+    return expenses
+      .filter((exp) => !exp.isDeleted)
+      .slice(0, 5)
+      .map((exp) => {
+        const cat = categoriesMap.get(exp.categoryId) || categoriesMap.get(DEFAULT_CATEGORY_ID);
+        let timeLabel = 'Recent';
+        try {
+          const date = exp.date.toDate();
+          timeLabel = isToday(date) ? 'Today' : isYesterday(date) ? 'Yesterday' : format(date, 'MMM d');
+        } catch {
+          // Fallback
+        }
 
-      return {
-        id: exp.id,
-        title: exp.note || cat?.name || 'Unknown',
-        categoryName: cat?.name || 'Unknown',
-        amount: exp.amount,
-        timeLabel,
-        icon: cat?.icon,
-        iconColor: cat?.color || '#605850',
-        type: exp.type || 'expense',
-        originalExpense: exp,
-      };
-    });
+        return {
+          id: exp.id,
+          title: exp.note || cat?.name || 'Unknown',
+          categoryName: cat?.name || 'Unknown',
+          amount: exp.amount,
+          timeLabel,
+          icon: cat?.icon,
+          iconColor: cat?.color || '#605850',
+          type: exp.type || 'expense',
+          originalExpense: exp,
+        };
+      });
   }, [expenses, categoriesMap]);
 
   // Zero-CLS Deterministic SSR Layout Shell
@@ -122,40 +132,35 @@ export default function DashboardPage() {
       </section>
 
       {/* Cashew-Inspired Wallets Strip (Compact Above-the-Fold Account Pulse) */}
-      <section aria-label="Wallets overview" className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4">
-        <Link
-          href="/accounts"
-          className="group glass-panel bg-theme-surface border border-theme-border hover:border-theme-accent/40 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 transition-all"
-        >
-          <div className="w-8 h-8 rounded-xl bg-theme-positive/15 text-theme-positive flex items-center justify-center shrink-0">
-            <Banknote className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-theme-secondary truncate">
-              {cashLabel}
-            </span>
-            <span className="block text-sm font-mono font-bold text-theme-primary tabular-nums truncate">
-              {formatCurrency(cashBalance)}
-            </span>
-          </div>
-        </Link>
-
-        <Link
-          href="/accounts"
-          className="group glass-panel bg-theme-surface border border-theme-border hover:border-theme-accent/40 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 transition-all"
-        >
-          <div className="w-8 h-8 rounded-xl bg-theme-accent/15 text-theme-accent flex items-center justify-center shrink-0">
-            <Smartphone className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-wider text-theme-secondary truncate">
-              {bankLabel}
-            </span>
-            <span className="block text-sm font-mono font-bold text-theme-primary tabular-nums truncate">
-              {formatCurrency(bankBalance)}
-            </span>
-          </div>
-        </Link>
+      <section aria-label="Wallets overview" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+        {walletItems.map((acc) => {
+          const isCash = acc.type === 'cash' || acc.id.includes('cash');
+          return (
+            <Link
+              key={acc.id}
+              href="/accounts"
+              className="group glass-panel bg-theme-surface border border-theme-border hover:border-theme-accent/40 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 transition-all"
+            >
+              <div
+                className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  isCash
+                    ? 'bg-theme-positive/15 text-theme-positive'
+                    : 'bg-theme-accent/15 text-theme-accent'
+                }`}
+              >
+                {isCash ? <Banknote className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
+              </div>
+              <div className="min-w-0">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-theme-secondary truncate">
+                  {acc.name}
+                </span>
+                <span className="block text-sm font-mono font-bold text-theme-primary tabular-nums truncate">
+                  {formatCurrency(acc.balance)}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
 
         <Link
           href="/accounts"

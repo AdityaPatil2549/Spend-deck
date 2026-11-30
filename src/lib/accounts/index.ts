@@ -1,6 +1,7 @@
-import { collection, doc, getDocs, setDoc, increment, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, getDocs, setDoc, increment, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase/index';
 import { normalizeAccounts } from './normalize';
+import { toSignedPaise } from '@/lib/money';
 import type { AccountDocument } from '@/types/firestore';
 
 export { normalizeAccounts };
@@ -152,6 +153,7 @@ export async function updateAccountBalance(
 
   const updateData: Record<string, unknown> = {
     balance: increment(amountChange),
+    balancePaise: increment(toSignedPaise(amountChange)),
   };
 
   if (normalizedId === DEFAULT_CASH_ACCOUNT_ID) {
@@ -165,4 +167,32 @@ export async function updateAccountBalance(
   }
 
   await setDoc(accountRef, updateData, { merge: true });
+}
+
+/**
+ * Atomically transfers funds between two accounts in a single Firestore batch.
+ */
+export async function transferAccountBalances(
+  householdId: string,
+  sourceAccountId: string,
+  targetAccountId: string,
+  amount: number
+): Promise<void> {
+  const batch = writeBatch(db);
+  const paise = toSignedPaise(amount);
+  const sourceRef = doc(db, 'households', householdId, 'accounts', sourceAccountId);
+  const targetRef = doc(db, 'households', householdId, 'accounts', targetAccountId);
+
+  batch.set(
+    sourceRef,
+    { balance: increment(-amount), balancePaise: increment(-paise) },
+    { merge: true }
+  );
+  batch.set(
+    targetRef,
+    { balance: increment(amount), balancePaise: increment(paise) },
+    { merge: true }
+  );
+
+  await batch.commit();
 }

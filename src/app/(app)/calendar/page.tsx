@@ -32,6 +32,7 @@ export default function CalendarPage() {
   const isHydrated = useHydrated();
   const expenses = useStore((s) => s.expenses);
   const budget = useStore((s) => s.budget);
+  const addLoadedMonth = useStore((s) => s.addLoadedMonth);
   const openBottomSheetGlobal = useStore((s) => s.openBottomSheet);
 
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -50,10 +51,10 @@ export default function CalendarPage() {
   // Map expenses to days
   const expensesByDay = useMemo(() => {
     return expenses.reduce((acc, expense) => {
-      if (expense.type !== 'income' && expense.date) {
+      if (!expense.isDeleted && expense.type !== 'income' && expense.date) {
         const dayStr = format(expense.date.toDate(), dateFormat);
         if (!acc[dayStr]) acc[dayStr] = { total: 0, count: 0, items: [] };
-        acc[dayStr].total += expense.amount;
+        acc[dayStr].total = Math.round((acc[dayStr].total + expense.amount) * 100) / 100;
         acc[dayStr].count += 1;
         acc[dayStr].items.push(expense);
       }
@@ -69,6 +70,8 @@ export default function CalendarPage() {
     let maxDateStr = '';
 
     const today = new Date();
+    const isViewingCurrentMonth = isSameMonth(currentDate, today);
+    const elapsedDays = isViewingCurrentMonth ? Math.max(1, today.getDate()) : totalDaysInMonth;
 
     for (let d = 1; d <= totalDaysInMonth; d++) {
       const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), d);
@@ -76,7 +79,7 @@ export default function CalendarPage() {
       const dayData = expensesByDay[dStr];
 
       if (dayData && dayData.total > 0) {
-        total += dayData.total;
+        total = Math.round((total + dayData.total) * 100) / 100;
         if (dayData.total > maxSpend) {
           maxSpend = dayData.total;
           maxDateStr = dStr;
@@ -88,8 +91,8 @@ export default function CalendarPage() {
     }
 
     const budgetCap = budget?.budgetAmount || 0;
-    const target = budgetCap > 0 ? budgetCap / totalDaysInMonth : total > 0 ? total / totalDaysInMonth : 500;
-    const average = total / Math.max(1, totalDaysInMonth);
+    const target = budgetCap > 0 ? budgetCap / totalDaysInMonth : total > 0 ? total / elapsedDays : 500;
+    const average = Math.round(total / Math.max(1, elapsedDays));
 
     return {
       monthTotal: total,
@@ -100,8 +103,16 @@ export default function CalendarPage() {
     };
   }, [currentDate, totalDaysInMonth, expensesByDay, budget]);
 
-  const prevMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
-  const nextMonth = () => setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+  const prevMonth = () => {
+    const nextDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+    setCurrentDate(nextDate);
+    addLoadedMonth(format(nextDate, 'yyyy-MM'));
+  };
+  const nextMonth = () => {
+    const nextDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+    setCurrentDate(nextDate);
+    addLoadedMonth(format(nextDate, 'yyyy-MM'));
+  };
 
   const selectedDateExpenses = selectedDateStr ? expensesByDay[selectedDateStr]?.items || [] : [];
 
@@ -282,15 +293,19 @@ export default function CalendarPage() {
               }
             }
 
+            const isInteractive = isCurrentMonth && !isFuture;
             return (
-              <div 
+              <button 
+                type="button"
                 key={dayStr}
-                onClick={() => isCurrentMonth && !isFuture && setSelectedDateStr(dayStr)}
+                disabled={!isInteractive}
+                onClick={() => isInteractive && setSelectedDateStr(dayStr)}
+                aria-label={`${format(day, 'MMMM d, yyyy')}: ${hasExpenses ? `${CURRENCY_SYMBOL}${amount.toFixed(0)} across ${count} transactions` : 'Zero spend'}`}
                 className={`
-                  relative flex flex-col items-center justify-between p-2 sm:p-2.5 rounded-2xl border min-h-[68px] sm:min-h-[92px] transition-all
+                  relative flex flex-col items-center justify-between p-2 sm:p-2.5 rounded-2xl border min-h-[68px] sm:min-h-[92px] transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent
                   ${isCurrentMonth ? intensityClass : 'bg-transparent border-transparent opacity-25 pointer-events-none'}
                   ${isTodayDate ? 'ring-2 ring-theme-accent border-transparent shadow-sm' : ''}
-                  ${isCurrentMonth && !isFuture ? 'cursor-pointer hover:shadow-md active:scale-95' : 'cursor-default'}
+                  ${isInteractive ? 'cursor-pointer hover:shadow-md active:scale-95' : 'cursor-default'}
                 `}
               >
                 <div className="w-full flex items-center justify-between">
@@ -325,7 +340,7 @@ export default function CalendarPage() {
                 ) : (
                   <div className="h-4" />
                 )}
-              </div>
+              </button>
             );
           })}
         </div>

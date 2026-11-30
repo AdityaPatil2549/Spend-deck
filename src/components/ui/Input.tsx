@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, type InputHTMLAttributes } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes } from 'react';
 import { clsx } from 'clsx';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -18,7 +18,8 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
  */
 export const Input = forwardRef<HTMLInputElement, InputProps>(
  ({ label, error, helper, prefix, leftIcon, rightElement, className, id, ...props }, ref) => {
- const inputId = id ?? `input-${label?.toLowerCase().replace(/\s+/g, '-')}`;
+ const generatedId = useId();
+ const inputId = id ?? (label ? `input-${label.toLowerCase().replace(/\s+/g, '-')}-${generatedId}` : generatedId);
 
  return (
  <div className="flex flex-col gap-1.5">

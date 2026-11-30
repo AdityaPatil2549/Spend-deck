@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
+import { acquireBodyScrollLock } from '@/lib/utils/scrollLock';
 import {
   Download,
   Share,
@@ -49,6 +50,21 @@ export function AppDownloadSheet() {
     return () => clearTimeout(timer);
   }, [isMobile, isStandalone, isInstalled]);
 
+  useEffect(() => {
+    if (!isDownloadSheetOpen) return;
+    const releaseLock = acquireBodyScrollLock();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeDownloadSheet();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      releaseLock();
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isDownloadSheetOpen, closeDownloadSheet]);
+
   const handleDismissBanner = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowAutoBanner(false);
@@ -68,7 +84,7 @@ export function AppDownloadSheet() {
 
   return (
     <>
-      {/* 1. Mobile-Only Smart Slide-up Banner (Above BottomNav) */}
+      {/* 1. Mobile-Only Smart Slide-up Banner (Clears BottomNav + Center FAB) */}
       <AnimatePresence>
         {showAutoBanner && !isDownloadSheetOpen && isMobile && (
           <motion.div
@@ -76,23 +92,24 @@ export function AppDownloadSheet() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 50 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="fixed left-3 right-3 bottom-[5.5rem] md:hidden z-[var(--z-fab)] pointer-events-auto"
+            className="fixed left-3 right-3 bottom-[9.5rem] md:hidden z-[var(--z-overlay)] pointer-events-auto"
           >
-            <div
-              onClick={() => {
-                setShowAutoBanner(false);
-                openDownloadSheet();
-              }}
-              className="glass-panel p-3.5 rounded-2xl bg-theme-surface/95 border border-theme-accent/40 shadow-2xl flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all backdrop-blur-xl"
-            >
-              <div className="flex items-center gap-3 min-w-0">
+            <div className="glass-panel p-3.5 rounded-2xl bg-theme-surface/95 border border-theme-accent/40 shadow-2xl flex items-center justify-between gap-3 backdrop-blur-xl">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAutoBanner(false);
+                  openDownloadSheet();
+                }}
+                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent rounded-xl"
+              >
                 <div className="w-10 h-10 rounded-xl bg-theme-accent text-theme-on-accent flex items-center justify-center shrink-0 shadow-sm">
                   <Download className="w-5 h-5 stroke-[2.4]" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="font-bold text-xs text-theme-primary truncate">
-                      Install SpendWise App
+                      Install SpendDeck App
                     </span>
                     <span className="px-1.5 py-0.2 text-[9px] font-mono font-bold uppercase rounded bg-theme-accent/15 text-theme-accent">
                       Offline
@@ -102,13 +119,12 @@ export function AppDownloadSheet() {
                     1-tap install on your phone · Works 100% offline
                   </p>
                 </div>
-              </div>
+              </button>
 
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
+                  onClick={() => {
                     setShowAutoBanner(false);
                     openDownloadSheet();
                   }}
@@ -133,7 +149,12 @@ export function AppDownloadSheet() {
       {/* 2. Full Smartphone Download & Installation Bottom Sheet */}
       <AnimatePresence>
         {isDownloadSheetOpen && (
-          <div className="fixed inset-0 z-[var(--z-modal)] flex items-end sm:items-center justify-center">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="SpendDeck App installation instructions"
+            className="fixed inset-0 z-[var(--z-modal)] flex items-end sm:items-center justify-center"
+          >
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -160,7 +181,7 @@ export function AppDownloadSheet() {
                   <div>
                     <div className="flex items-center gap-2">
                       <h2 className="text-xl font-bold font-display text-theme-primary">
-                        SpendWise App
+                        SpendDeck App
                       </h2>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-theme-accent/15 text-theme-accent border border-theme-accent/20">
                         {isIOS ? 'iPhone' : 'Android'}

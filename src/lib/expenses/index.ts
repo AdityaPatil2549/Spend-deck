@@ -9,6 +9,7 @@ import {
  orderBy,
  limit,
  getDocs,
+ runTransaction,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase/index';
 import { expensesColRef, expenseDocRef, budgetDocRef } from '@/lib/firebase/firestore';
@@ -16,6 +17,7 @@ import type { ExpenseDocument } from '@/types/firestore';
 import type { AddExpenseInput, EditExpenseInput } from '@/types/forms';
 import { EXPENSES_PAGE_SIZE } from '@/config/constants';
 import { getLocalMonthString } from '@/lib/date-sharding';
+import { subtractRupees, toPaise, toSignedPaise } from '@/lib/money';
 
 /**
  * Parses YYYY-MM-DD or YYYY-MM-DDTHH:mm strings as local calendar dates (noon for date-only)
@@ -59,14 +61,16 @@ export const addExpense = async (
   const month = getLocalMonthString(parsedDate);
   const expenseRef = doc(expensesColRef(householdId));
   const budgetRef = budgetDocRef(householdId, month);
-  const accountId = input.accountId || 'cash';
+  const accountId = input.accountId || 'bank';
   const accountRef = doc(db, 'households', householdId, 'accounts', accountId);
 
   const isIncome = input.type === 'income';
   const clientNow = Timestamp.now();
+  const amountPaise = toPaise(input.amount);
 
   const expenseData: Omit<ExpenseDocument, 'id'> = {
     amount: input.amount,
+    amountPaise,
     categoryId: input.categoryId,
     note: input.note?.trim() || null,
     date: Timestamp.fromDate(parsedDate),
@@ -82,17 +86,34 @@ export const addExpense = async (
   batch.set(expenseRef, expenseData);
   
   const budgetUpdate = isIncome 
-    ? { totalIncome: increment(input.amount), updatedAt: serverTimestamp() }
-    : { totalSpent: increment(input.amount), updatedAt: serverTimestamp() };
+    ? {
+        totalIncome: increment(input.amount),
+        totalIncomePaise: increment(amountPaise),
+        updatedAt: serverTimestamp(),
+      }
+    : {
+        totalSpent: increment(input.amount),
+        totalSpentPaise: increment(amountPaise),
+        updatedAt: serverTimestamp(),
+      };
 
   batch.set(
     budgetRef,
-    { id: month, ...budgetUpdate },
+    {
+      id: month,
+      budgetAmount: increment(0),
+      budgetAmountPaise: increment(0),
+      ...budgetUpdate,
+    },
     { merge: true }
   );
 
   const balanceChange = isIncome ? input.amount : -input.amount;
-  const accountPatch: Record<string, unknown> = { balance: increment(balanceChange) };
+  const balanceChangePaise = isIncome ? amountPaise : -amountPaise;
+  const accountPatch: Record<string, unknown> = {
+    balance: increment(balanceChange),
+    balancePaise: increment(balanceChangePaise),
+  };
   if (accountId === 'cash') {
     accountPatch.id = 'cash';
     accountPatch.name = 'Cash';
@@ -175,15 +196,16 @@ export const editExpense = async (
         { merge: true }
       );
     } else {
-      // Same month, same type. Just apply the delta
-      const amountDelta = input.amount - previousAmount;
-      if (amountDelta !== 0) {
+      // Same month, same type. Just apply the delta cleanly via integer paise
+      const amountDelta = subtractRupees(input.amount, previousAmount);
+      const paiseDelta = toSignedPaise(amountDelta);
+      if (paiseDelta !== 0) {
         const budgetRef = budgetDocRef(householdId, newMonth);
         batch.set(
           budgetRef,
           isNewIncome
-            ? { totalIncome: increment(amountDelta), updatedAt: serverTimestamp() }
-            : { totalSpent: increment(amountDelta), updatedAt: serverTimestamp() },
+            ? { totalIncome: increment(amountDelta), totalIncomePaise: increment(paiseDelta), updatedAt: serverTimestamp() }
+            : { totalSpent: increment(amountDelta), totalSpentPaise: increment(paiseDelta), updatedAt: serverTimestamp() },
           { merge: true }
         );
       }
@@ -196,14 +218,15 @@ export const editExpense = async (
   const oldBalanceChange = isOldIncome ? -previousAmount : previousAmount;
 
   if (previousAccountId !== newAccountId) {
-    batch.set(oldAccountRef, { balance: increment(oldBalanceChange) }, { merge: true });
+    batch.set(oldAccountRef, { balance: increment(oldBalanceChange), balancePaise: increment(toSignedPaise(oldBalanceChange)) }, { merge: true });
     const newBalanceChange = isNewIncome ? input.amount : -input.amount;
-    batch.set(newAccountRef, { balance: increment(newBalanceChange) }, { merge: true });
+    batch.set(newAccountRef, { balance: increment(newBalanceChange), balancePaise: increment(toSignedPaise(newBalanceChange)) }, { merge: true });
   } else {
     const newBalanceChange = isNewIncome ? input.amount : -input.amount;
-    const netChange = oldBalanceChange + newBalanceChange;
-    if (netChange !== 0) {
-      batch.set(oldAccountRef, { balance: increment(netChange) }, { merge: true });
+    const netChange = subtractRupees(newBalanceChange, -oldBalanceChange);
+    const netChangePaise = toSignedPaise(netChange);
+    if (netChangePaise !== 0) {
+      batch.set(oldAccountRef, { balance: increment(netChange), balancePaise: increment(netChangePaise) }, { merge: true });
     }
   }
 
@@ -225,33 +248,45 @@ export const softDeleteExpense = async (
   const expenseRef = expenseDocRef(householdId, expenseId);
   const budgetRef = budgetDocRef(householdId, month);
   const accountRef = doc(db, 'households', householdId, 'accounts', accountId);
+  const amountPaise = toPaise(amount);
 
-  const batch = writeBatch(db);
-  batch.update(expenseRef, {
-    isDeleted: true,
-    updatedAt: serverTimestamp(),
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(expenseRef);
+    if (!snap.exists() || snap.data()?.isDeleted === true) {
+      return;
+    }
+
+    tx.update(expenseRef, {
+      isDeleted: true,
+      updatedAt: serverTimestamp(),
+    });
+
+    const budgetUpdate =
+      type === 'income'
+        ? {
+            totalIncome: increment(-amount),
+            totalIncomePaise: increment(-amountPaise),
+            updatedAt: serverTimestamp(),
+          }
+        : {
+            totalSpent: increment(-amount),
+            totalSpentPaise: increment(-amountPaise),
+            updatedAt: serverTimestamp(),
+          };
+    tx.set(budgetRef, budgetUpdate, { merge: true });
+
+    const balanceChange = type === 'income' ? -amount : amount;
+    const balanceChangePaise = type === 'income' ? -amountPaise : amountPaise;
+    tx.set(
+      accountRef,
+      { balance: increment(balanceChange), balancePaise: increment(balanceChangePaise) },
+      { merge: true }
+    );
   });
-  
-  const budgetUpdate = type === 'income' 
-    ? { totalIncome: increment(-amount), updatedAt: serverTimestamp() }
-    : { totalSpent: increment(-amount), updatedAt: serverTimestamp() };
-
-  batch.set(
-    budgetRef,
-    budgetUpdate,
-    { merge: true }
-  );
-
-  // Reverse account balance
-  const balanceChange = type === 'income' ? -amount : amount;
-  batch.set(accountRef, { balance: increment(balanceChange) }, { merge: true });
-
-  await batch.commit();
 };
 
 /**
- * Restore a soft-deleted expense (undo delete).
- * Re-adds the amount to the budget total and account balance.
+ * Restore a soft-deleted expense (undo delete) inside an idempotent transaction.
  */
 export const restoreExpense = async (
   householdId: string,
@@ -264,28 +299,41 @@ export const restoreExpense = async (
   const expenseRef = expenseDocRef(householdId, expenseId);
   const budgetRef = budgetDocRef(householdId, month);
   const accountRef = doc(db, 'households', householdId, 'accounts', accountId);
+  const amountPaise = toPaise(amount);
 
-  const batch = writeBatch(db);
-  batch.update(expenseRef, {
-    isDeleted: false,
-    updatedAt: serverTimestamp(),
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(expenseRef);
+    if (!snap.exists() || snap.data()?.isDeleted === false) {
+      return;
+    }
+
+    tx.update(expenseRef, {
+      isDeleted: false,
+      updatedAt: serverTimestamp(),
+    });
+
+    const budgetUpdate =
+      type === 'income'
+        ? {
+            totalIncome: increment(amount),
+            totalIncomePaise: increment(amountPaise),
+            updatedAt: serverTimestamp(),
+          }
+        : {
+            totalSpent: increment(amount),
+            totalSpentPaise: increment(amountPaise),
+            updatedAt: serverTimestamp(),
+          };
+    tx.set(budgetRef, budgetUpdate, { merge: true });
+
+    const balanceChange = type === 'income' ? amount : -amount;
+    const balanceChangePaise = type === 'income' ? amountPaise : -amountPaise;
+    tx.set(
+      accountRef,
+      { balance: increment(balanceChange), balancePaise: increment(balanceChangePaise) },
+      { merge: true }
+    );
   });
-
-  const budgetUpdate = type === 'income'
-    ? { totalIncome: increment(amount), updatedAt: serverTimestamp() }
-    : { totalSpent: increment(amount), updatedAt: serverTimestamp() };
-
-  batch.set(
-    budgetRef,
-    budgetUpdate,
-    { merge: true }
-  );
-
-  // Restore account balance
-  const balanceChange = type === 'income' ? amount : -amount;
-  batch.set(accountRef, { balance: increment(balanceChange) }, { merge: true });
-
-  await batch.commit();
 };
 
 /**

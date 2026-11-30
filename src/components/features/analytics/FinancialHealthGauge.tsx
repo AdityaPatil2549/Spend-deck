@@ -29,15 +29,15 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
     <>
       <div className="w-full rounded-[28px] p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between">
         {/* Top Header */}
-        <div className="flex justify-between items-start">
-          <div className="flex items-center gap-2.5">
+        <div className="flex justify-between items-start gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div
               className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0"
               style={{ backgroundColor: `${color}15`, color: color }}
             >
               <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h3 className="font-sans text-base font-bold text-theme-primary tracking-tight">
                   Financial Health Score
@@ -46,7 +46,7 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
                   type="button"
                   onClick={() => setShowModal(true)}
                   aria-label="How health score is calculated"
-                  className="text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+                  className="text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer shrink-0"
                 >
                   <Info className="w-3.5 h-3.5" />
                 </button>
@@ -59,7 +59,7 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
 
           {/* Tier Badge */}
           <span
-            className="px-3 py-1 rounded-full text-xs font-bold border capitalize"
+            className="px-3 py-1 rounded-full text-xs font-bold border capitalize whitespace-nowrap shrink-0"
             style={{
               backgroundColor: `${color}15`,
               color: color,
@@ -79,7 +79,7 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
             </p>
           </div>
         ) : (
-          <div className="my-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="my-5 flex flex-col gap-4">
             <div className="space-y-1">
               <div className="flex items-baseline gap-2">
                 <span className="font-sans text-5xl font-extrabold text-theme-primary tracking-tight tabular-nums">
@@ -87,47 +87,47 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
                 </span>
                 <span className="text-sm font-semibold text-theme-secondary">/ 100</span>
               </div>
-              <p className="text-xs text-theme-secondary leading-snug max-w-xs">
+              <p className="text-xs text-theme-secondary leading-snug">
                 {recommendation || 'Your financial pacing is stable and balanced.'}
               </p>
             </div>
 
             {/* 5-Variable Metric Score Pill Matrix (sum = score) */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-right">
-              <div className="p-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-left">
+              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
+                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
                   Savings
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
                   {metrics?.savings?.score ?? 0}/{metrics?.savings?.maxScore ?? 25}
                 </strong>
               </div>
-              <div className="p-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider">
+              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
+                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
                   Velocity
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
                   {metrics?.burnRate?.score ?? 0}/{metrics?.burnRate?.maxScore ?? 25}
                 </strong>
               </div>
-              <div className="p-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider">
+              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
+                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
                   Stability
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
                   {metrics?.volatility?.score ?? 0}/{metrics?.volatility?.maxScore ?? 20}
                 </strong>
               </div>
-              <div className="p-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider">
+              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
+                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
                   Essential
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
                   {metrics?.allocation?.score ?? 0}/{metrics?.allocation?.maxScore ?? 15}
                 </strong>
               </div>
-              <div className="p-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs col-span-2 sm:col-span-2">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider">
+              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs col-span-2 sm:col-span-2 min-w-0">
+                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
                   MoM Momentum
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">

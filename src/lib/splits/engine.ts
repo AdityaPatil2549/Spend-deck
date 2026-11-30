@@ -1,4 +1,7 @@
 import type { SplitExpenseDocument, SplitGroupMember, SplitMode, SplitShareAllocation } from '@/types/firestore';
+import { toPaise, fromPaise, formatPaise } from '@/lib/money';
+
+export { toPaise, fromPaise, formatPaise };
 
 export interface SplitInputSpec {
   totalPaise: number;
@@ -19,29 +22,6 @@ export interface DebtTransfer {
   toId: string;
   toName: string;
   amountPaise: number;
-}
-
-/** Convert rupees to integer paise using nearest-cent rounding. */
-export function toPaise(rupees: number): number {
-  if (!Number.isFinite(rupees) || rupees <= 0) return 0;
-  return Math.round(rupees * 100);
-}
-
-/** Convert integer paise back to rupee float (2 decimals). */
-export function fromPaise(paise: number): number {
-  return Math.round(paise) / 100;
-}
-
-/** Format integer paise cleanly as INR string without trailing .00 when exact. */
-export function formatPaise(paise: number, symbol = '₹'): string {
-  const abs = Math.abs(Math.round(paise));
-  const rupees = abs / 100;
-  const isWhole = abs % 100 === 0;
-  const formatted = rupees.toLocaleString('en-IN', {
-    minimumFractionDigits: isWhole ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return `${paise < 0 ? '-' : ''}${symbol}${formatted}`;
 }
 
 /**
@@ -357,7 +337,7 @@ export function buildUpiDeepLink(params: {
     pn: params.payeeName.trim() || 'Friend',
     am: amountStr,
     cu: 'INR',
-    tn: params.note?.trim() || 'SpendWise settlement',
+    tn: params.note?.trim() || 'SpendDeck settlement',
   });
 
   return `upi://pay?${query.toString()}`;

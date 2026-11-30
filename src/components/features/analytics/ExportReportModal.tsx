@@ -2,9 +2,12 @@
 
 import React, { useState } from 'react';
 import { generateMonthlyPDFReport } from '@/lib/export/pdfReport';
+import { downloadCsvFile } from '@/lib/export/csvExport';
 import { format } from 'date-fns';
 import { triggerHaptic } from '@/lib/haptics';
 import { FileDown, FileText, Table } from 'lucide-react';
+import { useStore } from '@/store';
+import { logger } from '@/lib/telemetry/logger';
 import {
   Dialog,
   DialogContent,
@@ -29,18 +32,22 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
   expenses,
   budget,
   categoriesMap,
+  householdId,
 }) => {
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [isExportingCSV, setIsExportingCSV] = useState(false);
+  const user = useStore((s) => s.user);
+  const addToast = useStore((s) => s.addToast);
 
   if (!isOpen) return null;
 
+  const activeExpenses = expenses.filter((e) => !e.isDeleted);
   const currentMonthName = format(new Date(), 'MMMM yyyy');
-  const currentMonthId = format(new Date(), 'yyyy-MM');
+  const currentMonthId = budget?.id || format(new Date(), 'yyyy-MM');
   const monthlyIncome = budget?.totalIncome || 0;
   const totalSpent = budget?.totalSpent || 0;
   const budgetAmount = budget?.budgetAmount || 0;
-  const balance = budgetAmount - totalSpent;
+  const balance = monthlyIncome > 0 ? monthlyIncome - totalSpent : budgetAmount - totalSpent;
 
   const handleExportPDF = () => {
     setIsExportingPDF(true);
@@ -48,18 +55,20 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
     try {
       generateMonthlyPDFReport({
         monthName: currentMonthName,
-        userDisplayName: 'Student User',
-        householdName: 'Personal Household',
+        userDisplayName: user?.displayName || user?.email?.split('@')[0] || 'SpendDeck User',
+        householdName: householdId === 'guest_demo_household' ? 'Guest Demo Sandbox' : 'SpendDeck Household',
         monthlyIncome,
         totalSpent,
         budgetAmount,
         balance,
-        expenses,
+        expenses: activeExpenses,
         categoriesMap,
       });
       triggerHaptic('heavy');
+      addToast({ type: 'success', message: 'PDF statement downloaded.' });
     } catch (err) {
-      console.error('Failed to export PDF:', err);
+      logger.error('Failed to export PDF', err);
+      addToast({ type: 'error', message: 'Failed to export PDF statement.' });
     } finally {
       setIsExportingPDF(false);
       onClose();
@@ -71,7 +80,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
     triggerHaptic('medium');
     try {
       const headers = ['Date', 'Category', 'Note', 'Amount', 'Type', 'Payment Mode'];
-      const rows = expenses.map((exp) => {
+      const rows = activeExpenses.map((exp) => {
         const cat = categoriesMap.get(exp.categoryId)?.name || 'General';
         let dateStr = '';
         try {
@@ -81,29 +90,20 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
         }
         return [
           dateStr,
-          `"${cat}"`,
-          `"${exp.note || ''}"`,
-          exp.amount,
+          cat,
+          exp.note || '',
+          exp.amount.toFixed(2),
           exp.type || 'expense',
           exp.accountId || 'upi',
         ];
       });
 
-      const csvContent =
-        'data:text/csv;charset=utf-8,' +
-        [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `SpendWise-Ledger-${currentMonthId}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
+      downloadCsvFile(`SpendDeck-Ledger-${currentMonthId}.csv`, headers, rows);
       triggerHaptic('heavy');
+      addToast({ type: 'success', message: 'CSV spreadsheet downloaded.' });
     } catch (err) {
-      console.error('Failed to export CSV:', err);
+      logger.error('Failed to export CSV', err);
+      addToast({ type: 'error', message: 'Failed to export CSV spreadsheet.' });
     } finally {
       setIsExportingCSV(false);
       onClose();

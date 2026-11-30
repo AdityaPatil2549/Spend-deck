@@ -2,31 +2,37 @@ import { CURRENCY_SYMBOL, LOCALE } from '@/config/constants';
 
 /**
  * Format a number as an Indian Rupee currency string.
- * Examples: 15000 → "₹15,000", 1500.50 → "₹1,500.50"
+ * Examples: 15000 → "₹15,000", 1500.50 → "₹1,500.50", -500 → "-₹500"
  */
 export const formatCurrency = (amount: number, showDecimals: boolean = false): string => {
-  if (isNaN(amount)) return `${CURRENCY_SYMBOL}\u00A00`;
+  if (!Number.isFinite(amount)) return `${CURRENCY_SYMBOL}0`;
+  const isNegative = amount < 0;
+  const absAmount = Math.abs(amount);
   const formatted = new Intl.NumberFormat(LOCALE, {
-    style: 'currency',
-    currency: 'INR',
     minimumFractionDigits: showDecimals ? 2 : 0,
-    maximumFractionDigits: showDecimals ? 2 : (amount % 1 === 0 ? 0 : 2),
-  }).format(amount);
-  return formatted.replace(/^₹\s*/, '₹\u00A0');
+    maximumFractionDigits: showDecimals ? 2 : absAmount % 1 === 0 ? 0 : 2,
+  }).format(absAmount);
+  return `${isNegative ? '-' : ''}${CURRENCY_SYMBOL}${formatted}`;
 };
 
 /**
  * Format a number as a compact Indian Rupee string for tight spaces.
- * Examples: 15000 → "₹15K", 1500000 → "₹15L"
+ * Examples: 15000 → "₹15.0K", 150000 → "₹1.5L", 15000000 → "₹1.5Cr"
  */
 export const formatCurrencyCompact = (amount: number): string => {
- if (amount >= 10_00_000) {
- return `${CURRENCY_SYMBOL}${(amount / 10_00_000).toFixed(1)}L`;
- }
- if (amount >= 1000) {
- return `${CURRENCY_SYMBOL}${(amount / 1000).toFixed(1)}K`;
- }
- return formatCurrency(amount);
+  if (!Number.isFinite(amount)) return `${CURRENCY_SYMBOL}0`;
+  const sign = amount < 0 ? '-' : '';
+  const abs = Math.abs(amount);
+  if (abs >= 1_00_00_000) {
+    return `${sign}${CURRENCY_SYMBOL}${(abs / 1_00_00_000).toFixed(1)}Cr`;
+  }
+  if (abs >= 1_00_000) {
+    return `${sign}${CURRENCY_SYMBOL}${(abs / 1_00_000).toFixed(1)}L`;
+  }
+  if (abs >= 1000) {
+    return `${sign}${CURRENCY_SYMBOL}${(abs / 1000).toFixed(1)}K`;
+  }
+  return formatCurrency(amount);
 };
 
 /**

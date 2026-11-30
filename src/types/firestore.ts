@@ -56,10 +56,16 @@ export interface BudgetDocument {
  id: string;
  /** User's defined monthly allowance */
  budgetAmount: number;
+ /** Integer minor units (paise) expand-contract companion */
+ budgetAmountPaise?: number;
  /** System-calculated running total of all non-deleted expenses for this month */
  totalSpent: number;
+ /** Integer minor units (paise) expand-contract companion */
+ totalSpentPaise?: number;
  /** System-calculated running total of all non-deleted income for this month */
  totalIncome?: number;
+ /** Integer minor units (paise) expand-contract companion */
+ totalIncomePaise?: number;
  /** Optional map of categoryId to specific budget allowance */
  categoryBudgets?: Record<string, number>;
  createdAt: Timestamp;
@@ -75,6 +81,8 @@ export interface ExpenseDocument {
  id: string;
  /** Amount in INR (always positive) */
  amount: number;
+ /** Integer minor units (paise) expand-contract companion */
+ amountPaise?: number;
  /** Foreign key referencing the category ID in /users/{uid}/categories/ */
  categoryId: string;
  /** Optional user note, max 200 characters */
@@ -124,12 +132,14 @@ export interface AccountDocument {
   name: string;
   type: 'bank' | 'cash' | 'credit';
   balance: number;
+  balancePaise?: number;
   createdAt: Timestamp;
 }
 
 export interface ScheduledTransactionDocument {
   id: string;
   amount: number;
+  amountPaise?: number;
   categoryId: string;
   accountId?: string;
   note: string | null;
@@ -148,7 +158,9 @@ export interface GoalDocument {
   id: string;
   name: string;
   targetAmount: number;
+  targetAmountPaise?: number;
   currentAmount: number;
+  currentAmountPaise?: number;
   category?: string;
   targetDate?: Timestamp;
   color?: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Wallet, TrendingDown } from 'lucide-react';
 import { useStore } from '@/store';
 import { formatCurrency } from '@/lib/utils/format';

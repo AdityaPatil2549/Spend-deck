@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { 
   PiggyBank, 
@@ -83,8 +83,18 @@ export default function MoreToolsPage() {
   const accounts = useStore((s) => s.accounts);
   const budget = useStore((s) => s.budget);
   const goals = useStore((s) => s.goals);
+  const householdId = useStore((s) => s.householdId);
+  const loadGoals = useStore((s) => s.loadGoals);
   const { isStandalone, openDownloadSheet } = useMobileInstall();
   const totalBalance = accounts.reduce((acc, a) => acc + (a.balance || 0), 0);
+
+  useEffect(() => {
+    if (householdId) {
+      loadGoals(householdId);
+    }
+  }, [householdId, loadGoals]);
+
+  const activeGoalsCount = goals.filter((g) => !g.isCompleted).length;
 
   const PRIMARY_TOOLS: ToolCardProps[] = [
     {
@@ -105,7 +115,7 @@ export default function MoreToolsPage() {
       badge: 'Milestones',
       iconColor: 'text-theme-accent',
       iconBg: 'bg-theme-accent/10',
-      stat: `${goals?.length || 0} Active Goals`
+      stat: `${activeGoalsCount} Active Goals`
     },
     {
       title: 'Split Expense',
@@ -207,14 +217,14 @@ export default function MoreToolsPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-headline font-bold text-base text-theme-primary">
-                    Install SpendWise on Phone
+                    Install SpendDeck on Phone
                   </h3>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-theme-positive/15 text-theme-positive border border-theme-positive/20">
                     100% Offline
                   </span>
                 </div>
                 <p className="text-xs text-theme-secondary mt-0.5 max-w-xl">
-                  Download SpendWise directly onto your smartphone home screen. Track spends in Airplane Mode with zero latency and automatic cloud sync.
+                  Download SpendDeck directly onto your smartphone home screen. Track spends in Airplane Mode with zero latency and automatic cloud sync.
                 </p>
               </div>
             </div>

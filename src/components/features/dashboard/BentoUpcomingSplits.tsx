@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useStore } from '@/store';
 import { formatCurrency } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
-import { addExpense } from '@/lib/expenses/index';
+import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
 import { differenceInCalendarDays } from 'date-fns';
 import {
   CalendarClock,
@@ -18,9 +18,11 @@ import {
 import type { ScheduledTransactionDocument } from '@/types/firestore';
 import { computeNextDueDate, updateScheduledTransaction } from '@/lib/scheduled';
 import { Timestamp } from 'firebase/firestore';
+import { logger } from '@/lib/telemetry/logger';
 
 export const BentoUpcomingSplits: React.FC = () => {
-  const { user, householdId, accounts, scheduledTransactions, addToast, categoriesMap, removeScheduledOptimistic, updateScheduledOptimistic } = useStore();
+  const { user, householdId, accounts, scheduledTransactions, addToast, categoriesMap, removeScheduledOptimistic, updateScheduledOptimistic, adjustTotalSpentOptimistic } = useStore();
+  const addExpenseMutation = useAddExpenseMutation();
   const [payingId, setPayingId] = useState<string | null>(null);
 
   // Filter scheduled items due within the next 7 days
@@ -48,23 +50,32 @@ export const BentoUpcomingSplits: React.FC = () => {
     setPayingId(bill.id);
 
     try {
-      await addExpense(targetHousehold, user.uid, {
-        amount: bill.amount,
-        categoryId: bill.categoryId,
-        note: bill.note || (bill.frequency === 'one-time' ? 'One-Time Bill' : 'Recurring Bill'),
-        date: new Date().toISOString(),
-        accountId,
+      await addExpenseMutation.mutateAsync({
+        householdId: targetHousehold,
+        userId: user.uid,
+        input: {
+          amount: bill.amount,
+          categoryId: bill.categoryId,
+          note: bill.note || (bill.frequency === 'one-time' ? 'One-Time Bill' : 'Recurring Bill'),
+          date: new Date().toISOString(),
+          accountId,
+        },
       });
+      adjustTotalSpentOptimistic(bill.amount);
 
       if (bill.frequency === 'one-time') {
         removeScheduledOptimistic(bill.id);
-        updateScheduledTransaction(targetHousehold, bill.id, { isActive: false }).catch(() => {});
+        if (targetHousehold !== 'guest_demo_household') {
+          await updateScheduledTransaction(targetHousehold, bill.id, { isActive: false });
+        }
       } else {
         const nextDue = Timestamp.fromDate(
           computeNextDueDate(bill.nextDueDate.toDate(), bill.frequency)
         );
         updateScheduledOptimistic({ ...bill, nextDueDate: nextDue });
-        updateScheduledTransaction(targetHousehold, bill.id, { nextDueDate: nextDue }).catch(() => {});
+        if (targetHousehold !== 'guest_demo_household') {
+          await updateScheduledTransaction(targetHousehold, bill.id, { nextDueDate: nextDue });
+        }
       }
 
       triggerHaptic('heavy');
@@ -73,7 +84,7 @@ export const BentoUpcomingSplits: React.FC = () => {
         message: `Marked "${bill.note || 'Bill'}" as paid (${formatCurrency(bill.amount)})`,
       });
     } catch (err) {
-      console.error('Failed to log recurring bill:', err);
+      logger.error('Failed to log recurring bill', err);
       addToast({ type: 'error', message: 'Failed to record bill payment.' });
     } finally {
       setPayingId(null);
@@ -83,7 +94,7 @@ export const BentoUpcomingSplits: React.FC = () => {
   const handleWhatsAppReminder = () => {
     triggerHaptic('light');
     const text = encodeURIComponent(
-      'Hey! Friendly reminder to check and settle our shared expenses on SpendWise.'
+      'Hey! Friendly reminder to check and settle our shared expenses on SpendDeck.'
     );
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };

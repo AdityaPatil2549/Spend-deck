@@ -1,0 +1,182 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+async function enterGuestDemo(page: Page) {
+  await page.goto('/login');
+  await expect(page.locator('#guest-demo-btn')).toBeVisible();
+  await page.locator('#guest-demo-btn').click();
+  await page.waitForURL('**/dashboard', { timeout: 15_000 });
+  await expect(page.getByText('Remaining This Month', { exact: false }).first()).toBeVisible();
+}
+
+test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
+  test('Guest demo login, unified budget/wallet metrics, fast log & persistence', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await enterGuestDemo(page);
+
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toContain('NaN');
+    expect(bodyText).not.toContain('undefined');
+    expect(bodyText).toContain('8,000');
+    expect(bodyText).toContain('1,445');
+    expect(bodyText).toContain('6,555');
+    expect(bodyText).toContain('6,580');
+
+    // Fast-log Chai preset (₹15) on dashboard
+    const chaiButton = page.getByRole('button', { name: /Chai/i }).first();
+    await expect(chaiButton).toBeVisible();
+    await chaiButton.click();
+
+    await expect(page.locator('body')).toContainText('1,460');
+
+    // Reload and confirm IndexedDB/Guest persistence doesn't crash or show NaN
+    await page.reload();
+    await page.waitForURL('**/dashboard');
+    await expect(page.locator('body')).not.toContainText('NaN');
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors.filter((e) => !e.includes('favicon'))).toEqual([]);
+  });
+
+  test('All core routes render cleanly without broken links, NaN, or double-plus labels', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await enterGuestDemo(page);
+
+    const routes = [
+      '/transactions',
+      '/expenses',
+      '/analytics',
+      '/accounts',
+      '/goals',
+      '/scheduled',
+      '/calendar',
+      '/tags',
+      '/custom',
+      '/split',
+      '/more',
+      '/settings',
+      '/settings/preferences',
+      '/settings/limits',
+      '/settings/export',
+      '/settings/categories',
+    ];
+
+    for (const route of routes) {
+      await page.goto(route);
+      await page.waitForLoadState('domcontentloaded');
+      const text = await page.locator('body').innerText();
+      expect(text, `Route ${route} should not render NaN`).not.toContain('NaN');
+      expect(text, `Route ${route} should not 404`).not.toContain('This page could not be found');
+
+      if (route === '/scheduled') {
+        expect(text).not.toContain('+ + Add');
+        await expect(page.getByRole('button', { name: 'Add Commitment or Bill' })).toContainText('Add Bill / Due');
+      }
+
+      if (route === '/analytics') {
+        await expect(page.locator('svg').first()).toBeVisible();
+      }
+    }
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Modal Escape dismissal and mobile responsive viewport check', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await enterGuestDemo(page);
+
+    // Check zero horizontal overflow on mobile
+    const overflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > document.documentElement.clientWidth;
+    });
+    expect(overflow).toBe(false);
+
+    // Open Add Expense modal via mobile FAB and dismiss with Escape
+    const fab = page.getByRole('button', { name: 'Add Expense' }).first();
+    await expect(fab).toBeVisible();
+    await fab.click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test('WCAG AA automated accessibility check via Axe across primary routes', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.locator('#guest-demo-btn')).toBeVisible();
+    await page.waitForTimeout(700);
+    const loginResults = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    const loginCritical = loginResults.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+    expect(loginCritical, `Login WCAG violations: ${JSON.stringify(loginCritical)}`).toEqual([]);
+
+    await enterGuestDemo(page);
+
+    for (const route of ['/dashboard', '/analytics', '/split', '/settings/limits', '/settings/preferences']) {
+      await page.goto(route);
+      await page.waitForLoadState('domcontentloaded');
+      await page.waitForTimeout(500);
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa'])
+        .analyze();
+      const serious = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+      expect(serious, `Route ${route} WCAG violations: ${JSON.stringify(serious)}`).toEqual([]);
+    }
+  });
+
+  test('Guest demo sign-out cleanly returns to /login without bouncing back', async ({ page }) => {
+    await enterGuestDemo(page);
+
+    const profileBtn = page.getByRole('button', { name: 'Open user profile menu' });
+    await expect(profileBtn).toBeVisible();
+    await profileBtn.click();
+
+    const signOutBtn = page.getByRole('button', { name: /Sign Out/i });
+    await expect(signOutBtn).toBeVisible();
+    await signOutBtn.click();
+
+    await page.waitForURL('**/login', { timeout: 15_000 });
+    await expect(page.locator('#guest-demo-btn')).toBeVisible();
+  });
+
+  test('Theme Studio renders 20 self-themed specimen cards with hover preview and switching', async ({ page }) => {
+    await enterGuestDemo(page);
+    await page.goto('/settings/preferences');
+
+    const porcelainCard = page.locator('[data-theme-card="light"]');
+    const warmPaperCard = page.locator('[data-theme-card="atelier-paper"]');
+    const pitchBlackCard = page.locator('[data-theme-card="oled-pro"]');
+
+    await expect(porcelainCard).toBeVisible();
+    await expect(warmPaperCard).toBeVisible();
+    await expect(pitchBlackCard).toBeVisible();
+
+    const colors = await Promise.all([
+      porcelainCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+      warmPaperCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+      pitchBlackCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+    ]);
+
+    expect(colors[0]).toBe('rgb(248, 250, 252)');
+    expect(colors[1]).toBe('rgb(246, 240, 228)');
+    expect(colors[2]).toBe('rgb(0, 0, 0)');
+
+    await warmPaperCard.hover();
+    await expect(page.getByText('Preview', { exact: true })).toBeVisible();
+    await expect(page.getByText('Japanese hand-laid washi stationery', { exact: false })).toBeVisible();
+
+    await warmPaperCard.click();
+    await expect(page.locator('html')).toHaveClass(/atelier-paper/);
+  });
+});

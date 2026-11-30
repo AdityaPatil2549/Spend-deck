@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useAuthGuard } from '@/hooks/useAuth';
 import { useStore } from '@/store';
 import { signOut } from '@/lib/firebase/auth';
+import { exitGuestDemo } from '@/lib/demo/guestData';
 import { useRouter } from 'next/navigation';
 import {
   LogOut,
@@ -11,6 +12,7 @@ import {
   Palette,
   FolderKanban,
   SlidersHorizontal,
+  Sliders,
   ChevronRight,
   Tags,
   Sparkles,
@@ -25,10 +27,13 @@ export default function SettingsPage() {
 
   const handleSignOut = async () => {
     try {
-      await signOut();
-      const { useStore } = await import('@/store');
-      useStore.getState().setUser(null);
-      useStore.getState().setHouseholdId(null);
+      const isGuest =
+        user?.uid === 'guest_demo_user' ||
+        (typeof window !== 'undefined' && localStorage.getItem('spendwise_guest_mode') === 'true');
+      if (!isGuest) {
+        await signOut();
+      }
+      exitGuestDemo(useStore.getState());
       router.push('/login');
     } catch {
       addToast({ type: 'error', message: 'Sign out failed.' });
@@ -49,10 +54,10 @@ export default function SettingsPage() {
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-theme-accent mb-0.5">
                 <Sparkles className="w-3 h-3" />
-                <span>SpendWise Studio</span>
+                <span>SpendDeck Studio</span>
               </div>
               <h1 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-theme-primary truncate">
-                {user?.displayName || 'SpendWise User'}
+                {user?.displayName || 'SpendDeck User'}
               </h1>
               <p className="text-theme-secondary text-xs sm:text-sm truncate font-sans">
                 {user?.email}
@@ -74,8 +79,9 @@ export default function SettingsPage() {
         <section className="rounded-3xl bg-theme-surface/80 border border-theme-border/60 p-4 sm:p-5 shadow-sm">
           <button
             type="button"
+            aria-expanded={isThemesExpanded}
             onClick={() => setIsThemesExpanded((prev) => !prev)}
-            className="w-full flex items-center justify-between gap-3 text-left cursor-pointer group"
+            className="w-full flex items-center justify-between gap-3 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent rounded-2xl"
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-theme-accent/15 text-theme-accent flex items-center justify-center">
@@ -138,6 +144,23 @@ export default function SettingsPage() {
                   <span className="font-semibold text-sm block">Adjust Category Limits</span>
                   <span className="text-xs text-theme-secondary">
                     Tune monthly allowance and per-category caps
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-theme-secondary opacity-70" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push('/settings/preferences')}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
+            >
+              <div className="flex items-center gap-3.5 text-theme-primary">
+                <Sliders className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
+                <div className="text-left">
+                  <span className="font-semibold text-sm block">App Preferences &amp; Haptics</span>
+                  <span className="text-xs text-theme-secondary">
+                    Manage tactile vibration feedback and visual themes
                   </span>
                 </div>
               </div>

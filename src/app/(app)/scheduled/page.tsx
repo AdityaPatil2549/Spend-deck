@@ -5,7 +5,6 @@ import { useStore } from '@/store';
 import { Plus, ChevronDown, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { useHydrated } from '@/hooks/useHydrated';
 import { CURRENCY_SYMBOL } from '@/config/constants';
-import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -22,8 +21,10 @@ import {
   deleteScheduledTransaction,
   updateScheduledTransaction,
 } from '@/lib/scheduled';
-import { addExpense, parseExpenseDate } from '@/lib/expenses';
+import { parseExpenseDate } from '@/lib/expenses';
+import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
 import { formatCurrency } from '@/lib/utils';
+import { logger } from '@/lib/telemetry/logger';
 import { Timestamp } from 'firebase/firestore';
 import type { ScheduledTransactionDocument } from '@/types/firestore';
 
@@ -36,9 +37,10 @@ export default function ScheduledPage() {
   const accounts = useStore(s => s.accounts);
   const addScheduledOptimistic = useStore(s => s.addScheduledOptimistic);
   const removeScheduledOptimistic = useStore(s => s.removeScheduledOptimistic);
-  const addExpenseOptimistic = useStore(s => s.addExpenseOptimistic);
-  const removeExpenseOptimistic = useStore(s => s.removeExpenseOptimistic);
+  const updateScheduledOptimistic = useStore(s => s.updateScheduledOptimistic);
+  const adjustTotalSpentOptimistic = useStore(s => s.adjustTotalSpentOptimistic);
   const addToast = useStore(s => s.addToast);
+  const addExpenseMutation = useAddExpenseMutation();
   
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'bills' | 'subscriptions'>('all');
@@ -137,10 +139,20 @@ export default function ScheduledPage() {
     setNote('');
     setCategoryId('');
     setStartDate(dateToInputValue());
-    
-    const created = await addScheduledTransaction(targetHousehold, payload);
-    removeScheduledOptimistic(tempId);
-    addScheduledOptimistic(created);
+
+    if (targetHousehold === 'guest_demo_household') {
+      return;
+    }
+
+    try {
+      const created = await addScheduledTransaction(targetHousehold, payload);
+      removeScheduledOptimistic(tempId);
+      addScheduledOptimistic(created);
+    } catch (err) {
+      logger.error('Failed to create scheduled transaction', err);
+      removeScheduledOptimistic(tempId);
+      addToast({ type: 'error', message: 'Failed to save scheduled item.' });
+    }
   };
 
   const handleLogPaid = async (subscription: ScheduledTransactionDocument) => {
@@ -150,83 +162,65 @@ export default function ScheduledPage() {
     const catName = cat?.name || 'Subscription';
     const billTitle = subscription.note || catName;
     const now = new Date();
-    const month = format(now, 'yyyy-MM');
-    const tempId = `temp-sub-paid-${Date.now()}`;
     const defaultAccount =
       subscription.accountId ||
       accounts.find((a) => a.id === 'bank' || a.type === 'bank')?.id ||
       'bank';
 
-    const expensePayload = {
-      amount: subscription.amount,
-      categoryId: subscription.categoryId,
-      date: Timestamp.now(),
-      month,
-      note: `${billTitle} (${subscription.frequency === 'one-time' ? 'Bill Paid' : 'Scheduled'})`,
-      paymentMode: 'bank' as const,
-      isShared: false,
-      isSettlement: false,
-      isDeleted: false,
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
-      userId: user.uid,
-      householdId: targetHousehold,
-      accountId: defaultAccount,
-    };
-
-    addExpenseOptimistic({
-      ...expensePayload,
-      id: tempId,
-    });
-
-    if (subscription.frequency === 'one-time') {
-      removeScheduledOptimistic(subscription.id);
-      try {
-        await updateScheduledTransaction(targetHousehold, subscription.id, { isActive: false });
-      } catch (err) {
-        console.error('Failed to complete one-time bill:', err);
-      }
-    } else {
-      const advancedDue = Timestamp.fromDate(
-        computeNextDueDate(subscription.nextDueDate.toDate(), subscription.frequency)
-      );
-      try {
-        await updateScheduledTransaction(targetHousehold, subscription.id, { nextDueDate: advancedDue });
-      } catch (err) {
-        console.error('Failed to advance recurring due date:', err);
-      }
-    }
-
-    addToast({
-      type: 'success',
-      message: `Marked "${billTitle}" as paid (${formatCurrency(subscription.amount)})`,
-    });
+    const noteText = `${billTitle} (${subscription.frequency === 'one-time' ? 'Bill Paid' : 'Scheduled'})`;
 
     try {
-      const created = await addExpense(targetHousehold, user.uid, {
-        amount: subscription.amount,
-        categoryId: subscription.categoryId,
-        date: now.toISOString(),
-        note: `${billTitle} (${subscription.frequency === 'one-time' ? 'Bill Paid' : 'Scheduled'})`,
-        accountId: defaultAccount,
+      await addExpenseMutation.mutateAsync({
+        householdId: targetHousehold,
+        userId: user.uid,
+        input: {
+          amount: subscription.amount,
+          categoryId: subscription.categoryId,
+          date: now.toISOString(),
+          note: noteText,
+          accountId: defaultAccount,
+        },
       });
-      removeExpenseOptimistic(tempId);
-      addExpenseOptimistic(created);
+
+      adjustTotalSpentOptimistic(subscription.amount);
+
+      if (subscription.frequency === 'one-time') {
+        removeScheduledOptimistic(subscription.id);
+        if (targetHousehold !== 'guest_demo_household') {
+          await updateScheduledTransaction(targetHousehold, subscription.id, { isActive: false });
+        }
+      } else {
+        const advancedDue = Timestamp.fromDate(
+          computeNextDueDate(subscription.nextDueDate.toDate(), subscription.frequency)
+        );
+        updateScheduledOptimistic({ ...subscription, nextDueDate: advancedDue });
+        if (targetHousehold !== 'guest_demo_household') {
+          await updateScheduledTransaction(targetHousehold, subscription.id, { nextDueDate: advancedDue });
+        }
+      }
+
+      addToast({
+        type: 'success',
+        message: `Marked "${billTitle}" as paid (${formatCurrency(subscription.amount)})`,
+      });
     } catch (err) {
-      console.error(err);
-      removeExpenseOptimistic(tempId);
+      logger.error('Failed to record bill payment', err);
       addToast({ type: 'error', message: 'Failed to record bill payment.' });
     }
   };
 
   const handleDelete = async (subscription: ScheduledTransactionDocument) => {
-    if (!householdId) return;
+    if (!user) return;
+    const targetHousehold = householdId || user.uid;
     try {
       removeScheduledOptimistic(subscription.id);
+      if (targetHousehold !== 'guest_demo_household') {
+        await deleteScheduledTransaction(targetHousehold, subscription.id);
+      }
       addToast({ type: 'success', message: 'Subscription removed' });
-      await deleteScheduledTransaction(householdId, subscription.id);
     } catch (error) {
-      console.error(error);
+      logger.error('Failed to remove subscription', error);
+      addScheduledOptimistic(subscription);
       addToast({ type: 'error', message: 'Failed to remove subscription' });
     }
   };
@@ -254,7 +248,7 @@ export default function ScheduledPage() {
             aria-label="Add Commitment or Bill"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>+ Add Bill / Due</span>
+            <span>Add Bill / Due</span>
           </button>
         </div>
 
@@ -407,16 +401,22 @@ export default function ScheduledPage() {
           </div>
 
           <div className="relative z-50">
-            <label className="block text-sm font-medium text-theme-secondary mb-2">Frequency / Type</label>
+            <label htmlFor="scheduled-frequency-trigger" className="block text-sm font-medium text-theme-secondary mb-2">
+              Frequency / Type
+            </label>
             <DropdownMenu 
               align="left"
               trigger={
-                <div className="w-full bg-theme-surface border border-theme-border rounded-xl px-4 py-3 text-theme-primary focus:border-theme-accent outline-none flex items-center justify-between cursor-pointer">
+                <button
+                  id="scheduled-frequency-trigger"
+                  type="button"
+                  className="w-full bg-theme-surface border border-theme-border rounded-xl px-4 py-3 text-theme-primary focus:border-theme-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent flex items-center justify-between cursor-pointer"
+                >
                   <span className="capitalize">
                     {frequency === 'one-time' ? 'One-Time Bill / IOU' : frequency}
                   </span>
                   <ChevronDown className="w-4 h-4 text-theme-tertiary" />
-                </div>
+                </button>
               }
               items={[
                 { label: 'One-Time (Due / Bill / IOU)', onClick: () => setFrequency('one-time') },

@@ -100,7 +100,7 @@ export function useMobileInstall() {
           } catch {}
           addToast({
             type: 'success',
-            message: 'SpendWise installed successfully! Launch it anytime from your home screen.',
+            message: 'SpendDeck installed successfully! Launch it anytime from your home screen.',
           });
           closeDownloadSheet();
           return 'accepted';

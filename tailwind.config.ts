@@ -8,7 +8,7 @@ const config: Config = {
   ],
   darkMode: [
     'class',
-    ':is(.dark, .savile-rebel, .dune-terminal, .cyber-velocity, .bio-alchemical, .solaris, .aurora, .ocean, .forest, .cyberpunk, .oled-pro, .neon-sunset, .graphite)',
+    ':is(.dark, .midnight, .savile-rebel, .dune-terminal, .cyber-velocity, .bio-alchemical, .solaris, .aurora, .ocean, .forest, .cyberpunk, .oled-pro, .neon-sunset, .graphite)',
   ],
   theme: {
     extend: {

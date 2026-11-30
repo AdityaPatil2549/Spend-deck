@@ -10,10 +10,10 @@ import { AddExpenseMorph } from '@/components/features/expenses/AddExpenseMorph'
 import type { QuickAddPreset } from '@/types/firestore';
 
 const STUDENT_PRESETS: Array<QuickAddPreset & { iconColor: string; bgTint: string }> = [
-  { id: 'chai', amount: 15, categoryId: 'food', note: 'Chai', icon: 'Coffee', color: '#f59e0b', iconColor: 'text-amber-500', bgTint: 'bg-amber-500/10' },
+  { id: 'chai', amount: 15, categoryId: 'snacks', note: 'Chai', icon: 'Coffee', color: '#f59e0b', iconColor: 'text-amber-500', bgTint: 'bg-amber-500/10' },
   { id: 'canteen', amount: 40, categoryId: 'food', note: 'Canteen Meal', icon: 'Utensils', color: '#10b981', iconColor: 'text-emerald-500', bgTint: 'bg-emerald-500/10' },
-  { id: 'metro', amount: 30, categoryId: 'travel', note: 'Metro / Auto', icon: 'BusFront', color: '#3b82f6', iconColor: 'text-blue-500', bgTint: 'bg-blue-500/10' },
-  { id: 'xerox', amount: 20, categoryId: 'supplies', note: 'Xerox / Notes', icon: 'FileText', color: '#8b5cf6', iconColor: 'text-purple-500', bgTint: 'bg-purple-500/10' },
+  { id: 'metro', amount: 30, categoryId: 'transport', note: 'Metro / Auto', icon: 'BusFront', color: '#3b82f6', iconColor: 'text-blue-500', bgTint: 'bg-blue-500/10' },
+  { id: 'xerox', amount: 20, categoryId: 'stationery', note: 'Xerox / Notes', icon: 'FileText', color: '#8b5cf6', iconColor: 'text-purple-500', bgTint: 'bg-purple-500/10' },
   { id: 'snacks', amount: 100, categoryId: 'food', note: 'Evening Snacks', icon: 'ShoppingBag', color: '#ec4899', iconColor: 'text-pink-500', bgTint: 'bg-pink-500/10' },
 ];
 
@@ -21,6 +21,7 @@ export const BentoFastLogBar: React.FC = () => {
   const {
     user,
     householdId,
+    accounts,
     adjustTotalSpentOptimistic,
     addToast,
     quickAddPresets,
@@ -40,6 +41,8 @@ export const BentoFastLogBar: React.FC = () => {
     setLoadingId(preset.id);
 
     const now = new Date();
+    const defaultUpiAccountId =
+      accounts.find((a) => a.id === 'bank' || a.type === 'bank')?.id || 'bank';
 
     try {
       const data = {
@@ -47,6 +50,7 @@ export const BentoFastLogBar: React.FC = () => {
         categoryId: preset.categoryId,
         note: preset.note,
         date: now.toISOString(),
+        accountId: defaultUpiAccountId,
       };
 
       await addExpenseMutation.mutateAsync({

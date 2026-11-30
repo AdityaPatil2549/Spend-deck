@@ -69,12 +69,12 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
   doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-  doc.text('SPENDWISE', margin, y);
+  doc.text('SPENDDECK', margin, y);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
-  doc.text('Student Financial Health & Ledger Statement', margin, y + 14);
+  doc.text('Personal Treasury & Ledger Statement', margin, y + 14);
 
   // Right Header: Date & Metadata
   doc.setFont('helvetica', 'bold');
@@ -305,7 +305,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     doc.setFontSize(8);
     doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
     doc.text(
-      'SpendWise Student Finance • 100% Deterministic Mathematical Ledger • Certified Authentic',
+      'SpendDeck Personal Treasury • 100% Deterministic Mathematical Ledger • Certified Authentic',
       margin,
       pageHeight - 20
     );
@@ -314,5 +314,5 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
 
   // Trigger browser download
   const safeMonthSlug = monthName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-  doc.save(`SpendWise_Statement_${safeMonthSlug}.pdf`);
+  doc.save(`SpendDeck_Statement_${safeMonthSlug}.pdf`);
 }

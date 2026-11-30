@@ -2,10 +2,12 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useStore } from '@/store';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { signOut } from '@/lib/firebase/auth';
+import { exitGuestDemo } from '@/lib/demo/guestData';
 import { useRouter, usePathname } from 'next/navigation';
 import { 
   Bell, 
@@ -25,8 +27,10 @@ import {
 import { useMobileInstall } from '@/hooks/useMobileInstall';
 import { differenceInCalendarDays, getDaysInMonth, getDate } from 'date-fns';
 import { formatCurrency } from '@/lib/utils';
-import { addExpense } from '@/lib/expenses';
+import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
+import { getLocalMonthString } from '@/lib/date-sharding';
 import { computeNextDueDate, updateScheduledTransaction } from '@/lib/scheduled';
+import { logger } from '@/lib/telemetry/logger';
 import { Timestamp } from 'firebase/firestore';
 import { triggerHaptic } from '@/lib/haptics';
 import type { ScheduledTransactionDocument } from '@/types/firestore';
@@ -43,8 +47,11 @@ export function TopAppBar() {
     scheduledTransactions, 
     removeScheduledOptimistic, 
     updateScheduledOptimistic,
+    adjustTotalSpentOptimistic,
+    selectedMonth,
     householdId 
   } = useStore();
+  const addExpenseMutation = useAddExpenseMutation();
   
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [showAllNotifications, setShowAllNotifications] = useState(false);
@@ -101,6 +108,7 @@ export function TopAppBar() {
     e.stopPropagation();
     if (!user) return;
     const targetHousehold = householdId || user.uid;
+    const isGuestDemo = targetHousehold === 'guest_demo_household';
     const accountId =
       bill.accountId ||
       accounts.find((a) => a.id === 'bank' || a.type === 'bank')?.id ||
@@ -109,27 +117,45 @@ export function TopAppBar() {
     triggerHaptic('medium');
     setPayingBillId(bill.id);
 
+    const nowDate = new Date();
+    const isCurrentSelectedMonth = getLocalMonthString(nowDate) === selectedMonth;
+    let spentAdjusted = false;
+
     try {
       const cat = categoriesMap.get(bill.categoryId);
       const title = bill.note || cat?.name || 'Bill';
-      
-      await addExpense(targetHousehold, user.uid, {
-        amount: bill.amount,
-        categoryId: bill.categoryId,
-        note: `${title} (${bill.frequency === 'one-time' ? 'Bill Paid' : 'Scheduled'})`,
-        date: new Date().toISOString(),
-        accountId,
+
+      await addExpenseMutation.mutateAsync({
+        householdId: targetHousehold,
+        userId: user.uid,
+        input: {
+          amount: bill.amount,
+          categoryId: bill.categoryId,
+          note: `${title} (${bill.frequency === 'one-time' ? 'Bill Paid' : 'Scheduled'})`,
+          date: nowDate.toISOString(),
+          type: 'expense',
+          accountId,
+        },
       });
+
+      if (isCurrentSelectedMonth) {
+        adjustTotalSpentOptimistic(bill.amount);
+        spentAdjusted = true;
+      }
 
       if (bill.frequency === 'one-time') {
         removeScheduledOptimistic(bill.id);
-        updateScheduledTransaction(targetHousehold, bill.id, { isActive: false }).catch(() => {});
+        if (!isGuestDemo) {
+          updateScheduledTransaction(targetHousehold, bill.id, { isActive: false }).catch(() => {});
+        }
       } else {
         const nextDue = Timestamp.fromDate(
           computeNextDueDate(bill.nextDueDate.toDate(), bill.frequency)
         );
         updateScheduledOptimistic({ ...bill, nextDueDate: nextDue });
-        updateScheduledTransaction(targetHousehold, bill.id, { nextDueDate: nextDue }).catch(() => {});
+        if (!isGuestDemo) {
+          updateScheduledTransaction(targetHousehold, bill.id, { nextDueDate: nextDue }).catch(() => {});
+        }
       }
 
       markAlertsAsRead([alertId]);
@@ -139,7 +165,10 @@ export function TopAppBar() {
         message: `Marked "${title}" as paid (${formatCurrency(bill.amount)})`,
       });
     } catch (err) {
-      console.error('Failed to log bill payment from notification:', err);
+      if (spentAdjusted) {
+        adjustTotalSpentOptimistic(-bill.amount);
+      }
+      logger.error('Failed to log bill payment from notification', err);
       addToast({ type: 'error', message: 'Failed to record bill payment.' });
     } finally {
       setPayingBillId(null);
@@ -223,16 +252,19 @@ export function TopAppBar() {
           icon: 'warning',
           color: 'text-rose-500 bg-rose-500/10',
           isActionable: true,
-          actionUrl: '/budget'
+          actionUrl: '/expenses'
         });
       }
     }
 
-    // 4. Category Budget Alerts
+    // 4. Category Budget Alerts (current month non-deleted expenses only)
     if (budget?.categoryBudgets) {
+      const activeMonth = budget.id;
       const catTotals: Record<string, number> = {};
       expenses.forEach((e) => {
-        catTotals[e.categoryId] = (catTotals[e.categoryId] || 0) + e.amount;
+        if (!e.isDeleted && e.type !== 'income' && (!activeMonth || e.month === activeMonth)) {
+          catTotals[e.categoryId] = (catTotals[e.categoryId] || 0) + e.amount;
+        }
       });
 
       Object.entries(budget.categoryBudgets).forEach(([catId, amount]) => {
@@ -247,7 +279,7 @@ export function TopAppBar() {
               icon: 'pie_chart',
               color: 'text-amber-500 bg-amber-500/10',
               isActionable: true,
-              actionUrl: '/budget'
+              actionUrl: '/settings/limits'
             });
           }
         }
@@ -292,7 +324,7 @@ export function TopAppBar() {
           <BrandLogo size="sm" showText={true} />
         </Link>
         <div className="hidden md:flex items-center gap-2 text-xs uppercase tracking-wider text-theme-secondary font-semibold">
-          <span className="text-theme-secondary/80">SpendWise</span>
+          <span className="text-theme-secondary/80">SpendDeck</span>
           <span className="text-theme-border font-bold">/</span>
           <span className="text-theme-primary font-bold capitalize">
             {pathname.split('/')[1] ? pathname.split('/')[1].replace('-', ' ') : 'Dashboard'}
@@ -308,7 +340,7 @@ export function TopAppBar() {
             onClick={openDownloadSheet}
             className="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-theme-accent/15 hover:bg-theme-accent/25 text-theme-accent border border-theme-accent/30 text-xs font-bold transition-all active:scale-95 shadow-sm cursor-pointer"
             aria-label="Download Smartphone App"
-            title="Download SpendWise App"
+            title="Download SpendDeck App"
           >
             <Download className="w-3.5 h-3.5 stroke-[2.4]" />
             <span>App</span>
@@ -494,7 +526,15 @@ export function TopAppBar() {
             aria-label="Open user profile menu"
           >
             {user?.photoURL ? (
-              <img src={user.photoURL} alt="Profile" referrerPolicy="no-referrer" className="w-8 h-8 rounded-full border border-theme-border/50 object-cover" />
+              <Image
+                src={user.photoURL}
+                alt="Profile"
+                width={32}
+                height={32}
+                unoptimized
+                referrerPolicy="no-referrer"
+                className="w-8 h-8 rounded-full border border-theme-border/50 object-cover"
+              />
             ) : (
               <div className="w-8 h-8 rounded-full bg-theme-surface border border-theme-border/60 flex items-center justify-center text-theme-secondary">
                 <User className="w-4 h-4 stroke-[2]" />
@@ -515,7 +555,15 @@ export function TopAppBar() {
                 <div className="p-4 border-b border-theme-border/30 bg-theme-surface/50">
                   <div className="flex items-center gap-3">
                     {user?.photoURL ? (
-                      <img src={user.photoURL} alt="Profile" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full border border-theme-border/50 object-cover" />
+                      <Image
+                        src={user.photoURL}
+                        alt="Profile"
+                        width={40}
+                        height={40}
+                        unoptimized
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-full border border-theme-border/50 object-cover"
+                      />
                     ) : (
                       <div className="w-10 h-10 rounded-full bg-theme-accent/10 flex items-center justify-center border border-theme-accent/20">
                         <span className="font-sans font-semibold text-sm text-theme-accent">
@@ -525,7 +573,7 @@ export function TopAppBar() {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="font-sans font-semibold text-sm text-theme-primary truncate">
-                        {user?.displayName || 'SpendWise Student'}
+                        {user?.displayName || 'SpendDeck User'}
                       </p>
                       <p className="font-sans text-xs text-theme-secondary truncate">
                         {user?.email}
@@ -565,11 +613,19 @@ export function TopAppBar() {
                     <Settings className="w-4 h-4 text-theme-secondary" />
                     Account Settings
                   </Link>
-                  <button 
+                  <button
+                    type="button"
                     onClick={async () => {
                       setIsProfileOpen(false);
                       try {
-                        await signOut();
+                        const isGuest =
+                          user?.uid === 'guest_demo_user' ||
+                          (typeof window !== 'undefined' &&
+                            localStorage.getItem('spendwise_guest_mode') === 'true');
+                        if (!isGuest) {
+                          await signOut();
+                        }
+                        exitGuestDemo(useStore.getState());
                         router.push('/login');
                       } catch {
                         addToast({ type: 'error', message: 'Failed to sign out.' });

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -18,7 +18,8 @@ import {
 import { useStore } from '@/store';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
-import { addExpense } from '@/lib/expenses/index';
+import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
+import { getLocalMonthString } from '@/lib/date-sharding';
 import { dateToInputValue } from '@/lib/utils/date';
 import {
   buildUpiDeepLink,
@@ -59,8 +60,9 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
   const householdId = useStore((s) => s.householdId);
   const accounts = useStore((s) => s.accounts);
   const addToast = useStore((s) => s.addToast);
-  const addExpenseOptimistic = useStore((s) => s.addExpenseOptimistic);
+  const selectedMonth = useStore((s) => s.selectedMonth);
   const adjustTotalSpentOptimistic = useStore((s) => s.adjustTotalSpentOptimistic);
+  const addExpenseMutation = useAddExpenseMutation();
 
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -101,6 +103,25 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
     if (filteredGroups.length === 0) return null;
     return filteredGroups.find((g) => g.id === selectedGroupId) || filteredGroups[0];
   }, [filteredGroups, selectedGroupId]);
+
+  useEffect(() => {
+    setSelectedGroupId(null);
+    setShowCreateForm(false);
+    setDesc('');
+    setAmountStr('');
+    setPaidById('self');
+    setCustomInputs({});
+    setSettlingTransfer(null);
+  }, [mode]);
+
+  const activeGroupId = activeGroup?.id ?? null;
+  useEffect(() => {
+    setDesc('');
+    setAmountStr('');
+    setPaidById('self');
+    setCustomInputs({});
+    setSettlingTransfer(null);
+  }, [activeGroupId]);
 
   const groupExpenses = useMemo(() => {
     if (!activeGroup) return [];
@@ -265,6 +286,13 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
   const handleAddGroupExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !householdId || !activeGroup) return;
+    if (householdId === 'guest_demo_household') {
+      addToast({
+        type: 'info',
+        message: 'Group ledger edits require a free account — try Quick Calculator to log a share locally!',
+      });
+      return;
+    }
     if (!desc.trim()) {
       addToast({ type: 'error', message: 'Enter an expense description.' });
       return;
@@ -275,6 +303,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
     }
 
     setIsSavingBill(true);
+    let spentAdjusted = 0;
     try {
       await addSplitExpense(householdId, user.uid, {
         groupId: activeGroup.id,
@@ -286,19 +315,31 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
         allocations: previewAllocations,
       });
 
-      const selfAlloc = previewAllocations.find((a) => a.memberId === 'self');
+      const selfMember = activeGroup.members.find(
+        (m) => m.isSelf || m.id === 'self' || m.id === 'guest_demo_user'
+      );
+      const selfAlloc = selfMember
+        ? previewAllocations.find((a) => a.memberId === selfMember.id)
+        : undefined;
       if (logPersonalShare && selfAlloc && selfAlloc.amountPaise > 0) {
         const shareRupees = fromPaise(selfAlloc.amountPaise);
-        const createdExp = await addExpense(householdId, user.uid, {
-          amount: shareRupees,
-          categoryId: DEFAULT_CATEGORY_ID,
-          note: `${desc.trim()} (${activeGroup.name} Share)`,
-          date: dateToInputValue(new Date()),
-          type: 'expense',
-          accountId: personalAccountId,
+        const nowDate = new Date();
+        await addExpenseMutation.mutateAsync({
+          householdId,
+          userId: user.uid,
+          input: {
+            amount: shareRupees,
+            categoryId: DEFAULT_CATEGORY_ID,
+            note: `${desc.trim()} (${activeGroup.name} Share)`,
+            date: dateToInputValue(nowDate),
+            type: 'expense',
+            accountId: personalAccountId,
+          },
         });
-        addExpenseOptimistic(createdExp);
-        adjustTotalSpentOptimistic(shareRupees);
+        if (getLocalMonthString(nowDate) === selectedMonth) {
+          adjustTotalSpentOptimistic(shareRupees);
+          spentAdjusted = shareRupees;
+        }
       }
 
       setDesc('');
@@ -306,6 +347,9 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
       setCustomInputs({});
       addToast({ type: 'success', message: 'Shared expense recorded!' });
     } catch {
+      if (spentAdjusted > 0) {
+        adjustTotalSpentOptimistic(-spentAdjusted);
+      }
       addToast({ type: 'error', message: 'Failed to save shared expense.' });
     } finally {
       setIsSavingBill(false);
@@ -785,10 +829,10 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
                     type="checkbox"
                     checked={logPersonalShare}
                     onChange={(e) => setLogPersonalShare(e.target.checked)}
-                    aria-label="Also deduct my share from SpendWise wallet"
+                    aria-label="Also deduct my share from SpendDeck wallet"
                     className="rounded border-theme-border accent-[rgb(var(--theme-accent))]"
                   />
-                  <span>Also deduct my share from SpendWise wallet:</span>
+                  <span>Also deduct my share from SpendDeck wallet:</span>
                 </label>
                 {logPersonalShare && (
                   <select

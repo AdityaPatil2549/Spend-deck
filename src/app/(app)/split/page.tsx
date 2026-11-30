@@ -152,13 +152,16 @@ export default function SplitBillsPage() {
     };
   }, [householdId, addToast]);
 
-  // Global net position across all groups & 1:1 friends for "self"
+  // Global net position across all groups & 1:1 friends for active user
   const overallSelfNetPaise = useMemo(() => {
     let total = 0;
     for (const g of groups) {
       const gExps = splitExpenses.filter((e) => e.groupId === g.id);
       const balances = computeNetBalances(g.members, gExps);
-      total += balances.self ?? 0;
+      const selfMember = g.members.find((m) => m.isSelf || m.id === 'self' || m.id === 'guest_demo_user');
+      if (selfMember) {
+        total += balances[selfMember.id] ?? 0;
+      }
     }
     return total;
   }, [groups, splitExpenses]);

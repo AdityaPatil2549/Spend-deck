@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, useAnimation, PanInfo } from 'framer-motion';
-import { Edit2, Trash2, ArrowDownRight } from 'lucide-react';
+import { motion, useAnimation, PanInfo } from 'motion/react';
+import { Edit2, Trash2, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { useStore } from '@/store';
@@ -42,6 +42,8 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
       color: '#6b7280',
     };
 
+  const isIncome = expense.type === 'income';
+
   const handleDelete = async () => {
     if (!user) return;
     
@@ -53,11 +55,13 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
       householdId: householdId || user.uid,
       expense,
     });
-    adjustTotalSpentOptimistic(-expense.amount);
+    if (!isIncome) {
+      adjustTotalSpentOptimistic(-expense.amount);
+    }
 
     addToast({
       type: 'warning',
-      message: 'Expense deleted.',
+      message: isIncome ? 'Income entry deleted.' : 'Expense deleted.',
       duration: UNDO_TOAST_DURATION_MS,
       actionLabel: 'Undo',
       onAction: async () => {
@@ -66,7 +70,9 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
           householdId: householdId || user.uid,
           expense,
         });
-        adjustTotalSpentOptimistic(expense.amount);
+        if (!isIncome) {
+          adjustTotalSpentOptimistic(expense.amount);
+        }
       },
     });
   };
@@ -139,8 +145,17 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
 
             {/* Amount */}
             <div className="flex items-center gap-1.5 flex-shrink-0 text-right pl-3">
-              <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />
-              <span className="text-sm font-semibold text-theme-primary tabular-nums tracking-tight">
+              {isIncome ? (
+                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-500" />
+              ) : (
+                <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />
+              )}
+              <span
+                className={`text-sm font-semibold tabular-nums tracking-tight ${
+                  isIncome ? 'text-emerald-500' : 'text-theme-primary'
+                }`}
+              >
+                {isIncome ? '+' : ''}
                 {formatCurrency(expense.amount)}
               </span>
             </div>

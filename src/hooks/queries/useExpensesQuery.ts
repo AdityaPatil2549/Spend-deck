@@ -6,7 +6,7 @@ import { expensesColRef } from '@/lib/firebase/firestore';
 import { EXPENSES_PAGE_SIZE } from '@/config/constants';
 import type { ExpenseDocument } from '@/types/firestore';
 import { useStore } from '@/store';
-import { EXPENSES_QUERY_KEY, getExpensesQueryKey } from './keys';
+import { getExpensesQueryKey } from './keys';
 import { expenseRepository } from '@/lib/repositories';
 
 export { EXPENSES_QUERY_KEY, getExpensesQueryKey } from './keys';
@@ -23,7 +23,7 @@ export async function fetchExpenses(
     return useStore.getState().expenses;
   }
 
-  const uniqueMonths = Array.from(new Set(months.slice(0, 10))).sort();
+  const uniqueMonths = Array.from(new Set(months)).sort().slice(0, 10);
   if (uniqueMonths.length === 0) return [];
 
   const q = query(
@@ -57,9 +57,5 @@ export function useExpensesQuery(householdId: string | null, months: string[]) {
       return expenseRepository.getExpenses(householdId, months);
     },
     enabled: Boolean(householdId),
-    initialData: () => {
-      const currentExpenses = useStore.getState().expenses;
-      return currentExpenses.length > 0 ? currentExpenses : undefined;
-    },
   });
 }

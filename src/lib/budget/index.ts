@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore';
 import { budgetDocRef } from '@/lib/firebase/firestore';
 import { getCurrentMonth } from '@/lib/utils/date';
+import { toPaise } from '@/lib/money';
 import type { BudgetDocument } from '@/types/firestore';
 
 /**
@@ -38,14 +39,17 @@ export const getOrCreateCurrentBudget = async (
  }
 
  // Create a new budget doc for the current month with 0 amount
+ const nowTs = Timestamp.now();
  const newBudget: Omit<BudgetDocument, 'id'> = {
  budgetAmount: 0,
+ budgetAmountPaise: 0,
  totalSpent: 0,
+ totalSpentPaise: 0,
  createdAt: serverTimestamp() as Timestamp,
  updatedAt: serverTimestamp() as Timestamp,
  };
  await setDoc(ref, newBudget);
- return { ...newBudget, id: month };
+ return { ...newBudget, createdAt: nowTs, updatedAt: nowTs, id: month };
 };
 
 export const setBudgetAmount = async (
@@ -60,7 +64,9 @@ export const setBudgetAmount = async (
  {
  id: targetMonth,
  budgetAmount,
- totalSpent: increment(0) as unknown as number, // Cast to number to satisfy types
+ budgetAmountPaise: toPaise(budgetAmount),
+ totalSpent: increment(0),
+ totalSpentPaise: increment(0),
  updatedAt: serverTimestamp(),
  },
  { merge: true }

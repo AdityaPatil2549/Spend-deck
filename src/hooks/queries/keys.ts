@@ -7,6 +7,6 @@ export const ACCOUNTS_QUERY_KEY = 'accounts';
  * Returns a deterministic query cache key for expense queries partitioned by household and month shards.
  */
 export function getExpensesQueryKey(householdId: string | null, months: string[]) {
-  const monthsKey = Array.from(new Set(months.slice(0, 10))).sort().join(',');
+  const monthsKey = Array.from(new Set(months)).sort().slice(0, 10).join(',');
   return [EXPENSES_QUERY_KEY, householdId, monthsKey] as const;
 }

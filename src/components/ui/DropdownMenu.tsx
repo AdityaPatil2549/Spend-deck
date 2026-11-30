@@ -23,7 +23,7 @@ const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       align={align}
       className={cn(
-        'z-50 min-w-[12rem] overflow-hidden rounded-2xl border border-theme-border/60 bg-theme-surface/95 p-1.5 text-theme-primary shadow-xl backdrop-blur-md',
+        'z-[70] min-w-[12rem] overflow-hidden rounded-2xl border border-theme-border/60 bg-theme-surface/95 p-1.5 text-theme-primary shadow-xl backdrop-blur-md',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
         'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
@@ -110,13 +110,25 @@ export function DropdownMenu({
   className,
   menuClassName,
 }: DropdownMenuProps) {
+  const isNativeTriggerButton =
+    React.isValidElement(trigger) && trigger.type === 'button';
+
   return (
     <DropdownMenuRoot>
-      <DropdownMenuTrigger asChild className={className}>
-        <div className="inline-flex cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-theme-accent focus-visible:ring-offset-2 rounded-xl">
+      {isNativeTriggerButton ? (
+        <DropdownMenuTrigger asChild className={className}>
           {trigger}
-        </div>
-      </DropdownMenuTrigger>
+        </DropdownMenuTrigger>
+      ) : (
+        <DropdownMenuTrigger asChild className={className}>
+          <button
+            type="button"
+            className="inline-flex cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-theme-accent focus-visible:ring-offset-2 rounded-xl"
+          >
+            {trigger}
+          </button>
+        </DropdownMenuTrigger>
+      )}
       <DropdownMenuContent
         align={align === 'right' ? 'end' : 'start'}
         className={cn('w-56', menuClassName)}

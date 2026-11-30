@@ -15,9 +15,10 @@ export const DayHeatmap = () => {
  const daysInMonth = new Date(year, month, 0).getDate();
  const firstDay = new Date(year, month - 1, 1).getDay(); // 0 = Sun, 1 = Mon...
  
- // Group expenses by day
+ // Group expenses by day for the selected month (excluding deleted & income)
  const spendingByDay = new Map<number, number>();
  for (const exp of expenses) {
+ if (exp.isDeleted || exp.type === 'income' || exp.month !== selectedMonth) continue;
  const date = exp.date.toDate();
  const day = date.getDate();
  spendingByDay.set(day, (spendingByDay.get(day) || 0) + exp.amount);
@@ -62,7 +63,7 @@ export const DayHeatmap = () => {
  
  // Calculate opacity based on spending intensity
  let opacity = 0.05; // Base color for zero spend
- if (date.spent > 0) {
+ if (date.spent > 0 && maxSpent > 0) {
  // Map to range 0.3 - 1.0
  opacity = 0.3 + (date.spent / maxSpent) * 0.7;
  }
@@ -73,7 +74,7 @@ export const DayHeatmap = () => {
  title={`${selectedMonth}-${String(date.day).padStart(2, '0')}: ${date.spent > 0 ? formatCurrency(date.spent) : 'No spending'}`}
  className="aspect-square rounded-md transition-opacity duration-200"
  style={{ 
- backgroundColor: date.spent > 0 ? 'var(--color-primary)' : 'var(--surface-secondary)',
+ backgroundColor: date.spent > 0 ? 'rgb(var(--theme-accent))' : 'rgb(var(--theme-surface-hover))',
  opacity: date.spent > 0 ? opacity : 1 
  }}
  />

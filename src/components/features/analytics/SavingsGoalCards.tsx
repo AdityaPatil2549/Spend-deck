@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { formatCurrency } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
 import { Target, Plus, Trophy, X } from 'lucide-react';
+import { useStore } from '@/store';
+import { logger } from '@/lib/telemetry/logger';
 import {
   Dialog,
   DialogContent,
@@ -26,6 +28,7 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
   contributeToGoal,
   addToast,
 }) => {
+  const user = useStore((s) => s.user);
   const [showAddModal, setShowAddModal] = useState(false);
   const [contributeGoalId, setContributeGoalId] = useState<string | null>(null);
   const [contributeAmount, setContributeAmount] = useState('');
@@ -38,29 +41,31 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
 
   const handleCreateGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !target) return;
+    const parsedTarget = parseFloat(target);
+    if (!name.trim() || !Number.isFinite(parsedTarget) || parsedTarget <= 0) {
+      addToast({ type: 'error', message: 'Enter a goal name and positive target amount.' });
+      return;
+    }
     setIsSubmitting(true);
     triggerHaptic('medium');
 
     try {
       await addGoal({
         name: name.trim(),
-        targetAmount: parseFloat(target),
+        targetAmount: parsedTarget,
         currentAmount: 0,
         category: category.trim() || 'General',
         isCompleted: false,
-        createdBy: '',
+        createdBy: user?.uid || 'user',
       });
 
       triggerHaptic('heavy');
-      addToast({ type: 'success', message: `Created goal "${name}"` });
       setName('');
       setTarget('');
       setCategory('');
       setShowAddModal(false);
     } catch (err) {
-      console.error('Failed to create goal:', err);
-      addToast({ type: 'error', message: 'Failed to create savings goal.' });
+      logger.error('Failed to create goal', err);
     } finally {
       setIsSubmitting(false);
     }
@@ -68,18 +73,19 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
 
   const handleContribute = async (goalId: string) => {
     const amt = parseFloat(contributeAmount);
-    if (isNaN(amt) || amt <= 0) return;
+    if (!Number.isFinite(amt) || amt <= 0) {
+      addToast({ type: 'error', message: 'Enter a positive contribution amount.' });
+      return;
+    }
     triggerHaptic('medium');
 
     try {
       await contributeToGoal(goalId, amt);
       triggerHaptic('heavy');
-      addToast({ type: 'success', message: `Added ${formatCurrency(amt)} to goal!` });
       setContributeAmount('');
       setContributeGoalId(null);
     } catch (err) {
-      console.error('Failed to contribute to goal:', err);
-      addToast({ type: 'error', message: 'Failed to record contribution.' });
+      logger.error('Failed to contribute to goal', err);
     }
   };
 

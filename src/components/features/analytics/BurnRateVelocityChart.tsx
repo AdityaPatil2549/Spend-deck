@@ -93,8 +93,8 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
               </defs>
               <XAxis
                 dataKey="date"
-                stroke="var(--theme-secondary)"
-                fontSize={10}
+                stroke="rgb(var(--theme-secondary))"
+                tick={{ fill: 'rgb(var(--theme-secondary))', fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
               />
@@ -105,12 +105,15 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
                   name === 'projected' ? 'Projected Pacing' : 'Cumulative Spent',
                 ]}
                 contentStyle={{
-                  backgroundColor: 'var(--theme-surface)',
-                  borderColor: 'var(--theme-border)',
+                  backgroundColor: 'rgb(var(--theme-surface))',
+                  borderColor: 'rgb(var(--theme-border))',
+                  color: 'rgb(var(--theme-primary))',
                   borderRadius: '12px',
                   fontSize: '12px',
                   fontWeight: 600,
                 }}
+                labelStyle={{ color: 'rgb(var(--theme-secondary))' }}
+                itemStyle={{ color: 'rgb(var(--theme-primary))' }}
               />
               <Area
                 type="monotone"
@@ -195,11 +198,11 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
         <div className="h-48 w-full pt-2">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={pastBudgets}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--theme-border)" opacity={0.3} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgb(var(--theme-border))" opacity={0.3} />
               <XAxis
                 dataKey="name"
-                stroke="var(--theme-secondary)"
-                fontSize={10}
+                stroke="rgb(var(--theme-secondary))"
+                tick={{ fill: 'rgb(var(--theme-secondary))', fontSize: 10 }}
                 tickLine={false}
                 axisLine={false}
               />
@@ -207,12 +210,15 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
               <Tooltip
                 formatter={(val: unknown) => [formatCurrency(Number(val) || 0), 'Amount']}
                 contentStyle={{
-                  backgroundColor: 'var(--theme-surface)',
-                  borderColor: 'var(--theme-border)',
+                  backgroundColor: 'rgb(var(--theme-surface))',
+                  borderColor: 'rgb(var(--theme-border))',
+                  color: 'rgb(var(--theme-primary))',
                   borderRadius: '12px',
                   fontSize: '12px',
                   fontWeight: 600,
                 }}
+                labelStyle={{ color: 'rgb(var(--theme-secondary))' }}
+                itemStyle={{ color: 'rgb(var(--theme-primary))' }}
               />
               <Bar dataKey="Expenses" fill="#f43f5e" radius={[6, 6, 0, 0]} />
               <Bar dataKey="Income" fill="#10b981" radius={[6, 6, 0, 0]} />

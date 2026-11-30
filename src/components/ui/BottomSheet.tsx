@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X } from 'lucide-react';
 import { useViewport } from '@/hooks/useViewport';
 import { useHaptic } from '@/hooks/useHaptic';
+import { acquireBodyScrollLock } from '@/lib/utils/scrollLock';
 
 interface BottomSheetProps {
   isOpen: boolean;
@@ -95,17 +96,11 @@ export const BottomSheet = ({ isOpen, onClose, title, children }: BottomSheetPro
     };
   }, [isOpen, onClose]);
 
-  // Prevent background body scroll when sheet is open
+  // Prevent background body scroll when sheet is open (ref-counted across stacked modals)
   useEffect(() => {
-    if (isOpen) {
-      haptic.light();
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
+    if (!isOpen) return;
+    haptic.light();
+    return acquireBodyScrollLock();
   }, [isOpen, haptic]);
 
   return (

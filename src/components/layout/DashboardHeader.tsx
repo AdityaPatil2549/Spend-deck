@@ -21,7 +21,7 @@ export function DashboardHeader() {
  <div className="w-6 h-6 text-theme-accent flex items-center justify-center">
  <Wallet className="w-6 h-6" />
  </div>
- <h2 className="text-theme-primary text-[24px] font-display font-medium tracking-tight">SpendWise</h2>
+ <h2 className="text-theme-primary text-[24px] font-display font-medium tracking-tight">SpendDeck</h2>
  </div>
  
  <nav className="hidden md:flex items-center gap-2 text-[16px] font-medium text-theme-secondary">

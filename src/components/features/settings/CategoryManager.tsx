@@ -30,7 +30,9 @@ export const CategoryManager = () => {
     if (!householdId) return;
     if (confirm(`Are you sure you want to delete "${category.name}"? Existing ${currentType}s will show as "Misc".`)) {
       try {
-        await deleteCustomCategory(householdId, category.id);
+        if (householdId !== 'guest_demo_household') {
+          await deleteCustomCategory(householdId, category.id);
+        }
         removeCategoryOptimistic(category.id);
         addToast({ type: 'success', message: 'Category deleted' });
       } catch {
@@ -82,11 +84,11 @@ export const CategoryManager = () => {
  </div>
  <span className="font-medium text-sm text-theme-primary">{cat.name}</span>
  </div>
- <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
- <button onClick={() => handleEdit(cat)} className="p-1.5 text-theme-tertiary hover:text-theme-primary hover:bg-theme-elevated rounded-md transition-colors">
+ <div className="flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+ <button type="button" aria-label={`Edit ${cat.name}`} onClick={() => handleEdit(cat)} className="p-1.5 text-theme-tertiary hover:text-theme-primary hover:bg-theme-elevated rounded-md transition-colors">
  <Edit2 className="w-3.5 h-3.5" />
  </button>
- <button onClick={() => handleDelete(cat)} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors">
+ <button type="button" aria-label={`Delete ${cat.name}`} onClick={() => handleDelete(cat)} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors">
  <Trash2 className="w-3.5 h-3.5" />
  </button>
  </div>

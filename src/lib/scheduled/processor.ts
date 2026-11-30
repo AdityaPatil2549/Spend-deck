@@ -1,13 +1,12 @@
 import { Timestamp } from 'firebase/firestore';
 import type { ScheduledTransactionDocument, ExpenseDocument } from '@/types/firestore';
-import { addExpense } from '../expenses/index';
+import { expenseRepository } from '../repositories';
 import { computeNextDueDate, updateScheduledTransaction } from './index';
-import { getLocalMonthString } from '../date-sharding';
 import { isBefore, isEqual } from 'date-fns';
 
 /**
  * Checks all scheduled transactions and processes any that are due.
- * Creates the expenses and advances nextDueDate (or deactivates one-time bills).
+ * Creates the expenses via the local-first repository and advances nextDueDate.
  */
 export async function processScheduledTransactions(
   householdId: string,
@@ -17,6 +16,7 @@ export async function processScheduledTransactions(
   updateScheduledOptimistic: (t: ScheduledTransactionDocument) => void
 ) {
   const now = new Date();
+  const isGuestDemo = householdId === 'guest_demo_household';
 
   for (const st of scheduledTransactions) {
     if (!st.isActive) continue;
@@ -29,31 +29,19 @@ export async function processScheduledTransactions(
     // Guard against runaway catch-up loops
     while ((isBefore(dueDate, now) || isEqual(dueDate, now)) && iterations < 24) {
       iterations += 1;
-      const expenseDate = Timestamp.fromDate(dueDate);
-      const tempId = `scheduled-${st.id}-${Date.now()}-${iterations}`;
+      const clientId = `local_sched_${st.id}_${dueDate.getTime()}`;
 
-      const newExpenseData = {
+      const created = await expenseRepository.addExpense(householdId, userId, {
+        clientId,
         amount: st.amount,
         categoryId: st.categoryId,
         note: st.note ? `${st.note} (Auto-Scheduled)` : '(Auto-Scheduled)',
-        date: expenseDate,
+        date: dueDate.toISOString(),
+        type: 'expense',
         accountId: st.accountId || 'bank',
-      };
-
-      addExpenseOptimistic({
-        id: tempId,
-        ...newExpenseData,
-        month: getLocalMonthString(dueDate),
-        isDeleted: false,
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-        createdBy: 'system',
       });
 
-      await addExpense(householdId, userId, {
-        ...newExpenseData,
-        date: expenseDate.toDate().toISOString(),
-      });
+      addExpenseOptimistic(created);
 
       updated = true;
 
@@ -76,10 +64,12 @@ export async function processScheduledTransactions(
       };
 
       updateScheduledOptimistic(updatedSt);
-      await updateScheduledTransaction(householdId, st.id, {
-        nextDueDate: newDueDateTimestamp,
-        ...(shouldDeactivate ? { isActive: false } : {}),
-      });
+      if (!isGuestDemo) {
+        await updateScheduledTransaction(householdId, st.id, {
+          nextDueDate: newDueDateTimestamp,
+          ...(shouldDeactivate ? { isActive: false } : {}),
+        });
+      }
     }
   }
 }

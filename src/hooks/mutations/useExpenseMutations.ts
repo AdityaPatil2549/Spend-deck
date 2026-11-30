@@ -43,10 +43,24 @@ export function useAddExpenseMutation() {
   const { loadedMonths, addExpenseOptimistic, removeExpenseOptimistic } = useStore();
 
   return useMutation({
-    mutationFn: ({ householdId, userId, input }: AddExpenseMutationVariables) =>
-      expenseRepository.addExpense(householdId, userId, input),
+    mutationFn: ({ householdId, userId, input }: AddExpenseMutationVariables) => {
+      const id =
+        input.clientId ||
+        (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `local_${crypto.randomUUID()}`
+          : `local_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`);
+      return expenseRepository.addExpense(householdId, userId, { ...input, clientId: id });
+    },
 
-    onMutate: async ({ householdId, userId, input }) => {
+    onMutate: async (variables) => {
+      const { householdId, userId, input } = variables;
+      const clientId =
+        input.clientId ||
+        (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? `local_${crypto.randomUUID()}`
+          : `local_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`);
+      variables.input = { ...input, clientId };
+
       const queryKey = getExpensesQueryKey(householdId, loadedMonths);
 
       // Cancel outgoing refetches so they don't overwrite optimistic update
@@ -56,10 +70,9 @@ export function useAddExpenseMutation() {
 
       const parsedDate = parseExpenseDate(input.date);
       const month = getLocalMonthString(parsedDate);
-      const tempId = `temp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
       const optimisticExpense: ExpenseDocument = {
-        id: tempId,
+        id: clientId,
         amount: input.amount,
         categoryId: input.categoryId,
         note: input.note?.trim() || null,
@@ -69,7 +82,7 @@ export function useAddExpenseMutation() {
         type: input.type || 'expense',
         createdAt: Timestamp.now(),
         createdBy: userId,
-        accountId: input.accountId || 'cash',
+        accountId: input.accountId || 'bank',
       };
 
       // Optimistically update TanStack Query cache
@@ -78,10 +91,10 @@ export function useAddExpenseMutation() {
         ...old,
       ]);
 
-      // Optimistically update Zustand store
+      // Optimistically update Zustand store using the exact canonical clientId
       addExpenseOptimistic(optimisticExpense);
 
-      return { previousExpenses, queryKey, tempId };
+      return { previousExpenses, queryKey, tempId: clientId };
     },
 
     onError: (_err, _variables, context) => {
@@ -210,9 +223,12 @@ export function useUpdateExpenseMutation() {
       return { previousExpenses, queryKey };
     },
 
-    onError: (_err, _variables, context) => {
+    onError: (_err, variables, context) => {
       if (context) {
         queryClient.setQueryData(context.queryKey, context.previousExpenses);
+      }
+      if (variables?.previousExpense) {
+        updateExpenseOptimistic(variables.previousExpense);
       }
     },
 

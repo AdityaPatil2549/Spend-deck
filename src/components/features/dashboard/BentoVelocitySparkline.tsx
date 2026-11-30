@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import { getDaysInMonth, getDate } from 'date-fns';
 import { formatCurrency } from '@/lib/utils';
+import { calculateVelocityMetrics } from '@/lib/finance-math';
 import { TrendingDown, TrendingUp, Activity } from 'lucide-react';
 import type { ExpenseDocument } from '@/types/firestore';
 
@@ -17,7 +18,7 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
   budgetAmount,
   totalSpent,
 }) => {
-  const now = new Date();
+  const now = useMemo(() => new Date(), []);
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth();
   const daysInMonth = getDaysInMonth(now);
@@ -58,20 +59,18 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
       }
     }
 
-    const idealToDate = (budgetAmount / daysInMonth) * currentDay;
-    const delta = idealToDate - totalSpent;
+    const metrics = calculateVelocityMetrics(totalSpent, budgetAmount, now);
+    const delta = metrics.paceVariance;
     const surplus = delta >= 0;
-    const avg = currentDay > 0 ? Math.round(totalSpent / currentDay) : 0;
-    const projected = Math.round(avg * daysInMonth);
 
     return {
       trajectoryData: trajectory,
       deltaPacing: Math.abs(delta),
       isSurplus: surplus,
-      dailyAverage: avg,
-      projectedTotal: projected,
+      dailyAverage: metrics.dailyAverage,
+      projectedTotal: metrics.projectedMonthlyTotal,
     };
-  }, [expenses, budgetAmount, totalSpent, currentDay, daysInMonth, currentMonth, currentYear]);
+  }, [expenses, budgetAmount, totalSpent, currentDay, daysInMonth, currentMonth, currentYear, now]);
 
   // Generate SVG path coordinates
   const svgWidth = 320;

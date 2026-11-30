@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { animate } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { animate } from 'motion/react';
 
 /**
  * Custom hook to animate a number from 0 to a target value.
- * Uses framer-motion for smooth, spring-based or tweened animation.
+ * Uses Motion for smooth, spring-based or tweened animation.
  * Returns the current animated value as a string (can be formatted).
  */
 const defaultFormatter = (val: number) => Math.round(val).toLocaleString('en-IN');
@@ -13,7 +13,9 @@ export function useCountUp(
  duration: number = 1.5,
  formatter: (value: number) => string = defaultFormatter
 ) {
- const [displayValue, setDisplayValue] = useState(formatter(0));
+ const formatterRef = useRef(formatter);
+ formatterRef.current = formatter;
+ const [displayValue, setDisplayValue] = useState(() => formatterRef.current(0));
 
  useEffect(() => {
  if (targetValue === undefined || targetValue === null) return;
@@ -22,13 +24,12 @@ export function useCountUp(
  duration,
  ease: 'easeOut',
  onUpdate: (value) => {
- setDisplayValue(formatter(value));
+ setDisplayValue(formatterRef.current(value));
  },
  });
 
  return () => controls.stop();
- // eslint-disable-next-line react-hooks/exhaustive-deps
- }, [targetValue, duration]); // Removed formatter from deps if we assume it's stable, or rely on the default
+ }, [targetValue, duration]);
 
  return displayValue;
 }

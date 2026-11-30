@@ -299,5 +299,47 @@ describe('Phase 4: Local-First Dexie.js & Outbox Sync Architecture', () => {
       expect(outboxItems).toHaveLength(1);
       expect(outboxItems[0].type).toBe('add');
     });
+
+    it('coalesces concurrent syncOutbox calls per household without duplicate execution', async () => {
+      await localDb.outbox.add({
+        mutationId: 'mut_mutex_1',
+        householdId: 'house_mutex_test',
+        type: 'add',
+        payload: {
+          userId: 'u1',
+          input: { amount: 125, categoryId: 'food', date: '2026-11-29' },
+          localId: 'local_mutex_1',
+        },
+        createdAt: Date.now(),
+        attempts: 0,
+        lastAttemptAt: null,
+        error: null,
+        status: 'pending',
+      });
+
+      const [r1, r2] = await Promise.all([
+        syncOutbox('house_mutex_test'),
+        syncOutbox('house_mutex_test'),
+      ]);
+
+      expect(r1).toBe(r2);
+      expect(r1.syncedCount).toBe(1);
+      expect(await getPendingOutboxCount('house_mutex_test')).toBe(0);
+    });
+
+    it('skips Firestore outbox persistence in guest_demo_household', async () => {
+      const repo = new DexieExpenseRepository();
+      const created = await repo.addExpense('guest_demo_household', 'guest_demo_user', {
+        amount: 60,
+        categoryId: 'snacks',
+        date: '2026-11-29',
+        note: 'Guest chai',
+        type: 'expense',
+        accountId: 'acc_upi',
+      });
+
+      expect(created.id).toMatch(/^local_/);
+      expect(await getPendingOutboxCount('guest_demo_household')).toBe(0);
+    });
   });
 });

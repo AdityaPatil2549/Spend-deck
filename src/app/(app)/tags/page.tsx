@@ -21,13 +21,13 @@ export default function TagsPage() {
     const map = new Map<string, { total: number; count: number; items: ExpenseDocument[] }>();
     
     expenses.forEach(expense => {
-      if (!expense.note) return;
+      if (expense.isDeleted || expense.type === 'income' || !expense.note) return;
       const tags = expense.note.match(/#[\w-]+/g) || [];
       const uniqueTags = Array.from(new Set(tags.map(t => t.toLowerCase()))); // Deduplicate tags within the same expense
       
       uniqueTags.forEach(tag => {
         const existing = map.get(tag) || { total: 0, count: 0, items: [] };
-        existing.total += expense.amount;
+        existing.total = Math.round((existing.total + expense.amount) * 100) / 100;
         existing.count += 1;
         existing.items.push(expense);
         map.set(tag, existing);
@@ -76,10 +76,11 @@ export default function TagsPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {tagsData.map((data) => (
-              <div 
+              <button 
+                type="button"
                 key={data.tag}
                 onClick={() => setSelectedTag(data.tag)}
-                className="bg-theme-surface/70 border border-theme-border/60 rounded-2xl p-5 cursor-pointer hover:border-theme-accent/50 hover:bg-theme-surface transition-all active:scale-[0.98] group shadow-sm"
+                className="text-left bg-theme-surface/70 border border-theme-border/60 rounded-2xl p-5 cursor-pointer hover:border-theme-accent/50 hover:bg-theme-surface transition-all active:scale-[0.98] group shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="inline-flex items-center justify-center px-2.5 py-1 rounded-md bg-theme-accent/15 text-theme-accent font-semibold text-xs border border-theme-accent/20">
@@ -90,9 +91,9 @@ export default function TagsPage() {
                   </span>
                 </div>
                 <div className="text-2xl font-bold text-theme-primary tracking-tight font-mono tabular-nums">
-                  {CURRENCY_SYMBOL}&nbsp;{data.total.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                  {CURRENCY_SYMBOL}{data.total.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )}

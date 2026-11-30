@@ -12,8 +12,10 @@ import { AnimatedBackground } from '@/components/ui/motion/animated-background';
 import { EditExpenseMorph } from '@/components/features/expenses/EditExpenseMorph';
 import { EmptyMonthState } from '@/components/ui/EmptyMonthState';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
-import { calculateFinancialSummary } from '@/lib/finance-math';
-import { FormattedCurrency } from '@/components/ui/FormattedCurrency';
+import { calculateFinancialSummary, calculateVelocityMetrics } from '@/lib/finance-math';
+import { formatCurrency } from '@/lib/utils';
+import { sumRupees } from '@/lib/money';
+import { useHydrated } from '@/hooks/useHydrated';
 import type { ExpenseDocument } from '@/types/firestore';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { Search, TrendingUp } from 'lucide-react';
@@ -52,6 +54,7 @@ const groupExpensesByDate = (expenses: ExpenseDocument[]) => {
 };
 
 export default function ExpensesPage() {
+  const isHydrated = useHydrated();
   const [timeFilter, setTimeFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const { openBottomSheet, expenses, budget, isExpensesLoading, categoriesMap, setSelectedMonth, selectedMonth } = useStore();
@@ -68,15 +71,40 @@ export default function ExpensesPage() {
     [expenses, selectedMonth]
   );
 
- const totalSpent = budget?.totalSpent ?? monthExpenseOnly.reduce((sum, e) => sum + e.amount, 0);
- const budgetAmount = budget?.budgetAmount || 0;
- 
- const financialSummary = useMemo(() => {
-   return calculateFinancialSummary(
-     monthExpenseOnly.map(e => ({ amount: e.amount, date: safeToDate(e.date) })),
-     budgetAmount
-   );
- }, [monthExpenseOnly, budgetAmount]);
+  const monthSpentSum = useMemo(
+    () => sumRupees(monthExpenseOnly.map((e) => e.amount)),
+    [monthExpenseOnly]
+  );
+  const totalSpent =
+    budget && (!selectedMonth || budget.id === selectedMonth)
+      ? budget.totalSpent ?? monthSpentSum
+      : monthSpentSum;
+  const budgetAmount =
+    budget && (!selectedMonth || budget.id === selectedMonth) ? budget.budgetAmount || 0 : 0;
+
+  const summaryReferenceDate = useMemo(() => {
+    const now = new Date();
+    const currentKey = format(now, 'yyyy-MM');
+    if (!selectedMonth || selectedMonth === currentKey) return now;
+    const [y, m] = selectedMonth.split('-').map(Number);
+    if (!y || !m) return now;
+    return new Date(y, m, 0);
+  }, [selectedMonth]);
+
+  const financialSummary = useMemo(() => {
+    const metrics = calculateVelocityMetrics(totalSpent, budgetAmount, summaryReferenceDate);
+    if (monthExpenseOnly.length === 0 && totalSpent === 0) {
+      return calculateFinancialSummary([], budgetAmount, summaryReferenceDate);
+    }
+    return {
+      totalSpent: metrics.totalSpent,
+      remainingBudget: metrics.remainingBudget,
+      percentageUsed: metrics.percentageUsed,
+      safeDailySpend: metrics.safeDailySpend,
+      projectedMonthlyTotal: metrics.projectedMonthlyTotal,
+      isOverBudget: metrics.isOverBudget,
+    };
+  }, [totalSpent, budgetAmount, summaryReferenceDate, monthExpenseOnly.length]);
  
   // Filter expenses locally if needed
   const displayExpenses = useMemo(() => {
@@ -144,6 +172,17 @@ export default function ExpensesPage() {
     }
     return months;
   }, []);
+
+  const totalFrac = totalSpent % 1 !== 0 ? (totalSpent % 1).toFixed(2).substring(1) : '';
+  const topFrac = topCategory.amount % 1 !== 0 ? (topCategory.amount % 1).toFixed(2).substring(1) : '';
+
+  if (!isHydrated) {
+    return (
+      <div className="bg-theme-base text-theme-primary flex min-h-screen font-body w-full p-6">
+        <TransactionSkeletonGroup count={6} />
+      </div>
+    );
+  }
 
   return (
     <div className="bg-theme-base text-theme-primary flex min-h-screen font-body w-full">
@@ -214,7 +253,7 @@ export default function ExpensesPage() {
  <div className="rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between relative overflow-hidden group">
  <span className="font-sans text-xs font-semibold text-theme-secondary uppercase tracking-wider mb-2">Total Spent</span>
  <span className="font-sans text-3xl sm:text-4xl font-extrabold text-theme-primary flex items-baseline tracking-tight tabular-nums">
- {CURRENCY_SYMBOL}<AnimatedNumber value={Math.floor(totalSpent)} /><span className="text-xl text-theme-tertiary">{(totalSpent % 1 !== 0) ? (totalSpent % 1).toFixed(2).substring(1) : '.00'}</span>
+ {CURRENCY_SYMBOL}<AnimatedNumber value={Math.floor(totalSpent)} />{totalFrac && <span className="text-xl text-theme-tertiary">{totalFrac}</span>}
  </span>
  <div className="mt-4 flex items-center gap-1.5 text-xs text-theme-secondary">
  <TrendingUp className="w-3.5 h-3.5 stroke-[2] text-theme-accent" />
@@ -225,9 +264,8 @@ export default function ExpensesPage() {
  <div className="rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between relative overflow-hidden group">
  <span className="font-sans text-xs font-semibold text-theme-secondary uppercase tracking-wider mb-2">Top Category</span>
  <span className="font-sans text-2xl font-bold text-theme-primary mb-1 truncate">{topCategory.name}</span>
- <span className="font-sans text-base font-semibold text-theme-accent flex items-center gap-1 tabular-nums font-mono">
- {CURRENCY_SYMBOL}<AnimatedNumber value={Math.floor(topCategory.amount)} />
- {(topCategory.amount % 1 !== 0) ? (topCategory.amount % 1).toFixed(2).substring(1) : '.00'}
+ <span className="font-sans text-base font-semibold text-theme-accent flex items-baseline gap-0 tabular-nums font-mono">
+ {CURRENCY_SYMBOL}<AnimatedNumber value={Math.floor(topCategory.amount)} />{topFrac}
  </span>
  <div className="mt-auto pt-4 flex items-center justify-between">
  <div className="w-full bg-theme-elevated rounded-full h-1.5 overflow-hidden">
@@ -240,7 +278,7 @@ export default function ExpensesPage() {
  <div className="rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between relative overflow-hidden group">
  <span className="font-sans text-xs font-semibold text-theme-secondary uppercase tracking-wider mb-2">Safe Daily Spend</span>
  <span className="font-sans text-3xl sm:text-4xl font-extrabold text-theme-primary flex items-baseline tracking-tight tabular-nums">
- <FormattedCurrency amount={financialSummary.safeDailySpend} />
+ {formatCurrency(financialSummary.safeDailySpend)}
  </span>
  <div className="mt-auto pt-4 flex items-center justify-between">
  <p className="font-sans text-xs text-theme-secondary">

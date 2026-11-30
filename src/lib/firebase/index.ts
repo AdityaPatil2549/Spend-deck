@@ -1,10 +1,9 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { 
-  getFirestore, 
-  initializeFirestore, 
-  persistentLocalCache, 
-  persistentMultipleTabManager 
+import {
+  getFirestore,
+  initializeFirestore,
+  memoryLocalCache,
 } from 'firebase/firestore';
 import { env } from '@/config/env';
 
@@ -22,14 +21,12 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 
-// Modern multi-tab persistent cache for Firestore (replaces deprecated enableIndexedDbPersistence)
+// Use memory-only Firestore cache so Dexie (SpendWiseLocalDB) owns IndexedDB exclusively
 export const db = (() => {
   if (typeof window !== 'undefined') {
     try {
       return initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
+        localCache: memoryLocalCache(),
       });
     } catch {
       return getFirestore(app);

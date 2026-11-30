@@ -20,6 +20,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { XIcon } from 'lucide-react';
 import useClickOutside from '@/hooks/useClickOutside';
+import { acquireBodyScrollLock } from '@/lib/utils/scrollLock';
 
 export type MorphingDialogContextType = {
  isOpen: boolean;
@@ -145,119 +146,123 @@ function MorphingDialogContent({
  className,
  style,
 }: MorphingDialogContentProps) {
- const { setIsOpen, isOpen, uniqueId, triggerRef } = useMorphingDialog();
- const containerRef = useRef<HTMLDivElement>(null!);
- const [firstFocusableElement, setFirstFocusableElement] =
- useState<HTMLElement | null>(null);
- const [lastFocusableElement, setLastFocusableElement] =
- useState<HTMLElement | null>(null);
+  const { setIsOpen, isOpen, uniqueId, triggerRef } = useMorphingDialog();
+  const containerRef = useRef<HTMLDivElement>(null!);
+  const wasOpenRef = useRef(false);
+  const [firstFocusableElement, setFirstFocusableElement] =
+    useState<HTMLElement | null>(null);
+  const [lastFocusableElement, setLastFocusableElement] =
+    useState<HTMLElement | null>(null);
 
- useEffect(() => {
- const handleKeyDown = (event: KeyboardEvent) => {
- if (event.key === 'Escape') {
- setIsOpen(false);
- }
- if (event.key === 'Tab') {
- if (!firstFocusableElement || !lastFocusableElement) return;
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+      if (event.key === 'Tab') {
+        if (!firstFocusableElement || !lastFocusableElement) return;
 
- if (event.shiftKey) {
- if (document.activeElement === firstFocusableElement) {
- event.preventDefault();
- lastFocusableElement.focus();
- }
- } else {
- if (document.activeElement === lastFocusableElement) {
- event.preventDefault();
- firstFocusableElement.focus();
- }
- }
- }
- };
+        if (event.shiftKey) {
+          if (document.activeElement === firstFocusableElement) {
+            event.preventDefault();
+            lastFocusableElement.focus();
+          }
+        } else {
+          if (document.activeElement === lastFocusableElement) {
+            event.preventDefault();
+            firstFocusableElement.focus();
+          }
+        }
+      }
+    };
 
- document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
 
- return () => {
- document.removeEventListener('keydown', handleKeyDown);
- };
- }, [setIsOpen, firstFocusableElement, lastFocusableElement]);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, setIsOpen, firstFocusableElement, lastFocusableElement]);
 
- useEffect(() => {
- if (isOpen) {
- document.body.classList.add('overflow-hidden');
- const focusableElements = containerRef.current?.querySelectorAll(
- 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
- );
- if (focusableElements && focusableElements.length > 0) {
- setFirstFocusableElement(focusableElements[0] as HTMLElement);
- setLastFocusableElement(
- focusableElements[focusableElements.length - 1] as HTMLElement
- );
- (focusableElements[0] as HTMLElement).focus();
- }
- } else {
- document.body.classList.remove('overflow-hidden');
- triggerRef.current?.focus();
- }
- }, [isOpen, triggerRef]);
+  useEffect(() => {
+    if (isOpen) {
+      wasOpenRef.current = true;
+      const releaseLock = acquireBodyScrollLock();
+      const focusableElements = containerRef.current?.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusableElements && focusableElements.length > 0) {
+        setFirstFocusableElement(focusableElements[0] as HTMLElement);
+        setLastFocusableElement(
+          focusableElements[focusableElements.length - 1] as HTMLElement
+        );
+        (focusableElements[0] as HTMLElement).focus();
+      }
+      return () => releaseLock();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [isOpen, triggerRef]);
 
- useClickOutside(containerRef, () => {
- if (isOpen) {
- setIsOpen(false);
- }
- });
+  useClickOutside(containerRef, () => {
+    if (isOpen) {
+      setIsOpen(false);
+    }
+  });
 
- return (
- <motion.div
- ref={containerRef}
- layoutId={`dialog-${uniqueId}`}
- className={cn('overflow-hidden', className)}
- style={style}
- role='dialog'
- aria-modal='true'
- aria-labelledby={`motion-ui-morphing-dialog-title-${uniqueId}`}
- aria-describedby={`motion-ui-morphing-dialog-description-${uniqueId}`}
- >
- {children}
- </motion.div>
- );
+  return (
+    <motion.div
+      ref={containerRef}
+      layoutId={`dialog-${uniqueId}`}
+      className={cn('overflow-y-auto max-h-[90dvh]', className)}
+      style={style}
+      role='dialog'
+      aria-modal='true'
+      aria-labelledby={`motion-ui-morphing-dialog-title-${uniqueId}`}
+      aria-describedby={`motion-ui-morphing-dialog-description-${uniqueId}`}
+    >
+      {children}
+    </motion.div>
+  );
 }
 
 export type MorphingDialogContainerProps = {
- children: React.ReactNode;
- className?: string;
- style?: React.CSSProperties;
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
 };
 
 function MorphingDialogContainer({ children }: MorphingDialogContainerProps) {
- const { isOpen, uniqueId } = useMorphingDialog();
- const [mounted, setMounted] = useState(false);
+  const { isOpen, uniqueId } = useMorphingDialog();
+  const [mounted, setMounted] = useState(false);
 
- useEffect(() => {
- setMounted(true);
- return () => setMounted(false);
- }, []);
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
 
- if (!mounted) return null;
+  if (!mounted) return null;
 
- return createPortal(
- <AnimatePresence initial={false} mode='sync'>
- {isOpen && (
- <>
- <motion.div
- key={`backdrop-${uniqueId}`}
- className='fixed inset-0 h-full w-full bg-theme-white/40 backdrop-blur-sm dark:bg-black/40'
- initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
- exit={{ opacity: 0 }}
- />
- <div className='fixed inset-0 z-50 flex items-center justify-center'>
- {children}
- </div>
- </>
- )}
- </AnimatePresence>,
- document.body
- );
+  return createPortal(
+    <AnimatePresence initial={false} mode='sync'>
+      {isOpen && (
+        <>
+          <motion.div
+            key={`backdrop-${uniqueId}`}
+            className='fixed inset-0 z-[var(--z-overlay)] h-full w-full bg-theme-white/40 backdrop-blur-sm dark:bg-black/40'
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          />
+          <div className='fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4'>
+            {children}
+          </div>
+        </>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
 }
 
 export type MorphingDialogTitleProps = {

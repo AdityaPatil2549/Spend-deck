@@ -14,8 +14,14 @@ export default function DayViewPage() {
   const router = useRouter();
   const isHydrated = useHydrated();
   const expenses = useStore(s => s.expenses);
-  
+  const addLoadedMonth = useStore(s => s.addLoadedMonth);
+  const openBottomSheet = useStore(s => s.openBottomSheet);
+
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+
+  React.useEffect(() => {
+    addLoadedMonth(format(selectedDate, 'yyyy-MM'));
+  }, [selectedDate, addLoadedMonth]);
 
   const dayExpenses = useMemo(() => {
     return expenses
@@ -142,7 +148,12 @@ export default function DayViewPage() {
             </p>
           </div>
         ) : (
-          <ExpenseList expenses={dayExpenses} onEditExpense={() => {}} />
+          <ExpenseList
+            expenses={dayExpenses}
+            onEditExpense={(exp) =>
+              openBottomSheet({ editingExpenseId: exp.id, initialCategoryId: exp.categoryId })
+            }
+          />
         )}
       </div>
     </div>

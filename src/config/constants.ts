@@ -1,5 +1,5 @@
 /**
- * App-wide constants for SpendWise.
+ * App-wide constants for SpendDeck.
  * Use these instead of magic numbers throughout the codebase.
  */
 
@@ -40,10 +40,10 @@ export const UNDO_TOAST_DURATION_MS = 5000;
 export const DEFAULT_TOAST_DURATION_MS = 3500;
 
 /** App name */
-export const APP_NAME = 'SpendWise';
+export const APP_NAME = 'SpendDeck';
 
 /** App tagline */
-export const APP_TAGLINE = 'Track your college spends in 3 seconds.';
+export const APP_TAGLINE = 'Track daily spends in 3 seconds.';
 
 /** Default minimum budget amount */
 export const MIN_BUDGET_AMOUNT = 100;

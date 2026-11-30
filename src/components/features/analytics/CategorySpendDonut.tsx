@@ -77,7 +77,7 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
                     <Cell
                       key={`cell-${index}`}
                       fill={entry.color}
-                      stroke={activeIndex === index ? 'rgb(var(--theme-primary))' : 'var(--theme-surface)'}
+                      stroke={activeIndex === index ? 'rgb(var(--theme-primary))' : 'rgb(var(--theme-surface))'}
                       strokeWidth={activeIndex === index ? 3 : 2}
                       className="cursor-pointer transition-all duration-150 outline-none"
                     />
@@ -86,12 +86,14 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
                 <Tooltip
                   formatter={(val: unknown) => [formatCurrency(Number(val) || 0), 'Spent']}
                   contentStyle={{
-                    backgroundColor: 'var(--theme-surface)',
-                    borderColor: 'var(--theme-border)',
+                    backgroundColor: 'rgb(var(--theme-surface))',
+                    borderColor: 'rgb(var(--theme-border))',
+                    color: 'rgb(var(--theme-primary))',
                     borderRadius: '12px',
                     fontSize: '12px',
                     fontWeight: 600,
                   }}
+                  itemStyle={{ color: 'rgb(var(--theme-primary))' }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -114,16 +116,19 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
 
           {/* Category Items Breakdown List */}
           <div className="md:col-span-7 space-y-2.5 max-h-56 overflow-y-auto pr-1">
-            {pieData.slice(0, 5).map((item, index) => {
+            {pieData.map((item, index) => {
               const pct = totalSpent > 0 ? Math.round((item.value / totalSpent) * 100) : 0;
               const isSelected = activeIndex === index;
 
               return (
-                <div
+                <button
+                  type="button"
                   key={`${item.name}-${index}`}
                   onMouseEnter={() => setActiveIndex(index)}
                   onMouseLeave={() => setActiveIndex(null)}
-                  className={`p-2.5 rounded-xl border flex items-center justify-between text-xs gap-3 cursor-pointer transition-all ${
+                  onFocus={() => setActiveIndex(index)}
+                  onBlur={() => setActiveIndex(null)}
+                  className={`w-full text-left p-2.5 rounded-xl border flex items-center justify-between text-xs gap-3 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent ${
                     isSelected
                       ? 'bg-theme-elevated border-theme-border shadow-sm'
                       : 'bg-theme-base/60 border-theme-border/30 hover:border-theme-border/60'
@@ -150,7 +155,7 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
                       {formatCurrency(item.value)}
                     </strong>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

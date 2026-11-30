@@ -48,3 +48,12 @@ export const env = _parsed.success
  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '',
  NEXT_PUBLIC_FIREBASE_APP_ID: '',
  };
+
+export function getServerAiEnv() {
+ return {
+ geminiApiKey: process.env.GEMINI_API_KEY || '',
+ upstashRedisRestUrl: process.env.UPSTASH_REDIS_REST_URL || '',
+ upstashRedisRestToken: process.env.UPSTASH_REDIS_REST_TOKEN || '',
+ firebaseProjectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || '',
+ };
+}

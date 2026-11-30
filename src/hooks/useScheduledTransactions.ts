@@ -11,18 +11,24 @@ export const useScheduledTransactionsLoader = (householdId: string | null) => {
   const updateScheduledOptimistic = useStore((s) => s.updateScheduledOptimistic);
   const user = useStore(s => s.user);
   
-  const hasProcessed = useRef(false);
+  const processedHouseholdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (householdId) {
+    if (householdId && householdId !== 'guest_demo_household') {
       fetchScheduledTransactions(householdId);
     }
   }, [householdId, fetchScheduledTransactions]);
 
-  // Run the processor once when transactions are loaded
+  // Run the processor once per household when transactions are loaded
   useEffect(() => {
-    if (householdId && user && scheduledTransactions.length > 0 && !hasProcessed.current) {
-      hasProcessed.current = true;
+    if (
+      householdId &&
+      householdId !== 'guest_demo_household' &&
+      user &&
+      scheduledTransactions.length > 0 &&
+      processedHouseholdRef.current !== householdId
+    ) {
+      processedHouseholdRef.current = householdId;
       processScheduledTransactions(
         householdId,
         user.uid,

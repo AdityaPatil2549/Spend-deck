@@ -2,11 +2,12 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { ArrowRight, Zap } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { getDaysInMonth } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
 import { useStore } from '@/store';
 import { completeOnboardingSetup } from '@/lib/onboarding';
@@ -16,6 +17,7 @@ import { BrandLogo } from '@/components/ui/BrandLogo';
 import { AnimatedNumber } from '@/components/ui/motion/animated-number';
 import { triggerHaptic } from '@/lib/haptics';
 import { useAuthGuard } from '@/hooks/useAuth';
+import { logger } from '@/lib/telemetry/logger';
 
 const schema = z.object({
   budgetAmount: z
@@ -31,7 +33,7 @@ const STUDENT_PRESET_AMOUNTS = [3000, 5000, 8000, 12000, 15000];
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user } = useAuthGuard();
+  const { user, isLoading } = useAuthGuard();
   const householdId = useStore((s) => s.householdId);
   const addToast = useStore((s) => s.addToast);
   const setOnboardingComplete = useStore((s) => s.setOnboardingComplete);
@@ -60,7 +62,8 @@ export default function OnboardingPage() {
 
   // Daily runway & clean 60/40 allocation
   const calculations = useMemo(() => {
-    const safeDaily = Math.round(budgetAmount / 30);
+    const daysInCurrentMonth = getDaysInMonth(new Date());
+    const safeDaily = Math.floor(budgetAmount / Math.max(daysInCurrentMonth, 1));
     const essentials = Math.round(budgetAmount * 0.6); // 60% Meals & Commute
     const buffer = Math.max(0, budgetAmount - essentials); // 40% Weekend & Buffer
 
@@ -88,31 +91,44 @@ export default function OnboardingPage() {
 
     const effectiveHouseholdId = householdId || user.uid;
     const currentMonth = getCurrentMonth();
+    const cachedOnboardingKey = `spendwise_onboarded_${user.uid}`;
 
-    // 1. Optimistic Instant State: Update client immediately
-    setOnboardingComplete(true);
-    setBudget({
-      id: currentMonth,
-      budgetAmount: data.budgetAmount,
-      totalSpent: 0,
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
-    });
+    try {
+      if (effectiveHouseholdId !== 'guest_demo_household') {
+        await completeOnboardingSetup(user.uid, effectiveHouseholdId, data.budgetAmount);
+      }
 
-    // 2. Instant Navigation: Move to dashboard immediately (0ms artificial wait)
-    router.push('/dashboard');
-    addToast({ type: 'success', message: 'Monthly budget established.' });
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(cachedOnboardingKey, 'true');
+        } catch {
+          // ignore
+        }
+      }
 
-    // 3. Background Sync: All 17 writes (15 categories + budget + user) in 1 single Firestore batch
-    if (effectiveHouseholdId !== 'guest_demo_household') {
-      completeOnboardingSetup(user.uid, effectiveHouseholdId, data.budgetAmount).catch((err) => {
-        console.error('[Onboarding] Background setup sync failed:', err);
+      setOnboardingComplete(true);
+      setBudget({
+        id: currentMonth,
+        budgetAmount: data.budgetAmount,
+        totalSpent: 0,
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
       });
+
+      router.push('/dashboard');
+      addToast({ type: 'success', message: 'Monthly budget established.' });
+    } catch (err) {
+      logger.error('Onboarding setup sync failed', err);
+      addToast({ type: 'error', message: 'Could not save your starting budget. Please try again.' });
     }
   };
 
+  if (isLoading || !user) {
+    return <div className="min-h-screen bg-theme-base" aria-busy="true" />;
+  }
+
   return (
-    <div className="min-h-screen bg-theme-base text-theme-primary font-sans flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden select-none">
+    <div className="min-h-screen bg-theme-base text-theme-primary font-sans flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
       {/* Subtle ambient lighting */}
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] bg-theme-accent/10 rounded-full blur-[130px] pointer-events-none" />
 

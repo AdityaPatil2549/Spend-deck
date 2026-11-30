@@ -26,29 +26,63 @@ export const useAuthListener = (): void => {
       const sessionId = activeSessionId;
 
       if (user) {
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.removeItem('spendwise_guest_mode');
+          } catch {
+            // ignore
+          }
+        }
+
+        const cachedOnboardingKey = `spendwise_onboarded_${user.uid}`;
+        let cachedOnboarded = false;
+        if (typeof window !== 'undefined') {
+          try {
+            cachedOnboarded = localStorage.getItem(cachedOnboardingKey) === 'true';
+          } catch {
+            // ignore
+          }
+        }
+
         setUser(user);
         setHouseholdId(user.uid);
-        // Unblock the authenticated shell immediately; user prefs hydrate asynchronously below.
-        setAuthLoading(false);
+        if (cachedOnboarded) {
+          setOnboardingComplete(true);
+          setAuthLoading(false);
+        }
 
         void getDoc(userDocRef(user.uid))
           .then((snap) => {
             if (sessionId !== activeSessionId) return;
             if (snap.exists()) {
               const data = snap.data() as UserDocument;
-              setOnboardingComplete(data.onboardingComplete ?? false);
+              const onboarded = data.onboardingComplete ?? false;
+              setOnboardingComplete(onboarded);
               setHouseholdId(data.householdId ?? user.uid);
               setQuickAddPresets(data.quickAddPresets ?? null);
+              if (typeof window !== 'undefined') {
+                try {
+                  localStorage.setItem(cachedOnboardingKey, onboarded ? 'true' : 'false');
+                } catch {
+                  // ignore
+                }
+              }
             } else {
+              setOnboardingComplete(false);
               setHouseholdId(user.uid);
               setQuickAddPresets(null);
             }
           })
           .catch(() => {
             if (sessionId !== activeSessionId) return;
-            setOnboardingComplete(false);
+            setOnboardingComplete(cachedOnboarded);
             setHouseholdId(user.uid);
             setQuickAddPresets(null);
+          })
+          .finally(() => {
+            if (sessionId === activeSessionId) {
+              setAuthLoading(false);
+            }
           });
       } else {
         // Check if guest demo session is stored in localStorage

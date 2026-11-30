@@ -44,7 +44,7 @@ export function Cursor({
  cursorX.set(window.innerWidth / 2);
  cursorY.set(window.innerHeight / 2);
  }
- }, []);
+ }, [cursorX, cursorY]);
 
  useEffect(() => {
  if (!attachToParent) {
@@ -64,7 +64,7 @@ export function Cursor({
  return () => {
  document.removeEventListener('mousemove', updatePosition);
  };
- }, [cursorX, cursorY, onPositionChange]);
+ }, [attachToParent, cursorX, cursorY, onPositionChange]);
 
  const cursorXSpring = useSpring(cursorX, springConfig || { duration: 0 });
  const cursorYSpring = useSpring(cursorY, springConfig || { duration: 0 });
@@ -74,34 +74,25 @@ export function Cursor({
  setIsVisible(visible);
  };
 
- if (attachToParent && cursorRef.current) {
- const parent = cursorRef.current.parentElement;
- if (parent) {
- parent.addEventListener('mouseenter', () => {
+ const cursorEl = cursorRef.current;
+ const parent = attachToParent && cursorEl ? cursorEl.parentElement : null;
+ if (!parent) return;
+
+ const handleEnter = () => {
  parent.style.cursor = 'none';
  handleVisibilityChange(true);
- });
- parent.addEventListener('mouseleave', () => {
+ };
+ const handleLeave = () => {
  parent.style.cursor = 'auto';
  handleVisibilityChange(false);
- });
- }
- }
+ };
+
+ parent.addEventListener('mouseenter', handleEnter);
+ parent.addEventListener('mouseleave', handleLeave);
 
  return () => {
- if (attachToParent && cursorRef.current) {
- const parent = cursorRef.current.parentElement;
- if (parent) {
- parent.removeEventListener('mouseenter', () => {
- parent.style.cursor = 'none';
- handleVisibilityChange(true);
- });
- parent.removeEventListener('mouseleave', () => {
- parent.style.cursor = 'auto';
- handleVisibilityChange(false);
- });
- }
- }
+ parent.removeEventListener('mouseenter', handleEnter);
+ parent.removeEventListener('mouseleave', handleLeave);
  };
  }, [attachToParent]);
 

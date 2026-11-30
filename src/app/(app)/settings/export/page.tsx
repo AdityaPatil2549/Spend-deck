@@ -7,101 +7,156 @@ import { useStore } from '@/store';
 import { ArrowLeft, Download, Calendar as CalendarIcon, FileSpreadsheet, FileDown } from 'lucide-react';
 import { TextEffect } from '@/components/ui/motion/text-effect';
 import { AnimatedGroup } from '@/components/ui/motion/animated-group';
-import { getExpensesByDateRange } from '@/lib/expenses/index';
-import { exportExpensesToExcel } from '@/lib/utils/export';
+import { expenseRepository } from '@/lib/repositories';
+import { exportExpensesToCsv } from '@/lib/export/csvExport';
 import { generateMonthlyPDFReport } from '@/lib/export/pdfReport';
 import { subMonths, startOfMonth, endOfMonth, format } from 'date-fns';
+import { logger } from '@/lib/telemetry/logger';
 
 type ExportRange = 'current_month' | 'last_1_month' | 'last_3_months' | 'last_6_months' | 'custom';
+
+function getMonthKeysInRange(start: Date, end: Date): string[] {
+  const months: string[] = [];
+  const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+  const limit = new Date(end.getFullYear(), end.getMonth(), 1);
+  while (cursor <= limit && months.length < 10) {
+    months.push(format(cursor, 'yyyy-MM'));
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+  return months;
+}
 
 export default function ExportPage() {
   const { user, isLoading } = useAuthGuard();
   const router = useRouter();
-  const { householdId, categories, budget, expenses, addToast } = useStore();
+  const { householdId, categories, budget, expenses: storeExpenses, addToast } = useStore();
   
   const [selectedRange, setSelectedRange] = useState<ExportRange>('current_month');
   const [customStartDate, setCustomStartDate] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
   const [customEndDate, setCustomEndDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [isExporting, setIsExporting] = useState(false);
 
+  const resolveRange = (): { startDate: Date; endDate: Date; label: string; csvFilename: string } | null => {
+    const now = new Date();
+    let startDate = startOfMonth(now);
+    let endDate = endOfMonth(now);
+    let label = format(now, 'MMMM yyyy');
+    let csvFilename = `SpendDeck_Export_${format(startDate, 'MMM_yyyy')}.csv`;
+
+    switch (selectedRange) {
+      case 'current_month':
+        break;
+      case 'last_1_month':
+        startDate = startOfMonth(subMonths(now, 1));
+        endDate = endOfMonth(subMonths(now, 1));
+        label = format(startDate, 'MMMM yyyy');
+        csvFilename = `SpendDeck_Export_${format(startDate, 'MMM_yyyy')}.csv`;
+        break;
+      case 'last_3_months':
+        startDate = startOfMonth(subMonths(now, 3));
+        endDate = endOfMonth(now);
+        label = `${format(startDate, 'MMM yyyy')} – ${format(endDate, 'MMM yyyy')}`;
+        csvFilename = 'SpendDeck_Export_Last_3_Months.csv';
+        break;
+      case 'last_6_months':
+        startDate = startOfMonth(subMonths(now, 6));
+        endDate = endOfMonth(now);
+        label = `${format(startDate, 'MMM yyyy')} – ${format(endDate, 'MMM yyyy')}`;
+        csvFilename = 'SpendDeck_Export_Last_6_Months.csv';
+        break;
+      case 'custom': {
+        startDate = new Date(`${customStartDate}T00:00:00`);
+        endDate = new Date(`${customEndDate}T23:59:59.999`);
+        if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+          addToast({ type: 'error', message: 'Please select valid start and end dates.' });
+          return null;
+        }
+        if (startDate > endDate) {
+          addToast({ type: 'error', message: 'Start date cannot be after end date.' });
+          return null;
+        }
+        label = `${format(startDate, 'dd MMM yyyy')} – ${format(endDate, 'dd MMM yyyy')}`;
+        csvFilename = `SpendDeck_Export_${format(startDate, 'yyyyMMdd')}_to_${format(endDate, 'yyyyMMdd')}.csv`;
+        break;
+      }
+    }
+
+    return { startDate, endDate, label, csvFilename };
+  };
+
+  const loadExpensesInRange = async (startDate: Date, endDate: Date) => {
+    if (!householdId) return [];
+    const months = getMonthKeysInRange(startDate, endDate);
+    const source =
+      householdId === 'guest_demo_household'
+        ? storeExpenses
+        : await expenseRepository.getExpenses(householdId, months);
+
+    const startMs = startDate.getTime();
+    const endMs = endDate.getTime();
+    return source.filter((e) => {
+      if (e.isDeleted) return false;
+      const ms = e.date?.toDate ? e.date.toDate().getTime() : new Date(String(e.date)).getTime();
+      return ms >= startMs && ms <= endMs;
+    });
+  };
+
   const handleExport = async () => {
     if (!householdId) return;
-    
+    const resolved = resolveRange();
+    if (!resolved) return;
+
     setIsExporting(true);
     try {
-      let startDate = new Date();
-      let endDate = new Date();
-      let filename = 'SpendWise_Export.xlsx';
+      const fetchedExpenses = await loadExpensesInRange(resolved.startDate, resolved.endDate);
 
-      switch (selectedRange) {
-        case 'current_month':
-          startDate = startOfMonth(new Date());
-          endDate = endOfMonth(new Date());
-          filename = `SpendWise_Export_${format(startDate, 'MMM_yyyy')}.xlsx`;
-          break;
-        case 'last_1_month':
-          startDate = startOfMonth(subMonths(new Date(), 1));
-          endDate = endOfMonth(subMonths(new Date(), 1));
-          filename = `SpendWise_Export_${format(startDate, 'MMM_yyyy')}.xlsx`;
-          break;
-        case 'last_3_months':
-          startDate = startOfMonth(subMonths(new Date(), 3));
-          endDate = endOfMonth(new Date());
-          filename = `SpendWise_Export_Last_3_Months.xlsx`;
-          break;
-        case 'last_6_months':
-          startDate = startOfMonth(subMonths(new Date(), 6));
-          endDate = endOfMonth(new Date());
-          filename = `SpendWise_Export_Last_6_Months.xlsx`;
-          break;
-        case 'custom':
-          startDate = new Date(customStartDate);
-          endDate = new Date(customEndDate);
-          // Set to end of day for the end date to include all expenses on that day
-          endDate.setHours(23, 59, 59, 999);
-          filename = `SpendWise_Export_${format(startDate, 'yyyyMMdd')}_to_${format(endDate, 'yyyyMMdd')}.xlsx`;
-          break;
-      }
-
-      const fetchedExpenses = await getExpensesByDateRange(householdId, startDate, endDate);
-      
       if (fetchedExpenses.length === 0) {
         addToast({ type: 'warning', message: 'No transactions found in this date range.' });
       } else {
-        exportExpensesToExcel(fetchedExpenses, categories, filename);
-        addToast({ type: 'success', message: 'Export successful!' });
+        exportExpensesToCsv(fetchedExpenses, categories, resolved.csvFilename);
+        addToast({ type: 'success', message: 'CSV spreadsheet exported successfully!' });
       }
     } catch (error) {
-      console.error('Export failed:', error);
+      logger.error('Export failed', error);
       addToast({ type: 'error', message: 'Failed to export report. Please try again.' });
     } finally {
       setIsExporting(false);
     }
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
+    const resolved = resolveRange();
+    if (!resolved) return;
+    setIsExporting(true);
     try {
-      const catMap = new Map(categories.map(c => [c.id, c]));
-      const totalSpent = expenses.filter(e => e.type !== 'income').reduce((sum, e) => sum + e.amount, 0);
-      const income = budget?.totalIncome || 0;
+      const catMap = new Map(categories.map((c) => [c.id, c]));
+      const rangedExpenses = await loadExpensesInRange(resolved.startDate, resolved.endDate);
+      if (rangedExpenses.length === 0) {
+        addToast({ type: 'warning', message: 'No transactions found in this date range.' });
+        return;
+      }
+      const totalSpent = rangedExpenses.filter((e) => e.type !== 'income').reduce((sum, e) => sum + e.amount, 0);
+      const income = rangedExpenses.filter((e) => e.type === 'income').reduce((sum, e) => sum + e.amount, 0) || budget?.totalIncome || 0;
       const budgetAmount = budget?.budgetAmount || 0;
       const balance = income > 0 ? income - totalSpent : budgetAmount - totalSpent;
 
       generateMonthlyPDFReport({
-        monthName: format(new Date(), 'MMMM yyyy'),
-        userDisplayName: user?.displayName || user?.email?.split('@')[0] || 'Student',
-        householdName: householdId ? 'Shared Household' : 'Personal',
+        monthName: resolved.label,
+        userDisplayName: user?.displayName || user?.email?.split('@')[0] || 'SpendDeck User',
+        householdName: householdId === 'guest_demo_household' ? 'Guest Demo Sandbox' : 'Personal Household',
         monthlyIncome: income,
         totalSpent,
         budgetAmount,
         balance,
-        expenses,
+        expenses: rangedExpenses,
         categoriesMap: catMap,
       });
       addToast({ type: 'success', message: 'PDF statement exported successfully!' });
     } catch (err) {
-      console.error(err);
+      logger.error('PDF export failed', err);
       addToast({ type: 'error', message: 'Failed to generate PDF statement.' });
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -118,9 +173,11 @@ export default function ExportPage() {
   return (
     <div className="bg-theme-base min-h-screen text-theme-primary font-body pb-32">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-theme-base/80 backdrop-blur-xl border-b border-theme-border/30">
+      <header className="sticky top-0 z-20 bg-theme-base/80 backdrop-blur-xl border-b border-theme-border/30">
         <div className="px-4 h-16 flex items-center justify-between max-w-2xl mx-auto w-full">
           <button 
+            type="button"
+            aria-label="Go back"
             onClick={() => router.back()}
             className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-theme-surface-hover active:scale-95 transition-all"
           >
@@ -133,14 +190,14 @@ export default function ExportPage() {
 
       <main className="px-6 pt-8 max-w-2xl mx-auto w-full">
         <div className="mb-10 text-center flex flex-col items-center">
-          <div className="w-20 h-20 rounded-full bg-indigo-500/10 flex items-center justify-center mb-6 border border-indigo-500/20">
-            <FileSpreadsheet className="w-10 h-10 text-indigo-500" />
+          <div className="w-20 h-20 rounded-full bg-theme-accent/10 flex items-center justify-center mb-6 border border-theme-accent/20">
+            <FileSpreadsheet className="w-10 h-10 text-theme-accent" />
           </div>
           <TextEffect as="h2" preset="fade" className="font-display text-3xl font-medium text-theme-primary mb-3">
             Download your data
           </TextEffect>
           <TextEffect as="p" preset="fade" delay={0.1} className="text-theme-secondary">
-            Export your transaction history as an Excel file to analyze in Excel, Google Sheets, or Numbers.
+            Export your transaction history as a CSV spreadsheet or PDF statement for Excel, Google Sheets, or Numbers.
           </TextEffect>
         </div>
 
@@ -157,13 +214,13 @@ export default function ExportPage() {
                   key={option.value}
                   className={`flex items-start gap-4 p-4 rounded-2xl border cursor-pointer transition-all ${
                     selectedRange === option.value 
-                      ? 'border-indigo-500 bg-indigo-500/5 ring-1 ring-indigo-500/20' 
+                      ? 'border-theme-accent bg-theme-accent/5 ring-1 ring-theme-accent/20' 
                       : 'border-theme-border/40 bg-theme-elevated hover:bg-theme-surface-hover'
                   }`}
                 >
                   <div className="mt-0.5 flex items-center justify-center">
                     <div className={`w-5 h-5 rounded-full border flex items-center justify-center ${
-                      selectedRange === option.value ? 'border-indigo-500 bg-indigo-500' : 'border-theme-secondary/50'
+                      selectedRange === option.value ? 'border-theme-accent bg-theme-accent' : 'border-theme-secondary/50'
                     }`}>
                       {selectedRange === option.value && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
@@ -188,21 +245,23 @@ export default function ExportPage() {
             {selectedRange === 'custom' && (
               <div className="mt-6 p-4 rounded-2xl bg-theme-base border border-theme-border/40 flex flex-col sm:flex-row gap-4 animate-fade-in">
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-theme-secondary mb-1.5 uppercase tracking-wider">Start Date</label>
+                  <label htmlFor="export-start-date" className="block text-xs font-medium text-theme-secondary mb-1.5 uppercase tracking-wider">Start Date</label>
                   <input 
+                    id="export-start-date"
                     type="date"
                     value={customStartDate}
                     onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="w-full bg-theme-surface border border-theme-border/50 rounded-xl px-4 py-3 text-theme-primary focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+                    className="w-full bg-theme-surface border border-theme-border/50 rounded-xl px-4 py-3 text-theme-primary focus:outline-none focus:border-theme-accent focus:ring-1 focus:ring-theme-accent transition-all"
                   />
                 </div>
                 <div className="flex-1">
-                  <label className="block text-xs font-medium text-theme-secondary mb-1.5 uppercase tracking-wider">End Date</label>
+                  <label htmlFor="export-end-date" className="block text-xs font-medium text-theme-secondary mb-1.5 uppercase tracking-wider">End Date</label>
                   <input 
+                    id="export-end-date"
                     type="date"
                     value={customEndDate}
                     onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="w-full bg-theme-surface border border-theme-border/50 rounded-xl px-4 py-3 text-theme-primary focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+                    className="w-full bg-theme-surface border border-theme-border/50 rounded-xl px-4 py-3 text-theme-primary focus:outline-none focus:border-theme-accent focus:ring-1 focus:ring-theme-accent transition-all"
                   />
                 </div>
               </div>
@@ -211,12 +270,13 @@ export default function ExportPage() {
           
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <button
+              type="button"
               onClick={handleExport}
               disabled={isExporting}
-              className={`flex-1 py-4 rounded-2xl font-semibold text-white flex items-center justify-center gap-2 transition-all ${
+              className={`flex-1 py-4 rounded-2xl font-semibold text-theme-on-accent flex items-center justify-center gap-2 transition-all ${
                 isExporting 
-                  ? 'bg-indigo-500/70 cursor-not-allowed' 
-                  : 'bg-indigo-500 hover:bg-indigo-600 active:scale-[0.98] shadow-lg shadow-indigo-500/20'
+                  ? 'bg-theme-accent/70 cursor-not-allowed' 
+                  : 'bg-theme-accent hover:bg-theme-accent-hover active:scale-[0.98] shadow-lg'
               }`}
             >
               {isExporting ? (
@@ -227,7 +287,7 @@ export default function ExportPage() {
               ) : (
                 <>
                   <Download className="w-5 h-5" />
-                  Export Excel (.xlsx)
+                  Export CSV (.csv)
                 </>
               )}
             </button>

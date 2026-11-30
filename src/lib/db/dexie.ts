@@ -108,21 +108,8 @@ let localDbInstance: SpendWiseLocalDB | null = null;
 
 export function getLocalDb(): SpendWiseLocalDB {
   if (!localDbInstance) {
-    if (typeof window === 'undefined' && typeof indexedDB === 'undefined') {
-      try {
-        // Fallback for Node.js / test execution environments
-        const fakeIndexedDB = Function('return require("fake-indexeddb")')();
-        const fakeIDBKeyRange = Function('return require("fake-indexeddb/lib/FDBKeyRange")')();
-        localDbInstance = new SpendWiseLocalDB({
-          indexedDB: fakeIndexedDB.indexedDB || fakeIndexedDB,
-          IDBKeyRange: fakeIDBKeyRange.IDBKeyRange || fakeIDBKeyRange,
-        });
-      } catch {
-        localDbInstance = new SpendWiseLocalDB();
-      }
-    } else {
-      localDbInstance = new SpendWiseLocalDB();
-    }
+    // Tests import fake-indexeddb/auto or browser provides global indexedDB natively without eval
+    localDbInstance = new SpendWiseLocalDB();
   }
   return localDbInstance;
 }

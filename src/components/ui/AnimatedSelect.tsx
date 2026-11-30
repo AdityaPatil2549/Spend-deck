@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useId } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -23,22 +23,30 @@ export const AnimatedSelect = React.forwardRef<HTMLDivElement, AnimatedSelectPro
   ({ value, onChange, options, label, error, className, disabled }, ref) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    const selectId = useId();
 
     const selectedOption = options.find((opt) => opt.value === value);
 
-    // Close when clicking outside
+    // Close on click outside or Escape key
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
         if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
           setIsOpen(false);
         }
       };
-      
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          setIsOpen(false);
+        }
+      };
+
       if (isOpen) {
         document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
       }
       return () => {
         document.removeEventListener('mousedown', handleClickOutside);
+        document.removeEventListener('keydown', handleKeyDown);
       };
     }, [isOpen]);
 
@@ -52,17 +60,23 @@ export const AnimatedSelect = React.forwardRef<HTMLDivElement, AnimatedSelectPro
         }}
       >
         {label && (
-          <label className="text-sm font-medium text-theme-secondary mb-2 block font-body">
+          <label
+            htmlFor={selectId}
+            className="text-sm font-medium text-theme-secondary mb-2 block font-body"
+          >
             {label}
           </label>
         )}
         
         <button
+          id={selectId}
           type="button"
           disabled={disabled}
+          aria-expanded={isOpen}
+          aria-haspopup="listbox"
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
-            'w-full flex items-center justify-between bg-theme-surface border rounded-xl px-4 py-3 text-theme-primary font-medium focus:outline-none transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]',
+            'w-full flex items-center justify-between bg-theme-surface border rounded-xl px-4 py-3 text-theme-primary font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]',
             isOpen ? 'border-theme-accent ring-1 ring-theme-accent/20 shadow-sm rounded-b-none' : 'border-theme-border hover:border-theme-border/80',
             error ? 'border-red-500 ring-red-500/20' : '',
             disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
@@ -83,9 +97,11 @@ export const AnimatedSelect = React.forwardRef<HTMLDivElement, AnimatedSelectPro
 
         {/* CSS Grid Animation Dropdown */}
         <div
+          role="listbox"
+          aria-hidden={!isOpen}
           className={cn(
-            "absolute z-50 w-full bg-theme-elevated border-x border-b border-theme-border/50 shadow-xl overflow-hidden rounded-b-xl grid transition-all duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
-            isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 border-transparent shadow-none"
+            "absolute z-[var(--z-overlay)] w-full bg-theme-elevated border-x border-b border-theme-border/50 shadow-xl overflow-hidden rounded-b-xl grid transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+            isOpen ? "grid-rows-[1fr] opacity-100 pointer-events-auto visible" : "grid-rows-[0fr] opacity-0 border-transparent shadow-none pointer-events-none invisible"
           )}
         >
           <div className="overflow-hidden">
@@ -94,6 +110,9 @@ export const AnimatedSelect = React.forwardRef<HTMLDivElement, AnimatedSelectPro
                 <button
                   key={option.value}
                   type="button"
+                  role="option"
+                  aria-selected={value === option.value}
+                  tabIndex={isOpen ? 0 : -1}
                   onClick={() => {
                     onChange(option.value);
                     setIsOpen(false);

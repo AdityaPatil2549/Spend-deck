@@ -15,6 +15,7 @@ export default function CustomViewPage() {
   const router = useRouter();
   const isHydrated = useHydrated();
   const expenses = useStore(s => s.expenses);
+  const addLoadedMonth = useStore(s => s.addLoadedMonth);
   const openBottomSheet = useStore(s => s.openBottomSheet);
   
   const [startDate, setStartDate] = useState<string>(
@@ -24,8 +25,27 @@ export default function CustomViewPage() {
     format(new Date(), 'yyyy-MM-dd')
   );
 
+  React.useEffect(() => {
+    if (!startDate || !endDate) return;
+    const start = new Date(`${startDate}T00:00:00`);
+    const end = new Date(`${endDate}T00:00:00`);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return;
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const limit = new Date(end.getFullYear(), end.getMonth(), 1);
+    let count = 0;
+    while (cursor <= limit && count < 10) {
+      addLoadedMonth(format(cursor, 'yyyy-MM'));
+      cursor.setMonth(cursor.getMonth() + 1);
+      count += 1;
+    }
+  }, [startDate, endDate, addLoadedMonth]);
+
+  const isInvalidRange = Boolean(
+    startDate && endDate && new Date(`${startDate}T00:00:00`) > new Date(`${endDate}T00:00:00`)
+  );
+
   const filteredExpenses = useMemo(() => {
-    if (!startDate || !endDate) return [];
+    if (!startDate || !endDate || isInvalidRange) return [];
     
     const start = startOfDay(new Date(`${startDate}T00:00:00`));
     const end = endOfDay(new Date(`${endDate}T00:00:00`));
@@ -47,7 +67,7 @@ export default function CustomViewPage() {
         const db = typeof b.date === 'string' ? new Date(b.date) : b.date.toDate();
         return db.getTime() - da.getTime();
       });
-  }, [expenses, startDate, endDate]);
+  }, [expenses, startDate, endDate, isInvalidRange]);
 
   const { income, expense } = useMemo(() => {
     let inc = 0;
@@ -73,7 +93,7 @@ export default function CustomViewPage() {
   return (
     <div className="min-h-screen pb-32 animate-fade-in flex flex-col">
       {/* Header */}
-      <div className="px-4 py-4 md:px-8 border-b border-theme-border bg-theme-base sticky top-0 z-40 shadow-sm">
+      <div className="px-4 py-4 md:px-8 border-b border-theme-border bg-theme-base sticky top-0 z-20 shadow-sm">
         <div className="flex items-center gap-4 mb-6">
           <button 
             onClick={() => router.back()}
@@ -130,7 +150,15 @@ export default function CustomViewPage() {
 
       {/* Expense List */}
       <div className="flex-1 px-4 py-6 md:px-8 max-w-4xl mx-auto w-full">
-        {filteredExpenses.length === 0 ? (
+        {isInvalidRange ? (
+          <div className="text-center py-12 flex flex-col items-center">
+            <CalendarIcon className="w-12 h-12 text-rose-500 mb-4" />
+            <h3 className="text-lg font-semibold text-theme-primary mb-1">Invalid date range</h3>
+            <p className="text-theme-secondary text-sm">
+              &ldquo;From Date&rdquo; must be on or before &ldquo;To Date&rdquo;.
+            </p>
+          </div>
+        ) : filteredExpenses.length === 0 ? (
           <div className="text-center py-12 flex flex-col items-center">
             <CalendarIcon className="w-12 h-12 text-theme-tertiary mb-4" />
             <h3 className="text-lg font-semibold text-theme-primary mb-1">No transactions</h3>

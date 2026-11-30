@@ -59,6 +59,7 @@ export const ThemeSelector = () => {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [modeFilter, setModeFilter] = useState<'all' | 'light' | 'dark'>('all');
+  const [previewThemeId, setPreviewThemeId] = useState<string | null>(null);
   const haptic = useHaptic();
 
   useEffect(() => {
@@ -77,6 +78,8 @@ export const ThemeSelector = () => {
 
   const currentThemeId = theme === 'system' ? resolvedTheme : theme;
   const activeDef = getThemeDefinition(currentThemeId);
+  const spotlightDef = previewThemeId ? getThemeDefinition(previewThemeId) : activeDef;
+  const isPreviewing = Boolean(previewThemeId && previewThemeId !== activeDef.id);
   const filteredThemes = THEME_CATALOG.filter((t) => {
     if (modeFilter === 'light') return !t.isDark;
     if (modeFilter === 'dark') return t.isDark;
@@ -120,25 +123,31 @@ export const ThemeSelector = () => {
         </div>
       </div>
 
-      {/* Active Theme Manifesto Spotlight */}
-      <div className="rounded-2xl bg-theme-surface border border-theme-accent/40 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Active / Hovered Theme Manifesto Spotlight */}
+      <div className="rounded-2xl bg-theme-surface border border-theme-accent/40 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-150">
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-theme-accent text-theme-on-accent">
-              Active
+            <span
+              className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                isPreviewing
+                  ? 'bg-theme-elevated text-theme-primary border border-theme-border'
+                  : 'bg-theme-accent text-theme-on-accent'
+              }`}
+            >
+              {isPreviewing ? 'Preview' : 'Active'}
             </span>
             <span className="font-display font-bold text-base text-theme-primary">
-              {activeDef.name}
+              {spotlightDef.name}
             </span>
             <span className="text-xs font-mono text-theme-secondary">
-              {activeDef.displayFont} × {activeDef.bodyFont}
+              {spotlightDef.displayFont} × {spotlightDef.bodyFont}
             </span>
           </div>
           <p className="text-xs text-theme-secondary leading-relaxed">
-            <strong className="text-theme-primary">Ideology:</strong> {activeDef.ideology}
+            <strong className="text-theme-primary">Ideology:</strong> {spotlightDef.ideology}
           </p>
           <p className="text-xs text-theme-secondary leading-relaxed">
-            <strong className="text-theme-primary">Psychology:</strong> {activeDef.psychology}
+            <strong className="text-theme-primary">Psychology:</strong> {spotlightDef.psychology}
           </p>
         </div>
 
@@ -146,55 +155,77 @@ export const ThemeSelector = () => {
         <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center bg-theme-base px-2.5 py-2 rounded-xl border border-theme-border/60">
           <span
             className="w-5 h-5 rounded-md border border-theme-border/60"
-            style={{ backgroundColor: activeDef.swatches.base }}
+            style={{ backgroundColor: spotlightDef.swatches.base }}
             title="60% Canvas"
           />
           <span
             className="w-5 h-5 rounded-md border border-theme-border/60"
-            style={{ backgroundColor: activeDef.swatches.surface }}
+            style={{ backgroundColor: spotlightDef.swatches.surface }}
             title="Surface"
           />
           <span
             className="w-5 h-5 rounded-md border border-theme-border/60"
-            style={{ backgroundColor: activeDef.swatches.primary }}
+            style={{ backgroundColor: spotlightDef.swatches.primary }}
             title="30% Ink"
           />
           <span
             className="w-5 h-5 rounded-md border border-theme-border/60"
-            style={{ backgroundColor: activeDef.swatches.accent }}
+            style={{ backgroundColor: spotlightDef.swatches.accent }}
             title="10% Accent"
           />
         </div>
       </div>
 
-      {/* 20-Theme Selection Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+      {/* 20-Theme Self-Themed Specimen Collage Grid */}
+      <div
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+        onMouseLeave={() => setPreviewThemeId(null)}
+      >
         {filteredThemes.map((t) => {
           const Icon = ICONS[t.iconKey];
-          const isActive = currentThemeId === t.id;
+          const isActive = activeDef.id === t.id;
           return (
             <button
               key={t.id}
               type="button"
+              data-theme-card={t.id}
+              onMouseEnter={() => setPreviewThemeId(t.id)}
+              onFocus={() => setPreviewThemeId(t.id)}
+              onBlur={() => setPreviewThemeId((prev) => (prev === t.id ? null : prev))}
               onClick={() => {
                 haptic.light();
                 setTheme(t.id);
               }}
               aria-pressed={isActive}
-              className={`group flex items-start gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer active:scale-[0.985] ${
+              style={{
+                fontFamily: 'var(--theme-font-sans), system-ui, sans-serif',
+                borderRadius: 'var(--theme-radius-card)',
+                backgroundImage:
+                  'radial-gradient(circle at 90% 14%, rgb(var(--theme-accent) / 0.14) 0%, transparent 55%)',
+              }}
+              className={`${t.id} group flex items-start gap-3 p-3.5 border text-left transition-all cursor-pointer active:scale-[0.985] bg-theme-base text-theme-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent focus-visible:ring-offset-2 ${
                 isActive
-                  ? 'border-theme-accent bg-theme-accent/10 shadow-sm ring-1 ring-theme-accent/40'
-                  : 'border-theme-border/60 bg-theme-surface hover:bg-theme-surface-hover hover:border-theme-border'
+                  ? 'border-theme-accent shadow-md ring-2 ring-theme-accent/50'
+                  : 'border-theme-border hover:border-theme-accent/60 hover:shadow-md'
               }`}
             >
-              <div className={`p-2.5 rounded-xl ${t.pillClass} flex-shrink-0 mt-0.5`}>
+              <div className="p-2.5 rounded-xl bg-theme-accent/15 text-theme-accent border border-theme-accent/25 flex-shrink-0 mt-0.5">
                 <Icon className="w-4 h-4" />
               </div>
 
-              <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-semibold text-sm text-theme-primary truncate">
+                    <span
+                      className="text-sm text-theme-primary truncate"
+                      style={{
+                        fontFamily: 'var(--theme-font-display), system-ui, sans-serif',
+                        fontWeight: 'var(--theme-weight-display)',
+                        letterSpacing: 'var(--theme-tracking-display)',
+                        textTransform: 'var(--theme-casing-display)' as React.CSSProperties['textTransform'],
+                        fontStyle: 'var(--theme-style-display)',
+                      }}
+                    >
                       {t.name}
                     </span>
                     {isActive && (
@@ -205,25 +236,25 @@ export const ThemeSelector = () => {
                   {/* Mini 60-30-10 Swatch Trio */}
                   <div className="flex items-center gap-1 shrink-0">
                     <span
-                      className="w-2.5 h-2.5 rounded-full border border-black/15"
+                      className="w-2.5 h-2.5 rounded-full border border-theme-border"
                       style={{ backgroundColor: t.swatches.base }}
                     />
                     <span
-                      className="w-2.5 h-2.5 rounded-full border border-black/15"
+                      className="w-2.5 h-2.5 rounded-full border border-theme-border"
                       style={{ backgroundColor: t.swatches.primary }}
                     />
                     <span
-                      className="w-2.5 h-2.5 rounded-full border border-black/15"
+                      className="w-2.5 h-2.5 rounded-full border border-theme-border"
                       style={{ backgroundColor: t.swatches.accent }}
                     />
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-theme-base border border-theme-border/50 text-theme-secondary">
+                  <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-theme-surface border border-theme-border text-theme-secondary">
                     {t.badge}
                   </span>
-                  <span className="text-[10px] font-mono text-theme-tertiary truncate">
+                  <span className="text-[10px] font-mono text-theme-secondary truncate">
                     {t.displayFont} + {t.bodyFont}
                   </span>
                 </div>

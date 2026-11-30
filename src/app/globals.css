@@ -947,12 +947,12 @@
   }
 
   /* Dynamic Theme Typography (Display) */
-  h1, h2, h3, h4, h5, h6, .font-display, .font-headline {
-    font-family: var(--theme-font-display) !important;
-    font-weight: var(--theme-weight-display) !important;
-    letter-spacing: var(--theme-tracking-display) !important;
-    text-transform: var(--theme-casing-display) !important;
-    font-style: var(--theme-style-display) !important;
+  :where(h1, h2, h3, h4, h5, h6, .font-display, .font-headline) {
+    font-family: var(--theme-font-display);
+    font-weight: var(--theme-weight-display);
+    letter-spacing: var(--theme-tracking-display);
+    text-transform: var(--theme-casing-display);
+    font-style: var(--theme-style-display);
   }
 
   .dark body,
@@ -989,8 +989,8 @@
   }
 
   @media (max-width: 768px) {
-    input, select, textarea {
-      font-size: 16px !important;
+    :where(input, select, textarea) {
+      font-size: 1rem;
     }
   }
 
@@ -1000,14 +1000,6 @@
 
   .safe-area-bottom {
     padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
-  }
-
-  .touch-target {
-    min-height: 48px;
-    min-width: 48px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
 
   @media (min-width: 768px) {
@@ -1081,6 +1073,9 @@
   .touch-target {
     min-height: 44px;
     min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .sheet-handle {

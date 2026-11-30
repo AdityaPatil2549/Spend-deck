@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
-import { getDaysInMonth, getDate } from 'date-fns';
 import { AnimatedNumber } from '@/components/ui/motion/animated-number';
 import { BorderTrail } from '@/components/ui/motion/border-trail';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/Tooltip';
 import { AlertTriangle, CheckCircle2, MoreHorizontal, AlertCircle, Gauge } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import { calculateVelocityMetrics } from '@/lib/finance-math';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 
 interface BentoHeroBalanceProps {
@@ -25,17 +25,11 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
   totalIncome,
   isOverBudget,
 }) => {
-  // Deterministic client-side runway and pace needle calculations
-  const now = new Date();
-  const daysInMonth = getDaysInMonth(now);
-  const currentDay = getDate(now);
-  const daysRemaining = Math.max(1, daysInMonth - currentDay + 1);
-  const safeDailySpend = Math.max(0, Math.floor(balance / daysRemaining));
+  const velocity = calculateVelocityMetrics(totalSpent, budgetAmount, new Date());
+  const { safeDailySpend, daysInMonth, currentDay, daysRemaining, paceVariance } = velocity;
 
   const spendPercentage = Math.min(100, Math.round((totalSpent / (budgetAmount || 1)) * 100));
   const monthProgressPct = Math.min(98, Math.max(2, Math.round((currentDay / daysInMonth) * 100)));
-  const expectedSpendToDate = budgetAmount > 0 ? Math.round((budgetAmount * currentDay) / daysInMonth) : 0;
-  const paceVariance = expectedSpendToDate - totalSpent; // >= 0 means under pace (good)
 
   const isTight = !isOverBudget && safeDailySpend < 200 && budgetAmount > 0;
   const isAheadOfPace = !isOverBudget && paceVariance < -200 && budgetAmount > 0;

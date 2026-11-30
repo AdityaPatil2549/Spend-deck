@@ -13,7 +13,8 @@ import {
 import { useStore } from '@/store';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
-import { addExpense } from '@/lib/expenses/index';
+import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
+import { getLocalMonthString } from '@/lib/date-sharding';
 import { normalizeAccounts } from '@/lib/accounts/normalize';
 import { dateToInputValue } from '@/lib/utils/date';
 import {
@@ -32,8 +33,9 @@ export function QuickCalcPanel() {
   const accounts = useMemo(() => normalizeAccounts(rawAccounts), [rawAccounts]);
   const categoriesMap = useStore((s) => s.categoriesMap);
   const addToast = useStore((s) => s.addToast);
-  const addExpenseOptimistic = useStore((s) => s.addExpenseOptimistic);
+  const selectedMonth = useStore((s) => s.selectedMonth);
   const adjustTotalSpentOptimistic = useStore((s) => s.adjustTotalSpentOptimistic);
+  const addExpenseMutation = useAddExpenseMutation();
 
   const [billName, setBillName] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
@@ -69,7 +71,7 @@ export function QuickCalcPanel() {
   const grandTotalPaise = useMemo(() => {
     const rawBill = Math.max(0, parseFloat(totalAmount) || 0);
     const fees = Math.max(0, parseFloat(extraFees) || 0);
-    return toPaise(rawBill + fees);
+    return toPaise(rawBill) + toPaise(fees);
   }, [totalAmount, extraFees]);
 
   const validation = useMemo(
@@ -123,7 +125,7 @@ export function QuickCalcPanel() {
       ...allocations.map((a) => `  • ${a.memberId}: ${formatPaise(a.amountPaise, CURRENCY_SYMBOL)}`),
       '',
       `My Share: ${formatPaise(mySharePaise, CURRENCY_SYMBOL)}`,
-      'Sent via SpendWise',
+      'Sent via SpendDeck',
     ];
     return lines.join('\n');
   }, [billName, grandTotalPaise, splitMode, people.length, allocations, mySharePaise]);
@@ -154,23 +156,33 @@ export function QuickCalcPanel() {
     }
 
     setIsLogging(true);
+    const shareRupees = fromPaise(mySharePaise);
+    const nowDate = new Date();
+    const isCurrentSelectedMonth = getLocalMonthString(nowDate) === selectedMonth;
+    let spentAdjusted = false;
+
     try {
-      const shareRupees = fromPaise(mySharePaise);
       const title = billName.trim()
         ? `${billName.trim()} (My Share / ${people.length})`
         : `Bill Split Share (${people.length} people)`;
 
-      const created = await addExpense(householdId, user.uid, {
-        amount: shareRupees,
-        categoryId: selectedCategory,
-        note: title,
-        date: dateToInputValue(new Date()),
-        type: 'expense',
-        accountId: selectedAccountId,
+      await addExpenseMutation.mutateAsync({
+        householdId,
+        userId: user.uid,
+        input: {
+          amount: shareRupees,
+          categoryId: selectedCategory,
+          note: title,
+          date: dateToInputValue(nowDate),
+          type: 'expense',
+          accountId: selectedAccountId,
+        },
       });
 
-      addExpenseOptimistic(created);
-      adjustTotalSpentOptimistic(shareRupees);
+      if (isCurrentSelectedMonth) {
+        adjustTotalSpentOptimistic(shareRupees);
+        spentAdjusted = true;
+      }
 
       confetti({
         particleCount: 45,
@@ -183,6 +195,9 @@ export function QuickCalcPanel() {
         message: `Logged ${formatPaise(mySharePaise, CURRENCY_SYMBOL)} from your wallet!`,
       });
     } catch {
+      if (spentAdjusted) {
+        adjustTotalSpentOptimistic(-shareRupees);
+      }
       addToast({ type: 'error', message: 'Failed to log your share.' });
     } finally {
       setIsLogging(false);
@@ -405,7 +420,7 @@ export function QuickCalcPanel() {
               className="w-full py-3 rounded-2xl bg-theme-accent text-theme-on-accent font-bold text-sm hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <Check className="w-4 h-4" />
-              <span>{isLogging ? 'Logging...' : 'Log My Share to SpendWise'}</span>
+              <span>{isLogging ? 'Logging...' : 'Log My Share to SpendDeck'}</span>
             </button>
 
             <button
@@ -431,7 +446,7 @@ export function QuickCalcPanel() {
         <div className="p-4 rounded-2xl bg-theme-surface border border-theme-border text-xs text-theme-secondary flex items-start gap-2.5">
           <Sparkles className="w-4 h-4 text-theme-accent shrink-0 mt-0.5" />
           <p>
-            Logging only your share keeps your SpendWise budget velocity accurate while Friends &amp; Groups track every roommate settlement to the exact paise.
+            Logging only your share keeps your SpendDeck budget velocity accurate while Friends &amp; Groups track every roommate settlement to the exact paise.
           </p>
         </div>
       </div>

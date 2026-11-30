@@ -10,6 +10,8 @@ import { logger } from '@/lib/telemetry/logger';
 import type { AddExpenseInput, EditExpenseInput } from '@/types/forms';
 
 export const MAX_RETRY_ATTEMPTS = 5;
+const STALE_PROCESSING_MS = 60_000;
+const activeSyncLocks = new Map<string, Promise<OutboxSyncResult>>();
 
 /**
  * Checks if the current runtime environment is connected to the network.
@@ -22,10 +24,37 @@ export function isNetworkOnline(): boolean {
 }
 
 /**
- * Processes the queued mutations in the outbox in strict chronological order.
- * Ensures Change Data Capture (CDC) replication integrity between Dexie and Firestore.
+ * Processes the queued mutations in the outbox in strict chronological order
+ * protected by an in-memory promise mutex + optional browser Web Lock.
  */
 export async function syncOutbox(householdId: string): Promise<OutboxSyncResult> {
+  if (!householdId || householdId === 'guest_demo_household') {
+    return { syncedCount: 0, failedCount: 0, errors: [] };
+  }
+
+  const existingPromise = activeSyncLocks.get(householdId);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const runWorker = async (): Promise<OutboxSyncResult> => {
+    if (typeof navigator !== 'undefined' && 'locks' in navigator && navigator.locks) {
+      return await navigator.locks.request(`spendwise_outbox_${householdId}`, () =>
+        drainOutboxQueue(householdId)
+      );
+    }
+    return await drainOutboxQueue(householdId);
+  };
+
+  const lockPromise = runWorker().finally(() => {
+    activeSyncLocks.delete(householdId);
+  });
+
+  activeSyncLocks.set(householdId, lockPromise);
+  return lockPromise;
+}
+
+async function drainOutboxQueue(householdId: string): Promise<OutboxSyncResult> {
   if (!isNetworkOnline()) {
     return {
       syncedCount: 0,
@@ -41,6 +70,23 @@ export async function syncOutbox(householdId: string): Promise<OutboxSyncResult>
   };
 
   try {
+    const now = Date.now();
+    // Recover any stale 'processing' items from closed tabs back to 'pending'
+    const allForHousehold = await localDb.outbox
+      .where('householdId')
+      .equals(householdId)
+      .toArray();
+
+    for (const item of allForHousehold) {
+      if (
+        item.id &&
+        item.status === 'processing' &&
+        now - (item.lastAttemptAt ?? item.createdAt) > STALE_PROCESSING_MS
+      ) {
+        await localDb.outbox.update(item.id, { status: 'pending' });
+      }
+    }
+
     // Fetch pending or retryable mutations ordered chronologically
     const pendingMutations = await localDb.outbox
       .where('householdId')
@@ -112,14 +158,21 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
         localId?: string;
       };
 
-      const remoteExpense = await addExpense(householdId, userId, input);
+      const targetInput: AddExpenseInput = localId && !input.clientId ? { ...input, clientId: localId } : input;
+      const remoteExpense = await addExpense(householdId, userId, targetInput);
 
-      // If local item existed under a temporary ID, migrate or mark synced
-      if (localId) {
+      // Update or migrate local record cleanly
+      if (localId && localId !== remoteExpense.id) {
         const existingLocal = await localDb.expenses.get(localId);
         if (existingLocal) {
           await localDb.expenses.delete(localId);
         }
+      }
+
+      const existing = await localDb.expenses.get(remoteExpense.id);
+      if (existing) {
+        await localDb.expenses.update(remoteExpense.id, { syncStatus: 'synced' });
+      } else {
         await localDb.expenses.put({
           id: remoteExpense.id,
           householdId,

@@ -18,14 +18,16 @@ import {
  Gift,
  Package,
  Users,
- CircleDashed,
- Tag, Heart, Star, Briefcase, Book, Music, Camera
+  CircleDashed,
+  Tag, Heart, Star, Briefcase, Book, Music, Camera,
+  Wallet, Laptop, TrendingUp, PlusCircle
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 const ICON_MAP: Record<string, LucideIcon> = {
- Tag, Heart, Star, Briefcase, Book, Music, Camera,
- Utensils,
+  Tag, Heart, Star, Briefcase, Book, Music, Camera,
+  Wallet, Laptop, TrendingUp, PlusCircle,
+  Utensils,
  BusFront,
  Home,
  ShoppingCart,

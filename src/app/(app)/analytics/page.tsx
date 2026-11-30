@@ -16,6 +16,8 @@ import {
 import { getDoc } from 'firebase/firestore';
 import { budgetDocRef } from '@/lib/firebase/firestore';
 import { calculateFinancialHealth } from '@/lib/algorithms/financialHealth';
+import { calculateVelocityMetrics } from '@/lib/finance-math';
+import { logger } from '@/lib/telemetry/logger';
 import { FileDown } from 'lucide-react';
 
 // Analytics Domain Components
@@ -71,7 +73,10 @@ export default function AnalyticsPage() {
     }
   }, [householdId, loadGoals]);
 
-  // Fetch true multi-month historical budgets from Firestore
+  const currentMonthBudgetSpent = budget?.totalSpent;
+  const currentMonthBudgetIncome = budget?.totalIncome;
+
+  // Fetch true multi-month historical budgets from Firestore (skipping remote calls in Guest Demo)
   useEffect(() => {
     if (!householdId) return;
     let isMounted = true;
@@ -84,24 +89,27 @@ export default function AnalyticsPage() {
 
         const currentMonthId = format(new Date(), 'yyyy-MM');
 
-        const fetchedDocs = await Promise.all(
-          last6MonthIds.map(async (monthId) => {
-            try {
-              const snap = await getDoc(budgetDocRef(householdId, monthId));
-              if (snap.exists()) {
-                const data = snap.data();
-                return {
-                  id: monthId,
-                  totalIncome: data.totalIncome || 0,
-                  totalSpent: data.totalSpent || 0,
-                };
-              }
-              return { id: monthId, totalIncome: 0, totalSpent: 0 };
-            } catch {
-              return { id: monthId, totalIncome: 0, totalSpent: 0 };
-            }
-          })
-        );
+        const fetchedDocs =
+          householdId === 'guest_demo_household'
+            ? last6MonthIds.map((monthId) => ({ id: monthId, totalIncome: 0, totalSpent: 0 }))
+            : await Promise.all(
+                last6MonthIds.map(async (monthId) => {
+                  try {
+                    const snap = await getDoc(budgetDocRef(householdId, monthId));
+                    if (snap.exists()) {
+                      const data = snap.data();
+                      return {
+                        id: monthId,
+                        totalIncome: data.totalIncome || 0,
+                        totalSpent: data.totalSpent || 0,
+                      };
+                    }
+                    return { id: monthId, totalIncome: 0, totalSpent: 0 };
+                  } catch {
+                    return { id: monthId, totalIncome: 0, totalSpent: 0 };
+                  }
+                })
+              );
 
         if (!isMounted) return;
 
@@ -110,9 +118,13 @@ export default function AnalyticsPage() {
           const displayMonth = format(new Date(`${monthId}-01T00:00:00`), 'MMM');
 
           const expensesVal =
-            monthId === currentMonthId && budget ? budget.totalSpent : b?.totalSpent || 0;
+            monthId === currentMonthId && typeof currentMonthBudgetSpent === 'number'
+              ? currentMonthBudgetSpent
+              : b?.totalSpent || 0;
           const incomeVal =
-            monthId === currentMonthId && budget ? budget.totalIncome || 0 : b?.totalIncome || 0;
+            monthId === currentMonthId && typeof currentMonthBudgetIncome === 'number'
+              ? currentMonthBudgetIncome
+              : b?.totalIncome || 0;
 
           return {
             name: displayMonth,
@@ -137,10 +149,12 @@ export default function AnalyticsPage() {
               isIncrease: diff > 0,
               hasPrevious: true,
             });
+          } else {
+            setMomChange({ percent: 0, isIncrease: false, hasPrevious: false });
           }
         }
       } catch (err) {
-        console.error('Failed to fetch past budgets:', err);
+        logger.error('Failed to fetch past budgets', err);
       }
     };
 
@@ -148,7 +162,7 @@ export default function AnalyticsPage() {
     return () => {
       isMounted = false;
     };
-  }, [householdId, budget]);
+  }, [householdId, currentMonthBudgetSpent, currentMonthBudgetIncome]);
 
   // Scoped Current Month Expenses
   const now = useMemo(() => new Date(), []);
@@ -274,29 +288,19 @@ export default function AnalyticsPage() {
     };
   }, [currentMonthExpenses]);
 
-  // Daily Spending Velocity & Projections
+  // Daily Spending Velocity & Projections via canonical paise math engine
   const velocityStats = useMemo(() => {
-    const now = new Date();
-    const currentDay = Math.max(1, getDate(now));
-    const totalDays = getDaysInMonth(now);
-    const daysRemaining = Math.max(totalDays - currentDay + 1, 1);
-
-    const dailyBurn = totalSpent / currentDay;
-    const remainingBudget = (budget?.budgetAmount || 0) - totalSpent;
-    const safeDailyAllowance = remainingBudget > 0 ? remainingBudget / daysRemaining : 0;
-    const projectedMonthEnd = Math.round(totalSpent + (daysRemaining - 1) * dailyBurn);
-
+    const metrics = calculateVelocityMetrics(totalSpent, budget?.budgetAmount || 0, now);
     return {
-      dailyBurn: Math.round(dailyBurn),
-      safeDailyAllowance: Math.round(safeDailyAllowance),
-      projectedMonthEnd,
-      daysRemaining,
+      dailyBurn: metrics.dailyAverage,
+      safeDailyAllowance: metrics.safeDailySpend,
+      projectedMonthEnd: metrics.projectedMonthlyTotal,
+      daysRemaining: metrics.daysRemaining,
     };
-  }, [totalSpent, budget]);
+  }, [totalSpent, budget?.budgetAmount, now]);
 
-  // Financial Health Algorithm Result
+  // Financial Health Algorithm Result (strictly scoped to currentMonthExpenses)
   const healthResult = useMemo(() => {
-    const now = new Date();
     const currentDay = Math.max(1, getDate(now));
     const totalDays = getDaysInMonth(now);
     const dailySpendingArr = Array.from({ length: currentDay }).map((_, i) => {
@@ -315,11 +319,11 @@ export default function AnalyticsPage() {
       dailySpending: dailySpendingArr,
       daysElapsed: currentDay,
       totalDaysInMonth: totalDays,
-      expenses,
+      expenses: currentMonthExpenses,
       categoriesMap,
       prevMonthSpent: prevMonthSpend,
     });
-  }, [dailySpendMap, pastBudgets, savingsThisMonth.monthlyIncome, totalSpent, budget?.budgetAmount, expenses, categoriesMap]);
+  }, [dailySpendMap, pastBudgets, savingsThisMonth.monthlyIncome, totalSpent, budget?.budgetAmount, currentMonthExpenses, categoriesMap, now]);
 
   if (!isHydrated) {
     return <AnalyticsSkeleton />;

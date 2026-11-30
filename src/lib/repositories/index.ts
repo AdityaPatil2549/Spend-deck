@@ -1,5 +1,4 @@
 import { IExpenseRepository } from './IExpenseRepository';
-import { firestoreExpenseRepository } from './FirestoreExpenseRepository';
 import { dexieExpenseRepository } from './DexieExpenseRepository';
 
 export * from './IExpenseRepository';

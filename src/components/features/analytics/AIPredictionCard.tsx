@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Loader2, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useStore } from '@/store';
 import { Card } from '@/components/ui/Card';
+import { auth } from '@/lib/firebase';
+import { logger } from '@/lib/telemetry/logger';
 
 export const AIPredictionCard = () => {
  const [insight, setInsight] = useState<string | null>(null);
@@ -13,9 +15,17 @@ export const AIPredictionCard = () => {
  
  const expenses = useStore((s) => s.expenses);
  const budget = useStore((s) => s.budget);
+ const user = useStore((s) => s.user);
+ const householdId = useStore((s) => s.householdId);
  const addToast = useStore((s) => s.addToast);
 
+ const isGuestDemo = householdId === 'guest_demo_household' || user?.uid === 'guest_demo_user';
+
  const generateInsight = async () => {
+ if (isGuestDemo) {
+ addToast({ type: 'info', message: 'Sign in with Google or email to generate live AI insights.' });
+ return;
+ }
  if (!expenses.length || !budget) {
  addToast({ type: 'error', message: 'Not enough data for AI insights yet.' });
  return;
@@ -25,9 +35,17 @@ export const AIPredictionCard = () => {
  setInsight(null);
 
  try {
+ const idToken = await auth.currentUser?.getIdToken();
+ if (!idToken) {
+ throw new Error('Please sign in again to request AI insights.');
+ }
+
  const response = await fetch('/api/ai/predict', {
  method: 'POST',
- headers: { 'Content-Type': 'application/json' },
+ headers: {
+ 'Content-Type': 'application/json',
+ Authorization: `Bearer ${idToken}`,
+ },
  body: JSON.stringify({ expenses, budget }),
  });
 
@@ -39,7 +57,7 @@ export const AIPredictionCard = () => {
 
  setInsight(data.insight);
  } catch (error: unknown) {
- console.error('AI Insight Error:', error);
+ logger.error('AI Insight Error', error);
  const msg = error instanceof Error ? error.message : 'Something went wrong.';
  addToast({ type: 'error', message: msg });
  } finally {

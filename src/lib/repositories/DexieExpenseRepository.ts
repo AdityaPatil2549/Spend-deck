@@ -15,6 +15,13 @@ import type {
 import type { ExpenseDocument } from '@/types/firestore';
 import type { AddExpenseInput, EditExpenseInput } from '@/types/forms';
 
+function generateLocalId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+}
+
 /**
  * Local-First Dexie.js (IndexedDB) implementation of IExpenseRepository.
  * Provides 0ms local reads, offline mutation outbox queuing, and CDC sync to Firestore.
@@ -27,7 +34,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
   ): Promise<ExpenseDocument> {
     const parsedDate = parseExpenseDate(input.date);
     const month = getLocalMonthString(parsedDate);
-    const localId = `local_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const localId = input.clientId || generateLocalId('local');
     const clientTimestamp = Timestamp.fromDate(parsedDate);
     const nowTimestamp = Timestamp.now();
 
@@ -42,21 +49,25 @@ export class DexieExpenseRepository implements IExpenseRepository {
       type: input.type || 'expense',
       createdAt: nowTimestamp,
       createdBy: userId,
-      accountId: input.accountId || 'cash',
+      accountId: input.accountId || 'bank',
       householdId,
     };
+
+    if (householdId === 'guest_demo_household') {
+      return expenseDoc;
+    }
 
     // 1. Immediately store in local Dexie database (0ms latency)
     await localDb.expenses.put(toLocalExpense(expenseDoc, 'pending'));
 
     // 2. Queue mutation in Outbox
     await localDb.outbox.add({
-      mutationId: `mut_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      mutationId: generateLocalId('mut'),
       householdId,
       type: 'add',
       payload: {
         userId,
-        input,
+        input: { ...input, clientId: localId },
         localId,
       },
       createdAt: Date.now(),
@@ -85,6 +96,8 @@ export class DexieExpenseRepository implements IExpenseRepository {
     const parsedDate = parseExpenseDate(input.date);
     const month = getLocalMonthString(parsedDate);
 
+    if (householdId === 'guest_demo_household') return;
+
     // 1. Update local IndexedDB record
     const existing = await localDb.expenses.get(input.id);
     if (existing) {
@@ -103,7 +116,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
 
     // 2. Queue in Outbox
     await localDb.outbox.add({
-      mutationId: `mut_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      mutationId: generateLocalId('mut'),
       householdId,
       type: 'edit',
       payload: {
@@ -134,6 +147,8 @@ export class DexieExpenseRepository implements IExpenseRepository {
     type: 'expense' | 'income' = 'expense',
     accountId: string = 'cash'
   ): Promise<void> {
+    if (householdId === 'guest_demo_household') return;
+
     // 1. Mark as deleted in local IndexedDB
     const existing = await localDb.expenses.get(expenseId);
     if (existing) {
@@ -146,7 +161,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
 
     // 2. Queue in Outbox
     await localDb.outbox.add({
-      mutationId: `mut_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      mutationId: generateLocalId('mut'),
       householdId,
       type: 'delete',
       payload: {
@@ -177,6 +192,8 @@ export class DexieExpenseRepository implements IExpenseRepository {
     type: 'expense' | 'income' = 'expense',
     accountId: string = 'cash'
   ): Promise<void> {
+    if (householdId === 'guest_demo_household') return;
+
     // 1. Mark as active in local IndexedDB
     const existing = await localDb.expenses.get(expenseId);
     if (existing) {
@@ -189,7 +206,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
 
     // 2. Queue in Outbox
     await localDb.outbox.add({
-      mutationId: `mut_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      mutationId: generateLocalId('mut'),
       householdId,
       type: 'restore',
       payload: {
@@ -216,6 +233,10 @@ export class DexieExpenseRepository implements IExpenseRepository {
     householdId: string,
     months: string[]
   ): Promise<ExpenseDocument[]> {
+    if (householdId === 'guest_demo_household') {
+      return fetchExpenses(householdId, months);
+    }
+
     // 1. Query Dexie for instantaneous local results
     try {
       const localRecords = await localDb.expenses
@@ -228,13 +249,23 @@ export class DexieExpenseRepository implements IExpenseRepository {
         localRecords.sort((a, b) => b.date - a.date);
         const cachedDocs = localRecords.map(toExpenseDocument);
 
-        // Concurrently refresh from remote cloud in background if online
-        if (isNetworkOnline() && householdId !== 'guest_demo_household') {
+        // Concurrently refresh from remote cloud in background without clobbering pending local writes
+        if (isNetworkOnline()) {
           fetchExpenses(householdId, months)
             .then(async (remoteDocs) => {
-              if (remoteDocs.length > 0) {
-                const records = remoteDocs.map((doc) => toLocalExpense(doc, 'synced'));
-                await localDb.expenses.bulkPut(records);
+              const allMonthRecords = await localDb.expenses
+                .where('householdId')
+                .equals(householdId)
+                .filter((e) => months.includes(e.month))
+                .toArray();
+              const pendingIds = new Set(
+                allMonthRecords.filter((r) => r.syncStatus === 'pending').map((r) => r.id)
+              );
+              const safeRemote = remoteDocs
+                .filter((doc) => !pendingIds.has(doc.id))
+                .map((doc) => toLocalExpense(doc, 'synced'));
+              if (safeRemote.length > 0) {
+                await localDb.expenses.bulkPut(safeRemote);
               }
             })
             .catch(() => {});

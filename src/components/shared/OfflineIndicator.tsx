@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { WifiOff } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 
 export const OfflineIndicator = () => {
  const [isOffline, setIsOffline] = useState(false);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useStore } from '@/store';
 import { Card } from '@/components/ui/Card';
@@ -9,10 +9,12 @@ import { Button } from '@/components/ui/Button';
 import { useHydrated } from '@/hooks/useHydrated';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { formatCurrency } from '@/lib/utils';
+import { sumRupees } from '@/lib/money';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { updateAccountBalance } from '@/lib/accounts';
+import { transferAccountBalances, updateAccountBalance } from '@/lib/accounts';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useHaptic } from '@/hooks/useHaptic';
+import { logger } from '@/lib/telemetry/logger';
 
 export default function AccountsPage() {
   const isHydrated = useHydrated();
@@ -27,51 +29,73 @@ export default function AccountsPage() {
   const [amount, setAmount] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Inter-account transfer state
+  // Inter-account transfer state supporting any 2+ accounts
   const [isTransferOpen, setIsTransferOpen] = useState(false);
-  const [transferDirection, setTransferDirection] = useState<'bank_to_cash' | 'cash_to_bank'>('bank_to_cash');
+  const [sourceAccountId, setSourceAccountId] = useState<string>('');
+  const [targetAccountId, setTargetAccountId] = useState<string>('');
   const [transferAmount, setTransferAmount] = useState('');
 
-  const cashAccount =
-    accounts.find((a) => a.id === 'cash') ||
-    accounts.find((a) => a.type === 'cash' || (a.name && a.name.toLowerCase().includes('cash')));
-  const bankAccount =
-    accounts.find((a) => a.id === 'bank') ||
-    accounts.find((a) => a.type === 'bank' || (a.name && (a.name.toLowerCase().includes('bank') || a.name.toLowerCase().includes('upi'))));
+  useEffect(() => {
+    if (accounts.length >= 2) {
+      setSourceAccountId((prev) => prev || accounts[0].id);
+      setTargetAccountId((prev) => prev || accounts[accounts.length - 1].id);
+    }
+  }, [accounts]);
 
-  const bankBalance = bankAccount?.balance || 0;
-  const cashBalance = cashAccount?.balance || 0;
-  const totalBalance = bankBalance + cashBalance;
-
-  const positiveBank = Math.max(0, bankBalance);
-  const positiveCash = Math.max(0, cashBalance);
-  const positiveSum = positiveBank + positiveCash;
-  const bankPercent = positiveSum > 0 ? Math.round((positiveBank / positiveSum) * 100) : 0;
-  const cashPercent = positiveSum > 0 ? 100 - bankPercent : 0;
+  const { bankBalance, cashBalance, totalBalance, positiveSum, bankPercent, cashPercent } = useMemo(() => {
+    const bankSum = sumRupees(
+      accounts.filter((a) => a.type !== 'cash').map((a) => Number(a.balance) || 0)
+    );
+    const cashSum = sumRupees(
+      accounts.filter((a) => a.type === 'cash').map((a) => Number(a.balance) || 0)
+    );
+    const total = sumRupees(accounts.map((a) => Number(a.balance) || 0));
+    const posBank = Math.max(0, bankSum);
+    const posCash = Math.max(0, cashSum);
+    const posSum = posBank + posCash;
+    const bPct = posSum > 0 ? Math.round((posBank / posSum) * 100) : 0;
+    const cPct = posSum > 0 ? 100 - bPct : 0;
+    return {
+      bankBalance: bankSum,
+      cashBalance: cashSum,
+      totalBalance: total,
+      positiveSum: posSum,
+      bankPercent: bPct,
+      cashPercent: cPct,
+    };
+  }, [accounts]);
 
   const handleTransaction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!householdId || !selectedAccountId) return;
-    
+
+    const targetAcc = accounts.find((a) => a.id === selectedAccountId);
     const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
       addToast({ type: 'error', message: 'Please enter a valid amount' });
       return;
     }
 
+    if (transactionType === 'withdrawal' && targetAcc && targetAcc.balance < numAmount) {
+      addToast({ type: 'error', message: `Insufficient balance in ${targetAcc.name}` });
+      return;
+    }
+
     const amountChange = transactionType === 'deposit' ? numAmount : -numAmount;
-    
+
     setIsSubmitting(true);
     try {
       updateAccountInStore(selectedAccountId, amountChange);
-      await updateAccountBalance(householdId, selectedAccountId, amountChange);
-      
+      if (householdId !== 'guest_demo_household') {
+        await updateAccountBalance(householdId, selectedAccountId, amountChange);
+      }
+
       haptic.success();
       addToast({ type: 'success', message: 'Account balance updated' });
       setSelectedAccountId(null);
       setAmount('');
     } catch (error: unknown) {
-      console.error(error);
+      logger.error('Account balance update failed', error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       addToast({ type: 'error', message: `Failed to update balance: ${errorMessage}` });
       updateAccountInStore(selectedAccountId, -amountChange);
@@ -82,16 +106,24 @@ export default function AccountsPage() {
 
   const handleTransfer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!householdId || !bankAccount || !cashAccount) return;
+    if (!householdId) return;
 
-    const numAmount = Number(transferAmount);
-    if (isNaN(numAmount) || numAmount <= 0) {
-      addToast({ type: 'error', message: 'Please enter a valid transfer amount' });
+    const source = accounts.find((a) => a.id === sourceAccountId);
+    const target = accounts.find((a) => a.id === targetAccountId);
+    if (!source || !target) {
+      addToast({ type: 'error', message: 'Select both source and destination accounts.' });
+      return;
+    }
+    if (source.id === target.id) {
+      addToast({ type: 'error', message: 'Source and destination accounts must differ.' });
       return;
     }
 
-    const source = transferDirection === 'bank_to_cash' ? bankAccount : cashAccount;
-    const target = transferDirection === 'bank_to_cash' ? cashAccount : bankAccount;
+    const numAmount = Number(transferAmount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      addToast({ type: 'error', message: 'Please enter a valid transfer amount' });
+      return;
+    }
 
     if (source.balance < numAmount) {
       addToast({ type: 'error', message: `Insufficient balance in ${source.name}` });
@@ -103,8 +135,9 @@ export default function AccountsPage() {
       updateAccountInStore(source.id, -numAmount);
       updateAccountInStore(target.id, numAmount);
 
-      await updateAccountBalance(householdId, source.id, -numAmount);
-      await updateAccountBalance(householdId, target.id, numAmount);
+      if (householdId !== 'guest_demo_household') {
+        await transferAccountBalances(householdId, source.id, target.id, numAmount);
+      }
 
       haptic.success();
       addToast({
@@ -114,7 +147,7 @@ export default function AccountsPage() {
       setIsTransferOpen(false);
       setTransferAmount('');
     } catch (error: unknown) {
-      console.error(error);
+      logger.error('Transfer failed', error);
       updateAccountInStore(source.id, numAmount);
       updateAccountInStore(target.id, -numAmount);
       addToast({ type: 'error', message: 'Transfer failed' });
@@ -225,100 +258,71 @@ export default function AccountsPage() {
       </Card>
 
       {/* Individual Accounts */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* UPI / Bank Account Card */}
-        <Card className="p-5 sm:p-6 bg-theme-surface/70 border border-theme-border/60 rounded-3xl shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shadow-sm">
-                  <Landmark className="w-6 h-6 stroke-[2]" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {accounts.map((acc) => {
+          const isCash = acc.type === 'cash' || acc.id.includes('cash');
+          const displayName = acc.name === 'Bank Account' ? 'UPI Account' : acc.name;
+          return (
+            <Card key={acc.id} className="p-5 sm:p-6 bg-theme-surface/70 border border-theme-border/60 rounded-3xl shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex justify-between items-start gap-3 mb-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm shrink-0 ${
+                        isCash ? 'bg-emerald-500/10 text-emerald-500' : 'bg-indigo-500/10 text-indigo-500'
+                      }`}
+                    >
+                      {isCash ? <Wallet className="w-6 h-6 stroke-[2]" /> : <Landmark className="w-6 h-6 stroke-[2]" />}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-theme-primary text-base truncate">
+                        {displayName}
+                      </h3>
+                      <p className="text-xs text-theme-secondary mt-0.5 truncate">
+                        {isCash ? 'Physical pocket cash & change' : 'Digital Bank & UPI Transfers'}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                      isCash
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                    }`}
+                  >
+                    {isCash ? 'Liquid' : 'Digital'}
+                  </span>
                 </div>
-                <div>
-                  <h3 className="font-semibold text-theme-primary text-base">
-                    {bankAccount?.name === 'Bank Account' ? 'UPI Account' : (bankAccount?.name || 'UPI Account')}
-                  </h3>
-                  <p className="text-xs text-theme-secondary mt-0.5">
-                    Digital Bank &amp; UPI Transfers
+
+                <div className="my-4">
+                  <span className="text-xs text-theme-tertiary uppercase tracking-wider block">
+                    {isCash ? 'Available Cash' : 'Available Balance'}
+                  </span>
+                  <p className="font-bold text-theme-primary text-2xl sm:text-3xl font-mono tabular-nums tracking-tight">
+                    {formatCurrency(acc.balance, acc.balance % 1 !== 0)}
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                Primary
-              </span>
-            </div>
 
-            <div className="my-4">
-              <span className="text-xs text-theme-tertiary uppercase tracking-wider block">Available Balance</span>
-              <p className="font-bold text-theme-primary text-2xl sm:text-3xl font-mono tabular-nums tracking-tight">
-                {formatCurrency(bankBalance, bankBalance % 1 !== 0)}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex gap-2 pt-4 border-t border-theme-border/40">
-            <button 
-              type="button"
-              onClick={() => bankAccount ? openTransactionModal(bankAccount.id, 'deposit') : addToast({ type: 'error', message: 'Account not ready' })}
-              className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-emerald-500/20 active:scale-98 transition-all"
-            >
-              <ArrowUpCircle className="w-4 h-4" /> Deposit
-            </button>
-            <button 
-              type="button"
-              onClick={() => bankAccount ? openTransactionModal(bankAccount.id, 'withdrawal') : addToast({ type: 'error', message: 'Account not ready' })}
-              className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-rose-500/20 active:scale-98 transition-all"
-            >
-              <ArrowDownCircle className="w-4 h-4" /> Withdraw
-            </button>
-          </div>
-        </Card>
-
-        {/* Physical Cash Card */}
-        <Card className="p-5 sm:p-6 bg-theme-surface/70 border border-theme-border/60 rounded-3xl shadow-sm flex flex-col justify-between">
-          <div>
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shadow-sm">
-                  <Wallet className="w-6 h-6 stroke-[2]" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-theme-primary text-base">
-                    {cashAccount?.name || 'Cash Wallet'}
-                  </h3>
-                  <p className="text-xs text-theme-secondary mt-0.5">Physical pocket cash & change</p>
-                </div>
+              <div className="flex gap-2 pt-4 border-t border-theme-border/40">
+                <button
+                  type="button"
+                  onClick={() => openTransactionModal(acc.id, 'deposit')}
+                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-emerald-500/20 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <ArrowUpCircle className="w-4 h-4" /> {isCash ? 'Add Cash' : 'Deposit'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openTransactionModal(acc.id, 'withdrawal')}
+                  className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-rose-500/20 active:scale-[0.98] transition-all cursor-pointer"
+                >
+                  <ArrowDownCircle className="w-4 h-4" /> {isCash ? 'Remove' : 'Withdraw'}
+                </button>
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Liquid
-              </span>
-            </div>
-
-            <div className="my-4">
-              <span className="text-xs text-theme-tertiary uppercase tracking-wider block">Available Cash</span>
-              <p className="font-bold text-theme-primary text-2xl sm:text-3xl font-mono tabular-nums tracking-tight">
-                {formatCurrency(cashBalance, cashBalance % 1 !== 0)}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex gap-2 pt-4 border-t border-theme-border/40">
-            <button 
-              type="button"
-              onClick={() => cashAccount ? openTransactionModal(cashAccount.id, 'deposit') : addToast({ type: 'error', message: 'Account not ready' })}
-              className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-emerald-500/20 active:scale-98 transition-all"
-            >
-              <ArrowUpCircle className="w-4 h-4" /> Add Cash
-            </button>
-            <button 
-              type="button"
-              onClick={() => cashAccount ? openTransactionModal(cashAccount.id, 'withdrawal') : addToast({ type: 'error', message: 'Account not ready' })}
-              className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold text-sm flex items-center justify-center gap-1.5 hover:bg-rose-500/20 active:scale-98 transition-all"
-            >
-              <ArrowDownCircle className="w-4 h-4" /> Remove Cash
-            </button>
-          </div>
-        </Card>
+            </Card>
+          );
+        })}
       </div>
 
       {/* Deposit/Withdrawal Modal */}
@@ -329,7 +333,7 @@ export default function AccountsPage() {
       >
         <form onSubmit={handleTransaction} className="flex flex-col gap-6 pb-8 px-4">
           <div>
-            <label className="text-sm font-medium text-theme-secondary mb-1.5 block">
+            <label htmlFor="account-tx-amount" className="text-sm font-medium text-theme-secondary mb-1.5 block">
               Amount
             </label>
             <div className="relative flex items-center">
@@ -337,6 +341,7 @@ export default function AccountsPage() {
                 {CURRENCY_SYMBOL}
               </span>
               <input
+                id="account-tx-amount"
                 type="number"
                 inputMode="decimal"
                 step="0.01"
@@ -372,40 +377,45 @@ export default function AccountsPage() {
         title="Transfer Funds Between Accounts"
       >
         <form onSubmit={handleTransfer} className="flex flex-col gap-5 pb-8 px-4">
-          <div>
-            <label className="text-sm font-medium text-theme-secondary mb-2 block">
-              Transfer Flow
-            </label>
-            <div className="grid grid-cols-2 gap-2 p-1 bg-theme-surface rounded-2xl border border-theme-border/50">
-              <button
-                type="button"
-                onClick={() => setTransferDirection('bank_to_cash')}
-                className={`py-3 px-3 rounded-xl text-xs font-semibold flex flex-col items-center gap-1 transition-all ${
-                  transferDirection === 'bank_to_cash'
-                    ? 'bg-theme-accent text-theme-on-accent shadow-sm'
-                    : 'text-theme-secondary hover:text-theme-primary'
-                }`}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="transfer-source" className="text-xs font-medium text-theme-secondary mb-1.5 block uppercase tracking-wider">
+                From Account
+              </label>
+              <select
+                id="transfer-source"
+                value={sourceAccountId}
+                onChange={(e) => setSourceAccountId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-theme-elevated border border-theme-border text-sm text-theme-primary focus:outline-none focus:border-theme-accent"
               >
-                <span>ATM Withdrawal</span>
-                <span className="text-[10px] opacity-80">UPI → Cash</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTransferDirection('cash_to_bank')}
-                className={`py-3 px-3 rounded-xl text-xs font-semibold flex flex-col items-center gap-1 transition-all ${
-                  transferDirection === 'cash_to_bank'
-                    ? 'bg-theme-accent text-theme-on-accent shadow-sm'
-                    : 'text-theme-secondary hover:text-theme-primary'
-                }`}
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({formatCurrency(acc.balance)})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="transfer-target" className="text-xs font-medium text-theme-secondary mb-1.5 block uppercase tracking-wider">
+                To Account
+              </label>
+              <select
+                id="transfer-target"
+                value={targetAccountId}
+                onChange={(e) => setTargetAccountId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-theme-elevated border border-theme-border text-sm text-theme-primary focus:outline-none focus:border-theme-accent"
               >
-                <span>Bank Deposit</span>
-                <span className="text-[10px] opacity-80">Cash → UPI</span>
-              </button>
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    {acc.name} ({formatCurrency(acc.balance)})
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
           <div>
-            <label className="text-sm font-medium text-theme-secondary mb-1.5 block">
+            <label htmlFor="transfer-amount" className="text-sm font-medium text-theme-secondary mb-1.5 block">
               Transfer Amount
             </label>
             <div className="relative flex items-center">
@@ -413,6 +423,7 @@ export default function AccountsPage() {
                 {CURRENCY_SYMBOL}
               </span>
               <input
+                id="transfer-amount"
                 type="number"
                 inputMode="decimal"
                 step="0.01"

@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useAnimation, PanInfo } from 'framer-motion';
+import { motion, useAnimation, PanInfo } from 'motion/react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { CURRENCY_SYMBOL } from '@/config/constants';

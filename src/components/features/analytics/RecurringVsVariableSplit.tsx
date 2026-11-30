@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { RefreshCw, ShoppingBag, ShieldAlert, Sparkles, Check } from 'lucide-react';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import type { ExpenseDocument } from '@/types/firestore';

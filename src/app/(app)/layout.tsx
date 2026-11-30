@@ -10,14 +10,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const user = useStore((s) => s.user);
   const isAuthLoading = useStore((s) => s.isAuthLoading);
+  const isOnboardingComplete = useStore((s) => s.isOnboardingComplete);
+  const needsOnboarding = Boolean(user && user.uid !== 'guest_demo_user' && !isOnboardingComplete);
 
   useEffect(() => {
     if (!isAuthLoading && !user) {
       router.replace('/login');
+    } else if (!isAuthLoading && needsOnboarding) {
+      router.replace('/onboarding');
     }
-  }, [isAuthLoading, user, router]);
+  }, [isAuthLoading, user, needsOnboarding, router]);
 
-  if (isAuthLoading || !user) {
+  if (isAuthLoading || !user || needsOnboarding) {
     return (
       <div
         className="min-h-[100dvh] w-full bg-theme-base text-theme-primary flex flex-col justify-center"

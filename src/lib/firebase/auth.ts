@@ -8,6 +8,9 @@ import {
  signOut as firebaseSignOut,
  onAuthStateChanged,
  updateProfile,
+ setPersistence,
+ browserLocalPersistence,
+ browserSessionPersistence,
  type User,
  type Unsubscribe,
 } from 'firebase/auth';
@@ -16,6 +19,13 @@ import { auth, db } from './index';
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+/**
+ * Configure session persistence based on "Remember me" toggle.
+ */
+export const setAuthPersistence = async (rememberMe: boolean): Promise<void> => {
+ await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+};
 
 /**
  * Sign in with Google OAuth popup.
@@ -117,19 +127,18 @@ const upsertUserProfile = async (user: User): Promise<void> => {
  { merge: true }
  );
 
- // If we are defaulting to their own UID, ensure the household doc exists
+ // If we are defaulting to their own UID, create the household doc ONLY if it doesn't already exist
  if (householdId === user.uid) {
  const householdRef = doc(db, 'households', householdId);
- batch.set(
- householdRef,
- {
+ const householdSnap = await getDoc(householdRef);
+ if (!householdSnap.exists()) {
+ batch.set(householdRef, {
  id: householdId,
  members: [user.uid],
  createdBy: user.uid,
  createdAt: serverTimestamp(),
- },
- { merge: true }
- );
+ });
+ }
  }
 
  const writePromise = batch.commit();
@@ -183,24 +192,65 @@ export const updateUserProfileInfo = async (
  * Join an existing household.
  * Verifies the household exists, updates the user's document, and adds the user to the household's members list.
  */
-export const joinHousehold = async (uid: string, targetHouseholdId: string): Promise<void> => {
- const householdRef = doc(db, 'households', targetHouseholdId);
- const userRef = doc(db, 'users', uid);
+export const createHouseholdInvite = async (
+  householdId: string,
+  creatorUid: string
+): Promise<string> => {
+  const code =
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 8).toUpperCase()
+      : Math.random().toString(36).slice(2, 10).toUpperCase();
+  const inviteRef = doc(db, 'households', householdId, 'invites', code);
+  const batch = writeBatch(db);
+  batch.set(inviteRef, {
+    code,
+    householdId,
+    createdBy: creatorUid,
+    active: true,
+    createdAt: serverTimestamp(),
+  });
+  await batch.commit();
+  return code;
+};
 
- const householdSnap = await getDoc(householdRef);
- if (!householdSnap.exists()) {
- throw new Error('household-not-found');
- }
+/**
+ * Join an existing household using a household ID or invite code (`HOUSEHOLD_ID:CODE`).
+ */
+export const joinHousehold = async (
+  uid: string,
+  targetHouseholdId: string,
+  inviteCode?: string
+): Promise<void> => {
+  const cleanTarget = targetHouseholdId.trim();
+  const [resolvedHouseholdId, embeddedCode] = cleanTarget.includes(':')
+    ? cleanTarget.split(':', 2)
+    : [cleanTarget, inviteCode];
 
- const batch = writeBatch(db);
- batch.update(userRef, {
- householdId: targetHouseholdId,
- lastActive: serverTimestamp(),
- });
- batch.update(householdRef, {
- members: arrayUnion(uid),
- });
+  const householdRef = doc(db, 'households', resolvedHouseholdId);
+  const userRef = doc(db, 'users', uid);
 
- await batch.commit();
+  const batch = writeBatch(db);
+  batch.set(
+    userRef,
+    {
+      householdId: resolvedHouseholdId,
+      lastActive: serverTimestamp(),
+    },
+    { merge: true }
+  );
+  batch.update(householdRef, {
+    members: arrayUnion(uid),
+  });
+
+  if (embeddedCode) {
+    const inviteRef = doc(db, 'households', resolvedHouseholdId, 'invites', embeddedCode.trim().toUpperCase());
+    batch.update(inviteRef, {
+      active: false,
+      redeemedBy: uid,
+      redeemedAt: serverTimestamp(),
+    });
+  }
+
+  await batch.commit();
 };
 

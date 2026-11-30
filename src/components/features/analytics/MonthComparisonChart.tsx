@@ -7,73 +7,100 @@ import { useStore } from '@/store';
 import { getRecentMonths } from '@/lib/utils/date';
 import { formatCurrency } from '@/lib/utils/format';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { logger } from '@/lib/telemetry/logger';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const CustomTooltip = ({ active, payload }: any) => {
- if (!active || !payload?.length) return null;
- const data = payload[0].payload;
- return (
- <div className="bg-[var(--surface-primary)] rounded-xl px-3 py-2 shadow-lg border border-[var(--surface-secondary)]">
- <p className="text-sm font-semibold text-[var(--text-primary)] mb-1">
- {data.label}
- </p>
- <p className="text-sm text-[var(--text-secondary)]">
- Spent: <span className="font-bold text-[var(--text-primary)]">{formatCurrency(data.spent)}</span>
- </p>
- {data.budget > 0 && (
- <p className="text-sm text-[var(--text-secondary)]">
- Budget: <span className="font-bold text-[var(--text-primary)]">{formatCurrency(data.budget)}</span>
- </p>
- )}
- </div>
- );
+interface MonthComparisonTooltipProps {
+  active?: boolean;
+  payload?: Array<{
+    payload: {
+      label: string;
+      spent: number;
+      budget: number;
+    };
+  }>;
+}
+
+const CustomTooltip = ({ active, payload }: MonthComparisonTooltipProps) => {
+  if (!active || !payload?.length) return null;
+  const data = payload[0].payload;
+  return (
+    <div className="bg-theme-surface rounded-xl px-3 py-2 shadow-lg border border-theme-border">
+      <p className="text-sm font-semibold text-theme-primary mb-1">
+        {data.label}
+      </p>
+      <p className="text-sm text-theme-secondary">
+        Spent: <span className="font-bold text-theme-primary">{formatCurrency(data.spent)}</span>
+      </p>
+      {data.budget > 0 && (
+        <p className="text-sm text-theme-secondary">
+          Budget: <span className="font-bold text-theme-primary">{formatCurrency(data.budget)}</span>
+        </p>
+      )}
+    </div>
+  );
 };
 
 export const MonthComparisonChart = () => {
- const user = useStore((s) => s.user);
- const householdId = useStore((s) => s.householdId);
- const [data, setData] = useState<{ month: string; label: string; spent: number; budget: number }[]>([]);
- const [isLoading, setIsLoading] = useState(true);
- const [shouldRenderChart, setShouldRenderChart] = useState(false);
+  const user = useStore((s) => s.user);
+  const householdId = useStore((s) => s.householdId);
+  const currentBudget = useStore((s) => s.budget);
+  const [data, setData] = useState<{ month: string; label: string; spent: number; budget: number }[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [shouldRenderChart, setShouldRenderChart] = useState(false);
 
- useEffect(() => {
- if (!user) return;
- 
- let isMounted = true;
- const fetchBudgets = async () => {
- setIsLoading(true);
- try {
- const recentMonths = getRecentMonths(6).reverse(); // Oldest first for chart left-to-right
- const monthsIds = recentMonths.map(m => m.value);
- 
- const budgets = await getMultipleBudgets(householdId || user.uid, monthsIds);
- 
- if (isMounted) {
- const chartData = recentMonths.map(m => {
- const b = budgets.find(budget => budget.id === m.value);
- return {
- month: m.value,
- label: m.label.split(' ')[0], // "Jul 2026" -> "Jul"
- spent: b?.totalSpent || 0,
- budget: b?.budgetAmount || 0,
- };
- });
- setData(chartData);
- }
- } catch (error) {
- console.error('Failed to fetch budgets for chart', error);
- } finally {
- if (isMounted) {
- setIsLoading(false);
- // Add a tiny delay to allow the flex container to paint its width before Recharts initializes
- setTimeout(() => setShouldRenderChart(true), 50);
- }
- }
- };
- 
- fetchBudgets();
- return () => { isMounted = false; };
- }, [user, householdId]);
+  useEffect(() => {
+    if (!user) return;
+    
+    let isMounted = true;
+    const fetchBudgets = async () => {
+      setIsLoading(true);
+      try {
+        const recentMonths = getRecentMonths(6).reverse(); // Oldest first for chart left-to-right
+        const targetHousehold = householdId || user.uid;
+
+        if (targetHousehold === 'guest_demo_household') {
+          if (isMounted) {
+            const chartData = recentMonths.map((m) => ({
+              month: m.value,
+              label: m.label.split(' ')[0],
+              spent: currentBudget?.id === m.value ? (currentBudget.totalSpent || 0) : 0,
+              budget: currentBudget?.id === m.value ? (currentBudget.budgetAmount || 0) : 0,
+            }));
+            setData(chartData);
+          }
+          return;
+        }
+
+        const monthsIds = recentMonths.map(m => m.value);
+        
+        const budgets = await getMultipleBudgets(targetHousehold, monthsIds);
+        
+        if (isMounted) {
+          const chartData = recentMonths.map(m => {
+            const b = budgets.find(budget => budget.id === m.value);
+            return {
+              month: m.value,
+              label: m.label.split(' ')[0], // "Jul 2026" -> "Jul"
+              spent: b?.totalSpent || 0,
+              budget: b?.budgetAmount || 0,
+            };
+          });
+          setData(chartData);
+        }
+      } catch (error) {
+        logger.error('Failed to fetch budgets for chart', error);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+          // Add a tiny delay to allow the flex container to paint its width before Recharts initializes
+          setTimeout(() => setShouldRenderChart(true), 50);
+        }
+      }
+    };
+    
+    fetchBudgets();
+    return () => { isMounted = false; };
+  }, [user, householdId, currentBudget]);
 
  if (isLoading) {
  return <Skeleton className="h-56 w-full rounded-xl" />;
@@ -123,10 +150,10 @@ export const MonthComparisonChart = () => {
  // Highlight the last bar (current month)
  const isCurrent = index === data.length - 1;
  return (
- <Cell 
- key={`cell-${index}`} 
- fill={isCurrent ? 'var(--color-primary)' : 'var(--surface-secondary)'} 
- />
+  <Cell 
+  key={`cell-${index}`} 
+  fill={isCurrent ? 'rgb(var(--theme-accent))' : 'rgb(var(--theme-surface-hover))'} 
+  />
  );
  })}
  </Bar>

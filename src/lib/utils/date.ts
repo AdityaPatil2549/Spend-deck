@@ -69,6 +69,7 @@ export const groupExpensesByDay = (expenses: ExpenseDocument[]): ExpenseDayGroup
  const groupMap = new Map<string, ExpenseDayGroup>();
 
  for (const expense of expenses) {
+ if (expense.isDeleted) continue;
  const dateKey = getDateKey(expense.date);
  if (!groupMap.has(dateKey)) {
  groupMap.set(dateKey, {
@@ -80,7 +81,9 @@ export const groupExpensesByDay = (expenses: ExpenseDocument[]): ExpenseDayGroup
  }
  const group = groupMap.get(dateKey)!;
  group.expenses.push(expense);
- group.totalAmount += expense.amount;
+ if (expense.type !== 'income') {
+   group.totalAmount = Math.round((group.totalAmount + expense.amount) * 100) / 100;
+ }
  }
 
  // Sort by dateKey descending (most recent first)

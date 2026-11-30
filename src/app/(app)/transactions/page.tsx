@@ -10,6 +10,7 @@ import { useHydrated } from '@/hooks/useHydrated';
 import { format, subMonths, parse } from 'date-fns';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
 import { formatCurrency } from '@/lib/utils';
+import { downloadCsvFile } from '@/lib/export/csvExport';
 
 function TransactionsContent() {
   const isHydrated = useHydrated();
@@ -22,6 +23,7 @@ function TransactionsContent() {
   const openBottomSheet = useStore((s) => s.openBottomSheet);
   const loadedMonths = useStore((s) => s.loadedMonths);
   const addLoadedMonth = useStore((s) => s.addLoadedMonth);
+  const accounts = useStore((s) => s.accounts);
   const isExpensesLoading = useStore((s) => s.isExpensesLoading);
 
   // Read initial states from URL search params with strict validation
@@ -53,17 +55,21 @@ function TransactionsContent() {
 
   const loaderRef = useRef<HTMLDivElement>(null);
 
-  // Synchronize state changes to URL query parameters
+  // Debounce URL query parameters synchronization to avoid history thrashing on keystrokes
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (search.trim()) params.set('q', search.trim());
-    if (selectedCategory !== 'all') params.set('cat', selectedCategory);
-    if (selectedMode !== 'all') params.set('mode', selectedMode);
-    if (quickFilter !== 'all') params.set('quick', quickFilter);
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set('q', search.trim());
+      if (selectedCategory !== 'all') params.set('cat', selectedCategory);
+      if (selectedMode !== 'all') params.set('mode', selectedMode);
+      if (quickFilter !== 'all') params.set('quick', quickFilter);
 
-    const queryString = params.toString();
-    const targetUrl = queryString ? `${pathname}?${queryString}` : pathname;
-    router.replace(targetUrl, { scroll: false });
+      const queryString = params.toString();
+      const targetUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      router.replace(targetUrl, { scroll: false });
+    }, 220);
+
+    return () => clearTimeout(timer);
   }, [search, selectedCategory, selectedMode, quickFilter, pathname, router]);
 
   // Find the oldest loaded month to know what to load next
@@ -84,7 +90,8 @@ function TransactionsContent() {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
-          const oldestDate = parse(oldestLoadedMonth, 'yyyy-MM', new Date());
+          // Anchor to day 1 so day-29..31 never overflows shorter months like February
+          const oldestDate = parse(oldestLoadedMonth, 'yyyy-MM', new Date(2000, 0, 1));
           const prevMonth = format(subMonths(oldestDate, 1), 'yyyy-MM');
           addLoadedMonth(prevMonth);
         }
@@ -98,6 +105,12 @@ function TransactionsContent() {
       observer.disconnect();
     };
   }, [oldestLoadedMonth, hasMoreMonths, isExpensesLoading, addLoadedMonth]);
+
+  const accountTypeMap = useMemo(() => {
+    const map = new Map<string, string>();
+    accounts.forEach((a) => map.set(a.id, a.type));
+    return map;
+  }, [accounts]);
 
   const filteredExpenses = useMemo(() => {
     return expenses.filter((e) => {
@@ -119,44 +132,56 @@ function TransactionsContent() {
       if (selectedMode !== 'all' && e.accountId !== selectedMode) {
         return false;
       }
-      // 4. Quick Filter Rail
-      if (quickFilter === 'upi' && e.accountId !== 'bank') return false;
-      if (quickFilter === 'cash' && e.accountId !== 'cash') return false;
+      // 4. Quick Filter Rail (matches both canonical 'bank'/'cash' and dynamic IDs like 'acc_upi'/'acc_sbi'/'acc_cash')
+      const resolvedType = e.accountId ? accountTypeMap.get(e.accountId) : undefined;
+      if (quickFilter === 'upi') {
+        const isDigital =
+          resolvedType === 'bank' ||
+          e.accountId === 'bank' ||
+          Boolean(e.accountId && (e.accountId.includes('upi') || e.accountId.includes('sbi') || e.accountId.includes('bank')));
+        if (!isDigital) return false;
+      }
+      if (quickFilter === 'cash') {
+        const isCash =
+          resolvedType === 'cash' ||
+          e.accountId === 'cash' ||
+          Boolean(e.accountId && e.accountId.includes('cash'));
+        if (!isCash) return false;
+      }
       if (quickFilter === 'high' && e.amount < 500) return false;
 
       return true;
     });
-  }, [expenses, search, selectedCategory, selectedMode, quickFilter]);
+  }, [expenses, search, selectedCategory, selectedMode, quickFilter, accountTypeMap]);
 
   const filteredTotal = useMemo(() => {
-    return filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
+    let paise = 0;
+    for (const e of filteredExpenses) {
+      if (e.type !== 'income') {
+        paise += Math.round(e.amount * 100);
+      }
+    }
+    return paise / 100;
   }, [filteredExpenses]);
 
   const handleExportFilteredCSV = () => {
     if (filteredExpenses.length === 0) return;
     const catMap = new Map(categories.map((c) => [c.id, c.name]));
-    const headers = ['Date', 'Category', 'Amount', 'Payment Mode', 'Note'];
+    const headers = ['Date', 'Category', 'Amount', 'Type', 'Payment Mode', 'Note'];
     const rows = filteredExpenses.map((e) => [
       format(e.date.toDate(), 'yyyy-MM-dd HH:mm'),
       catMap.get(e.categoryId) || 'Uncategorized',
       e.amount.toFixed(2),
+      e.type || 'expense',
       e.accountId || 'bank',
-      `"${(e.note || '').replace(/"/g, '""')}"`,
+      e.note || '',
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute(
-      'download',
-      `spendwise_transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`
+    downloadCsvFile(
+      `spenddeck_transactions_${format(new Date(), 'yyyy-MM-dd')}.csv`,
+      headers,
+      rows
     );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   if (!isHydrated) {

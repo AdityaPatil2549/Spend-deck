@@ -18,7 +18,7 @@ export function ExpensesSidebar() {
  return (
  <aside className="hidden md:flex flex-col h-screen w-64 fixed left-0 top-0 bg-theme-base border-r border-theme-border/60 shadow-sm py-8 px-6 z-50">
  <div className="mb-12">
- <h1 className="font-headline text-2xl font-bold text-theme-accent tracking-tight">SpendWise</h1>
+ <h1 className="font-headline text-2xl font-bold text-theme-accent tracking-tight">SpendDeck</h1>
  <p className="font-body text-sm text-theme-secondary mt-1">Premium Finance</p>
  </div>
  

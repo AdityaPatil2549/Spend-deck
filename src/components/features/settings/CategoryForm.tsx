@@ -1,16 +1,23 @@
 'use client';
 
-import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Timestamp } from 'firebase/firestore';
 import { useStore } from '@/store';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/Dialog';
 import { addCustomCategory, updateCustomCategory } from '@/lib/categories/index';
 import type { CategoryDocument } from '@/types/firestore';
-import { X, Tag, Utensils, BusFront, Home, ShoppingCart, Coffee, Plane, Heart, Star, Briefcase, Book, Music, Camera, Gamepad2, Package } from 'lucide-react';
+import { Tag, Utensils, BusFront, Home, ShoppingCart, Coffee, Plane, Heart, Star, Briefcase, Book, Music, Camera, Gamepad2, Package } from 'lucide-react';
 
 const COLORS = [
  '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', 
@@ -61,114 +68,116 @@ export const CategoryForm = ({ editingCategory, type, onClose }: CategoryFormPro
   const selectedColor = watch('color');
   const selectedIcon = watch('icon');
 
- const onSubmit = async (data: CategoryFormValues) => {
- if (!householdId || !user) return;
+  const onSubmit = async (data: CategoryFormValues) => {
+    if (!householdId || !user) return;
+    const isGuestDemo = householdId === 'guest_demo_household';
 
- try {
- if (editingCategory) {
- await updateCustomCategory(householdId, editingCategory.id, data);
- updateCategoryOptimistic({ ...editingCategory, ...data, emoji: undefined });
- addToast({ type: 'success', message: 'Category updated' });
- } else {
- const newCat = await addCustomCategory(householdId, data);
- addCategoryOptimistic(newCat);
- addToast({ type: 'success', message: 'Category added' });
- }
- onClose();
- } catch (err: unknown) {
- addToast({ type: 'error', message: err instanceof Error ? err.message : 'Failed to save category' });
- }
- };
+    try {
+      if (editingCategory) {
+        if (!isGuestDemo) {
+          await updateCustomCategory(householdId, editingCategory.id, data);
+        }
+        updateCategoryOptimistic({ ...editingCategory, ...data, emoji: undefined });
+        addToast({ type: 'success', message: 'Category updated' });
+      } else {
+        const newCat: CategoryDocument = isGuestDemo
+          ? {
+              id: `guest_cat_${Date.now()}`,
+              ...data,
+              isDefault: false,
+              createdAt: Timestamp.now(),
+            }
+          : await addCustomCategory(householdId, data);
+        addCategoryOptimistic(newCat);
+        addToast({ type: 'success', message: 'Category added' });
+      }
+      onClose();
+    } catch (err: unknown) {
+      addToast({ type: 'error', message: err instanceof Error ? err.message : 'Failed to save category' });
+    }
+  };
 
- const [mounted, setMounted] = useState(false);
- React.useEffect(() => {
-   setMounted(true);
- }, []);
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="bg-theme-base max-w-md p-0 overflow-hidden gap-0">
+        <DialogHeader className="p-6 border-b border-theme-border/50 bg-theme-surface/60 text-left">
+          <DialogTitle className="font-headline text-xl text-theme-primary">
+            {editingCategory ? 'Edit Category' : 'New Category'}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Choose a name, icon, and color for this custom category.
+          </DialogDescription>
+        </DialogHeader>
 
- if (!mounted) return null;
+        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+          <Input
+            label="Category Name"
+            placeholder="e.g. Subscriptions"
+            {...register('name')}
+            error={errors.name?.message}
+          />
 
- return createPortal(
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
- <div className="bg-theme-base w-full max-w-md rounded-3xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
- <div className="flex items-center justify-between p-6 border-b border-theme-border/50 bg-theme-white">
- <h3 className="font-headline text-xl text-theme-primary">
- {editingCategory ? 'Edit Category' : 'New Category'}
- </h3>
- <button onClick={onClose} className="p-2 -mr-2 text-theme-tertiary hover:text-theme-primary rounded-full hover:bg-theme-elevated transition-colors">
- <X className="w-5 h-5" />
- </button>
- </div>
+          <div>
+            <span className="block text-sm font-medium text-theme-tertiary mb-3 uppercase tracking-widest">
+              Icon
+            </span>
+            <div className="grid grid-cols-5 gap-3">
+              {ICON_NAMES.map((iconName) => {
+                const Icon = ICONS_MAP[iconName];
+                const isSelected = selectedIcon === iconName;
+                return (
+                  <button
+                    key={iconName}
+                    type="button"
+                    onClick={() => setValue('icon', iconName)}
+                    className={`h-10 rounded-xl flex items-center justify-center transition-all ${
+                      isSelected ? 'bg-theme-accent text-theme-on-accent scale-105 shadow-sm' : 'bg-theme-surface border border-theme-border/50 text-theme-secondary hover:bg-theme-elevated hover:text-theme-primary'
+                    }`}
+                    aria-label={`Select icon ${iconName}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </button>
+                );
+              })}
+            </div>
+            {errors.icon && (
+              <p className="mt-2 text-sm text-red-500">{errors.icon.message}</p>
+            )}
+          </div>
 
- <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
- <Input
- label="Category Name"
- placeholder="e.g. Subscriptions"
- {...register('name')}
- error={errors.name?.message}
- />
+          <div>
+            <span className="block text-sm font-medium text-theme-tertiary mb-3 uppercase tracking-widest">
+              Color
+            </span>
+            <div className="flex flex-wrap gap-3">
+              {COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setValue('color', color)}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                    selectedColor === color ? 'ring-2 ring-offset-2 ring-theme-accent scale-110' : 'hover:scale-110 shadow-sm'
+                  }`}
+                  style={{ backgroundColor: color }}
+                  aria-label={`Select color ${color}`}
+                />
+              ))}
+            </div>
+            {errors.color && (
+              <p className="mt-2 text-sm text-red-500">{errors.color.message}</p>
+            )}
+          </div>
 
- <div>
- <label className="block text-sm font-medium text-theme-tertiary mb-3 uppercase tracking-widest">
- Icon
- </label>
- <div className="grid grid-cols-5 gap-3">
- {ICON_NAMES.map((iconName) => {
-   const Icon = ICONS_MAP[iconName];
-   const isSelected = selectedIcon === iconName;
-   return (
-     <button
-       key={iconName}
-       type="button"
-       onClick={() => setValue('icon', iconName)}
-       className={`h-10 rounded-xl flex items-center justify-center transition-all ${
-         isSelected ? 'bg-theme-accent text-theme-on-accent scale-105 shadow-sm' : 'bg-theme-surface border border-theme-border/50 text-theme-secondary hover:bg-theme-elevated hover:text-theme-primary'
-       }`}
-       aria-label={`Select icon ${iconName}`}
-     >
-       <Icon className="w-5 h-5" />
-     </button>
-   );
- })}
- </div>
- {errors.icon && (
- <p className="mt-2 text-sm text-red-500">{errors.icon.message}</p>
- )}
- </div>
-
- <div>
- <label className="block text-sm font-medium text-theme-tertiary mb-3 uppercase tracking-widest">
- Color
- </label>
- <div className="flex flex-wrap gap-3">
- {COLORS.map((color) => (
- <button
- key={color}
- type="button"
- onClick={() => setValue('color', color)}
- className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
- selectedColor === color ? 'ring-2 ring-offset-2 ring-theme-accent scale-110' : 'hover:scale-110 shadow-sm'
- }`}
- style={{ backgroundColor: color }}
- aria-label={`Select color ${color}`}
- />
- ))}
- </div>
- {errors.color && (
- <p className="mt-2 text-sm text-red-500">{errors.color.message}</p>
- )}
- </div>
-
- <div className="pt-4 flex gap-3">
- <Button type="button" variant="outline" onClick={onClose} className="flex-1">
- Cancel
- </Button>
- <Button type="submit" variant="primary" isLoading={isSubmitting} className="flex-1">
- {editingCategory ? 'Save Changes' : 'Add Category'}
- </Button>
- </div>
- </form>
- </div>
- </div>,
- document.body
- );
+          <div className="pt-4 flex gap-3">
+            <Button type="button" variant="outline" onClick={onClose} className="flex-1">
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={isSubmitting} className="flex-1">
+              {editingCategory ? 'Save Changes' : 'Add Category'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 };

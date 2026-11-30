@@ -15,6 +15,8 @@ export interface AddExpenseInput {
  date: string;
  accountId?: string;
  type?: 'expense' | 'income';
+ /** Deterministic client-generated ID (local_<uuid>) shared across Zustand, Dexie, and Firestore */
+ clientId?: string;
 }
 
 /**

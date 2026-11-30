@@ -2,8 +2,15 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useTheme } from 'next-themes';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/Dialog';
 import { 
   Eye, 
   EyeOff, 
@@ -17,7 +24,6 @@ import {
   AlertCircle, 
   CheckCircle2, 
   KeyRound, 
-  X, 
   Sun, 
   Moon, 
   Check,
@@ -25,9 +31,9 @@ import {
   WifiOff,
   Smartphone
 } from 'lucide-react';
-import { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset } from '@/lib/firebase/auth';
+import { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, setAuthPersistence } from '@/lib/firebase/auth';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useStore } from '@/store';
-import { APP_NAME } from '@/config/constants';
 import { isLightTheme } from '@/lib/themes/catalog';
 import { activateGuestDemo } from '@/lib/demo/guestData';
 
@@ -164,9 +170,13 @@ export default function LoginPage() {
     setSuccessMsg('');
     setIsGoogleLoading(true);
     try {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('spendwise_guest_mode');
+      }
+      await setAuthPersistence(rememberMe);
       await signInWithGoogle();
-      addToast({ type: 'success', message: 'Welcome to SpendWise!' });
-      router.push('/dashboard');
+      addToast({ type: 'success', message: 'Welcome to SpendDeck!' });
+      router.push('/');
     } catch (err: unknown) {
       const errorObj = err as { code?: string; message?: string };
       if (errorObj?.code !== 'auth/popup-closed-by-user') {
@@ -217,11 +227,16 @@ export default function LoginPage() {
 
     setIsEmailLoading(true);
     try {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('spendwise_guest_mode');
+      }
       if (mode === 'signin') {
+        await setAuthPersistence(rememberMe);
         await signInWithEmail(trimmedEmail, password);
-        addToast({ type: 'success', message: 'Welcome back to SpendWise!' });
-        router.push('/dashboard');
+        addToast({ type: 'success', message: 'Welcome back to SpendDeck!' });
+        router.push('/');
       } else {
+        await setAuthPersistence(true);
         await signUpWithEmail(trimmedEmail, password, name.trim());
         addToast({ type: 'success', message: 'Account established! Welcome aboard.' });
         router.push('/onboarding');
@@ -343,13 +358,10 @@ export default function LoginPage() {
           {/* Brand Logo & Live Status Pill */}
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 p-[1px] shadow-sm flex items-center justify-center">
-                <div className={`w-full h-full rounded-[11px] flex items-center justify-center ${isDark ? 'bg-zinc-950' : 'bg-white'}`}>
-                  <span className="text-emerald-400 font-black text-sm tracking-tight">S</span>
-                </div>
-              </div>
-              <span className={`font-display text-base font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                SpendWise
+              <BrandLogo size="sm" showText={false} forceMode={isDark ? 'dark' : 'light'} />
+              <span className={`font-display text-base tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                <span className="font-normal">Spend</span>
+                <span className="font-bold">Deck</span>
               </span>
             </div>
 
@@ -451,7 +463,7 @@ export default function LoginPage() {
                 <Sparkles className="w-3 h-3 text-emerald-400" />
                 Zero Awkward Math
               </span>
-              <span className={`text-[11px] ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>· Built for Flatmates</span>
+              <span className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>· Built for Flatmates</span>
             </div>
 
             {/* High-Impact Hero Headline */}
@@ -613,7 +625,7 @@ export default function LoginPage() {
                     Remaining Daily Allowance
                   </span>
                   <span className={`font-mono text-xs ${isDark ? 'font-bold text-emerald-400' : 'font-extrabold text-emerald-800'}`}>
-                    ₹{safeDailyRunway} <span className={`font-normal text-[10px] ${isDark ? 'text-zinc-500' : 'text-slate-500'}`}>/ day safe</span>
+                    ₹{safeDailyRunway} <span className={`font-normal text-[10px] ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>/ day safe</span>
                   </span>
                 </div>
                 
@@ -703,24 +715,17 @@ export default function LoginPage() {
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent" />
 
               {/* Brand Header */}
-              <div className="text-center space-y-1">
-                <div className={`w-10 h-10 rounded-2xl border p-2 shadow-md mx-auto flex items-center justify-center transition-all ${
-                  isDark 
-                    ? 'bg-gradient-to-b from-zinc-800 to-zinc-900 border-white/10 text-emerald-400' 
-                    : 'bg-gradient-to-b from-slate-50 to-slate-100 border-slate-200 text-emerald-600'
-                }`}>
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect width="20" height="14" x="2" y="5" rx="3" />
-                    <line x1="2" x2="22" y1="10" y2="10" />
-                    <path d="M16 14h2" />
-                  </svg>
+              <div className="text-center space-y-1.5">
+                <div className="flex justify-center">
+                  <BrandLogo size="lg" showText={false} forceMode={isDark ? 'dark' : 'light'} />
                 </div>
                 <div>
-                  <h2 className={`font-display text-xl font-bold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {APP_NAME}
+                  <h2 className={`font-display text-xl tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    <span className="font-normal">Spend</span>
+                    <span className="font-bold">Deck</span>
                   </h2>
                   <p className={`text-[11px] ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
-                    Track your campus spends in 3 seconds.
+                    Track daily spends in 3 seconds.
                   </p>
                 </div>
               </div>
@@ -800,7 +805,7 @@ export default function LoginPage() {
               {/* Semantic Flex Divider */}
               <div className="flex items-center gap-3 my-0.5">
                 <div className={`h-px flex-1 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
-                <span className={`text-[10px] font-semibold tracking-wider uppercase select-none ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                <span className={`text-[10px] font-semibold tracking-wider uppercase select-none ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                   or with email
                 </span>
                 <div className={`h-px flex-1 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
@@ -1011,8 +1016,10 @@ export default function LoginPage() {
                 {mode === 'signin' && (
                   <button
                     type="button"
+                    role="checkbox"
+                    aria-checked={rememberMe}
                     onClick={() => setRememberMe(!rememberMe)}
-                    className={`flex items-center gap-2.5 text-xs select-none cursor-pointer group text-left pt-0.5 ${
+                    className={`flex items-center gap-2.5 text-xs select-none cursor-pointer group text-left pt-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-md ${
                       isDark ? 'text-zinc-400 hover:text-zinc-300' : 'text-slate-600 hover:text-slate-800'
                     }`}
                   >
@@ -1067,7 +1074,7 @@ export default function LoginPage() {
                     <div className="w-4 h-4 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <>
-                      <span>{mode === 'signin' ? 'Sign In to SpendWise' : 'Create Free Student Account'}</span>
+                      <span>{mode === 'signin' ? 'Sign In to SpendDeck' : 'Create Free Account'}</span>
                       <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                     </>
                   )}
@@ -1077,7 +1084,7 @@ export default function LoginPage() {
               {/* Instant 1-Click Guest Demo Sandbox Access */}
               <div className="relative flex py-1 items-center mt-0.5">
                 <div className={`flex-grow border-t ${isDark ? 'border-zinc-800' : 'border-slate-200'}`} />
-                <span className={`flex-shrink mx-2 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-zinc-500' : 'text-slate-400'}`}>
+                <span className={`flex-shrink mx-2 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
                   Instant Preview
                 </span>
                 <div className={`flex-grow border-t ${isDark ? 'border-zinc-800' : 'border-slate-200'}`} />
@@ -1132,10 +1139,10 @@ export default function LoginPage() {
          ========================================================================= */}
       <footer className="w-full pb-3 sm:pb-4 px-4 sm:px-6 lg:px-8 relative z-20">
         <div className={`max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs pt-4 border-t ${
-          isDark ? 'border-white/5 text-slate-500' : 'border-slate-200 text-slate-400'
+          isDark ? 'border-white/5 text-slate-400' : 'border-slate-200 text-slate-600'
         }`}>
           <div className="flex items-center gap-2">
-            <span>© 2026 SpendWise</span>
+            <span>© 2026 SpendDeck</span>
             <span>·</span>
             <span>Designed for college roommates &amp; daily budgets</span>
           </div>
@@ -1149,147 +1156,123 @@ export default function LoginPage() {
       </footer>
 
       {/* Password Reset Modal */}
-      <AnimatePresence>
-        {showResetDialog && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className={`w-full max-w-sm rounded-3xl border p-6 shadow-2xl space-y-4 relative overflow-hidden ${
-                isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-slate-200'
-              }`}
-            >
-              <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
-              
-              <div className={`flex items-center justify-between pb-2 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                    <KeyRound className="w-4 h-4" />
-                  </div>
-                  <h3 className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>Reset Password</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowResetDialog(false)}
-                  className={`p-1 rounded-lg transition-colors cursor-pointer ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
-                  aria-label="Close modal"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+      <Dialog open={showResetDialog} onOpenChange={setShowResetDialog}>
+        <DialogContent
+          className={`max-w-sm rounded-3xl p-6 space-y-4 overflow-hidden ${
+            isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-slate-200'
+          }`}
+        >
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
+
+          <DialogHeader className={`pb-2 border-b text-left ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                <KeyRound className="w-4 h-4" />
               </div>
+              <DialogTitle className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                Reset Password
+              </DialogTitle>
+            </div>
+            <DialogDescription className={`text-xs leading-relaxed pt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+              Enter your registered email address. We will send you a secure link to reset your password.
+            </DialogDescription>
+          </DialogHeader>
 
-              <p className={`text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                Enter your registered email address. We will send you a secure link to reset your password.
-              </p>
+          <form onSubmit={handlePasswordReset} className="space-y-3.5">
+            <div className="relative flex items-center">
+              <Mail className={`w-4 h-4 absolute left-3.5 pointer-events-none ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
+              <input
+                type="email"
+                name="resetEmail"
+                id="reset-email-input"
+                aria-label="Registered email address"
+                placeholder="student@college.edu"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                autoComplete="email"
+                required
+                style={inputStyle}
+                className={`w-full h-11 rounded-xl border py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/20 ${
+                  isDark 
+                    ? 'bg-zinc-950 text-white placeholder:text-zinc-500 border-white/10 focus:border-emerald-400' 
+                    : 'bg-slate-100 text-slate-900 placeholder:text-slate-400 border-slate-200 focus:border-emerald-500'
+                }`}
+              />
+            </div>
 
-              <form onSubmit={handlePasswordReset} className="space-y-3.5">
-                <div className="relative flex items-center">
-                  <Mail className={`w-4 h-4 absolute left-3.5 pointer-events-none ${isDark ? 'text-slate-500' : 'text-slate-400'}`} />
-                  <input
-                    type="email"
-                    name="resetEmail"
-                    id="reset-email-input"
-                    placeholder="student@college.edu"
-                    value={resetEmail}
-                    onChange={(e) => setResetEmail(e.target.value)}
-                    autoComplete="email"
-                    required
-                    style={inputStyle}
-                    className={`w-full h-11 rounded-xl border py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400/20 ${
-                      isDark 
-                        ? 'bg-zinc-950 text-white placeholder:text-zinc-500 border-white/10 focus:border-emerald-400' 
-                        : 'bg-slate-100 text-slate-900 placeholder:text-slate-400 border-slate-200 focus:border-emerald-500'
-                    }`}
-                  />
-                </div>
-
-                <div className="flex gap-2 justify-end pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowResetDialog(false)}
-                    className={`px-3 py-2 text-xs font-medium rounded-xl transition-colors cursor-pointer ${
-                      isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isResetLoading}
-                    className="px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-zinc-950 transition-all shadow-md disabled:opacity-50 cursor-pointer"
-                  >
-                    {isResetLoading ? 'Sending...' : 'Send Link'}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+            <div className="flex gap-2 justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => setShowResetDialog(false)}
+                className={`px-3 py-2 text-xs font-medium rounded-xl transition-colors cursor-pointer ${
+                  isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isResetLoading}
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-zinc-950 transition-all shadow-md disabled:opacity-50 cursor-pointer"
+              >
+                {isResetLoading ? 'Sending...' : 'Send Link'}
+              </button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Legal & Privacy Modal */}
-      <AnimatePresence>
-        {legalModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className={`w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-3xl border p-6 shadow-2xl space-y-4 relative ${
-                isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-slate-200'
+      <Dialog open={!!legalModal} onOpenChange={(open) => { if (!open) setLegalModal(null); }}>
+        <DialogContent
+          className={`max-w-lg max-h-[80vh] overflow-y-auto rounded-3xl p-6 space-y-4 ${
+            isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-slate-200'
+          }`}
+        >
+          <DialogHeader className={`pb-3 border-b text-left ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+            <DialogTitle className={`font-bold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              {legalModal === 'terms' ? 'SpendDeck Terms of Service' : 'SpendDeck Privacy Policy'}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Legal and privacy terms governing your use of SpendDeck.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className={`text-xs space-y-3 leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            {legalModal === 'terms' ? (
+              <>
+                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>1. Acceptance of Terms</p>
+                <p>SpendDeck provides personal and shared expense tracking tools for everyday users. By accessing SpendDeck, you agree to these standard terms.</p>
+                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>2. Split Ledger Responsibilities</p>
+                <p>Bill splits logged on SpendDeck are personal records between you and your group. SpendDeck does not act as a banking custodian or financial escrow.</p>
+                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>3. User Conduct &amp; Account Security</p>
+                <p>You are responsible for maintaining the confidentiality of your credentials. You agree to use the service only for lawful personal budgeting purposes.</p>
+              </>
+            ) : (
+              <>
+                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>1. Data Ownership &amp; Privacy</p>
+                <p>SpendDeck is built with privacy-first principles. Your financial logs, expense notes, and split balances are encrypted in transit and securely stored in Firebase Auth and Firestore.</p>
+                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>2. No Ad-Tracking or Data Selling</p>
+                <p>We do not sell, rent, or trade your financial or personal data to third-party ad networks or data brokers.</p>
+                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>3. Account Deletion</p>
+                <p>You may request deletion of your account and all associated expense logs at any time from your SpendDeck profile settings.</p>
+              </>
+            )}
+          </div>
+
+          <div className={`flex justify-end pt-3 border-t ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+            <button
+              type="button"
+              onClick={() => setLegalModal(null)}
+              className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer ${
+                isDark ? 'bg-zinc-800 hover:bg-zinc-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
               }`}
             >
-              <div className={`flex items-center justify-between pb-3 border-b ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-                <h3 className={`font-bold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  {legalModal === 'terms' ? 'SpendWise Terms of Service' : 'SpendWise Privacy Policy'}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setLegalModal(null)}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className={`text-xs space-y-3 leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                {legalModal === 'terms' ? (
-                  <>
-                    <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>1. Acceptance of Terms</p>
-                    <p>SpendWise provides personal and shared expense tracking tools for university students and general users. By accessing SpendWise, you agree to these standard terms.</p>
-                    <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>2. Campus Split Responsibilities</p>
-                    <p>Bill splits logged on SpendWise are personal records between you and your roommates. SpendWise does not act as a banking custodian or financial escrow.</p>
-                    <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>3. User Conduct &amp; Account Security</p>
-                    <p>You are responsible for maintaining the confidentiality of your credentials. You agree to use the service only for lawful personal budgeting purposes.</p>
-                  </>
-                ) : (
-                  <>
-                    <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>1. Data Ownership &amp; Privacy</p>
-                    <p>SpendWise is built with privacy-first principles. Your financial logs, expense notes, and split balances are encrypted in transit and securely stored in Firebase Auth and Firestore.</p>
-                    <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>2. No Ad-Tracking or Data Selling</p>
-                    <p>We do not sell, rent, or trade your financial or personal data to third-party ad networks or data brokers.</p>
-                    <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>3. Account Deletion</p>
-                    <p>You may request deletion of your account and all associated expense logs at any time from your SpendWise profile settings.</p>
-                  </>
-                )}
-              </div>
-
-              <div className={`flex justify-end pt-3 border-t ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-                <button
-                  type="button"
-                  onClick={() => setLegalModal(null)}
-                  className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer ${
-                    isDark ? 'bg-zinc-800 hover:bg-zinc-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
-                  }`}
-                >
-                  Understood
-                </button>
-              </div>
-            </motion.div>
+              Understood
+            </button>
           </div>
-        )}
-      </AnimatePresence>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

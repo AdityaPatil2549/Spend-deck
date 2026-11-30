@@ -3,12 +3,22 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '@/store';
 import { CURRENCY_SYMBOL } from '@/config/constants';
+import { formatCurrency } from '@/lib/utils';
+import { calculateVelocityMetrics } from '@/lib/finance-math';
+import { useHydrated } from '@/hooks/useHydrated';
 import { TextEffect } from '@/components/ui/motion/text-effect';
 import { GoalCardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/Dialog';
 import { Timestamp } from 'firebase/firestore';
 import confetti from 'canvas-confetti';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   Target,
   Plus,
@@ -29,6 +39,7 @@ import type { GoalDocument } from '@/types/firestore';
 const PRESET_ICONS = ['💻', '🏖️', '🎒', '📱', '🚲', '📚', '🍕', '🎮', '💡', '🛡️'];
 
 export default function GoalsPage() {
+  const isHydrated = useHydrated();
   const user = useStore((s) => s.user);
   const householdId = useStore((s) => s.householdId);
   const budget = useStore((s) => s.budget);
@@ -67,58 +78,41 @@ export default function GoalsPage() {
     }
   }, [householdId, loadGoals]);
 
-  // Mathematical Safe-To-Spend Runway Engine
+  // Mathematical Safe-To-Spend Runway Engine (powered by canonical paise math engine)
   const runway = useMemo(() => {
     const budgetAmount = budget?.budgetAmount || 0;
     const totalSpent = budget?.totalSpent || 0;
     const now = new Date();
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-    
-    // Days in current month
-    const totalDaysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-    const currentDay = now.getDate();
-    const daysRemaining = Math.max(1, totalDaysInMonth - currentDay + 1);
+    const metrics = calculateVelocityMetrics(totalSpent, budgetAmount, now);
 
-    // Remaining disposable funds
-    const remainingBudget = Math.max(0, budgetAmount - totalSpent);
-    
-    // Baseline safe to spend per day
-    const dailySafeToSpend = remainingBudget / daysRemaining;
-
-    // Daily spend velocity so far
-    const avgDailySpend = totalSpent / Math.max(1, currentDay);
-
-    // Pacing velocity ratio V = (E / B) / (t / T)
-    const normalizedTime = currentDay / totalDaysInMonth;
+    const remainingBudget = Math.max(0, metrics.remainingBudget);
+    const normalizedTime = metrics.currentDay / metrics.daysInMonth;
     const normalizedSpend = budgetAmount > 0 ? totalSpent / budgetAmount : 1;
     const velocityRatio = normalizedTime > 0 ? normalizedSpend / normalizedTime : 1;
 
-    // Pacing status & days until budget exhaust
     let daysUntilExhaust = 999;
-    if (avgDailySpend > 0) {
-      daysUntilExhaust = Math.round(remainingBudget / avgDailySpend);
+    if (metrics.dailyAverage > 0) {
+      daysUntilExhaust = Math.round(remainingBudget / metrics.dailyAverage);
     }
 
-    // What-If Simulation
     const simulatedRemaining = Math.max(0, remainingBudget - simulatedExtraSpend);
-    const simulatedDailySafe = simulatedRemaining / daysRemaining;
+    const simulatedDailySafe = Math.floor(simulatedRemaining / metrics.daysRemaining);
 
     return {
       budgetAmount,
       totalSpent,
       remainingBudget,
-      totalDaysInMonth,
-      currentDay,
-      daysRemaining,
-      dailySafeToSpend,
-      avgDailySpend,
+      totalDaysInMonth: metrics.daysInMonth,
+      currentDay: metrics.currentDay,
+      daysRemaining: metrics.daysRemaining,
+      dailySafeToSpend: metrics.safeDailySpend,
+      avgDailySpend: metrics.dailyAverage,
       velocityRatio,
       daysUntilExhaust,
       simulatedRemaining,
       simulatedDailySafe,
-      isOverPacing: avgDailySpend > dailySafeToSpend && totalSpent > 0,
-      isOverBudget: totalSpent > budgetAmount,
+      isOverPacing: metrics.dailyAverage > metrics.safeDailySpend && totalSpent > 0,
+      isOverBudget: metrics.isOverBudget,
     };
   }, [budget, simulatedExtraSpend]);
 
@@ -149,7 +143,7 @@ export default function GoalsPage() {
     try {
       let targetDateTs: Timestamp | undefined = undefined;
       if (newTargetDate) {
-        targetDateTs = Timestamp.fromDate(new Date(newTargetDate));
+        targetDateTs = Timestamp.fromDate(new Date(`${newTargetDate}T12:00:00`));
       }
 
       await addGoal({
@@ -184,49 +178,50 @@ export default function GoalsPage() {
   const handleContributionSubmit = async () => {
     if (!contributeGoal) return;
     const amount = parseFloat(contributionAmount);
-    if (!amount || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       addToast({ type: 'warning', message: 'Enter a valid amount.' });
       return;
     }
 
+    setIsSubmitting(true);
     try {
       if (contributionType === 'deposit') {
         const newTotal = contributeGoal.currentAmount + amount;
         await contributeToGoal(contributeGoal.id, amount);
-        
+
         if (newTotal >= contributeGoal.targetAmount) {
           confetti({
             particleCount: 120,
             spread: 90,
             origin: { y: 0.5 },
           });
-          addToast({
-            type: 'success',
-            message: `🎉 Goal "${contributeGoal.name}" reached 100%! Congratulations!`,
-          });
-        } else {
-          addToast({
-            type: 'success',
-            message: `Deposited ${CURRENCY_SYMBOL}${amount.toFixed(2)} to ${contributeGoal.name}`,
-          });
         }
       } else {
-        // Withdraw
-        const newTotal = Math.max(0, contributeGoal.currentAmount - amount);
+        if (amount > contributeGoal.currentAmount) {
+          addToast({
+            type: 'warning',
+            message: `Cannot withdraw more than saved balance (${formatCurrency(contributeGoal.currentAmount)}).`,
+          });
+          setIsSubmitting(false);
+          return;
+        }
+        const newTotal = Math.max(0, Math.round((contributeGoal.currentAmount - amount) * 100) / 100);
         await updateGoal(contributeGoal.id, {
           currentAmount: newTotal,
           isCompleted: false,
         });
         addToast({
           type: 'info',
-          message: `Withdrew ${CURRENCY_SYMBOL}${amount.toFixed(2)} from ${contributeGoal.name}`,
+          message: `Withdrew ${formatCurrency(amount, amount % 1 !== 0)} from ${contributeGoal.name}`,
         });
       }
 
       setContributeGoal(null);
       setContributionAmount('');
     } catch {
-      addToast({ type: 'error', message: 'Operation failed.' });
+      // error toast already surfaced by goals slice
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -269,7 +264,7 @@ export default function GoalsPage() {
                 <h2 className="text-lg font-semibold text-theme-primary">Daily Safe-To-Spend Allowance</h2>
               </div>
               <p className="text-xs sm:text-sm text-theme-secondary">
-                Calculated dynamically via temporal pacing calculus (&Delta;B / d_rem) across {runway.daysRemaining} days remaining in this month.
+                Calculated dynamically across {runway.daysRemaining} {runway.daysRemaining === 1 ? 'day' : 'days'} remaining in this month.
               </p>
             </div>
 
@@ -301,8 +296,8 @@ export default function GoalsPage() {
                 <Clock className="w-3.5 h-3.5 text-theme-accent" />
                 Safe Daily Limit
               </span>
-              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary">
-                {CURRENCY_SYMBOL}{runway.dailySafeToSpend.toFixed(0)}
+              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary tabular-nums">
+                {formatCurrency(runway.dailySafeToSpend)}
                 <span className="text-xs font-sans text-theme-secondary font-normal ml-1">/ day</span>
               </p>
               <p className="text-xs text-theme-secondary mt-1">
@@ -315,11 +310,11 @@ export default function GoalsPage() {
                 <Wallet className="w-3.5 h-3.5 text-cyan-500" />
                 Remaining Budget
               </span>
-              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary">
-                {CURRENCY_SYMBOL}{runway.remainingBudget.toFixed(0)}
+              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary tabular-nums">
+                {formatCurrency(runway.remainingBudget)}
               </p>
               <p className="text-xs text-theme-secondary mt-1">
-                Out of {CURRENCY_SYMBOL}{runway.budgetAmount.toFixed(0)} limit
+                Out of {formatCurrency(runway.budgetAmount)} limit
               </p>
             </div>
 
@@ -328,8 +323,8 @@ export default function GoalsPage() {
                 <TrendingUp className="w-3.5 h-3.5 text-amber-500" />
                 Current Burn Rate
               </span>
-              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary">
-                {CURRENCY_SYMBOL}{runway.avgDailySpend.toFixed(0)}
+              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary tabular-nums">
+                {formatCurrency(runway.avgDailySpend)}
                 <span className="text-xs font-sans text-theme-secondary font-normal ml-1">/ day</span>
               </p>
               <p className="text-xs text-theme-secondary mt-1">
@@ -439,13 +434,14 @@ export default function GoalsPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredGoals.map((goal) => {
-                const percent = Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100));
-                const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
+                const safeTarget = Math.max(goal.targetAmount, 0);
+                const percent = safeTarget > 0 ? Math.min(100, Math.round((goal.currentAmount / safeTarget) * 100)) : 0;
+                const remaining = Math.max(0, safeTarget - goal.currentAmount);
 
                 // Math ETA
                 let daysToTarget = null;
                 let dailyNeeded = null;
-                if (goal.targetDate) {
+                if (goal.targetDate && isHydrated) {
                   const targetTime = goal.targetDate.toDate ? goal.targetDate.toDate().getTime() : (goal.targetDate as { seconds: number }).seconds * 1000;
                   const msDiff = targetTime - Date.now();
                   daysToTarget = Math.max(1, Math.ceil(msDiff / (1000 * 60 * 60 * 24)));
@@ -568,164 +564,146 @@ export default function GoalsPage() {
         </div>
 
         {/* MODAL: Create New Goal */}
-        <AnimatePresence>
-          {isAddModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="glass-panel bg-theme-base p-6 sm:p-8 rounded-3xl border border-theme-border/60 max-w-md w-full shadow-2xl relative"
-              >
-                <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center gap-2">
-                    <Target className="w-5 h-5 text-theme-accent" />
-                    <h2 className="text-xl font-display font-semibold text-theme-primary">
-                      Create Savings Goal
-                    </h2>
-                  </div>
-                  <button
-                    onClick={() => setIsAddModalOpen(false)}
-                    className="text-theme-secondary hover:text-theme-primary text-sm p-1"
-                  >
-                    ✕
-                  </button>
-                </div>
+        <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+          <DialogContent className="bg-theme-base max-w-md p-6 sm:p-8 gap-0">
+            <DialogHeader className="mb-6 text-left">
+              <div className="flex items-center gap-2">
+                <Target className="w-5 h-5 text-theme-accent" />
+                <DialogTitle className="text-xl font-display font-semibold text-theme-primary">
+                  Create Savings Goal
+                </DialogTitle>
+              </div>
+              <DialogDescription className="sr-only">
+                Define a savings milestone name, target amount, optional initial deposit, and deadline.
+              </DialogDescription>
+            </DialogHeader>
 
-                <form onSubmit={handleCreateGoal} className="space-y-4">
-                  {/* Icon Selector */}
-                  <div>
-                    <label className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-2">
-                      Goal Icon
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      {PRESET_ICONS.map((icon) => (
-                        <button
-                          type="button"
-                          key={icon}
-                          onClick={() => setNewIcon(icon)}
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-transform ${
-                            newIcon === icon
-                              ? 'bg-theme-accent text-white scale-110 shadow-sm'
-                              : 'bg-theme-surface hover:bg-theme-surface-hover'
-                          }`}
-                        >
-                          {icon}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Goal Name */}
-                  <div>
-                    <label className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
-                      Goal Title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Goa Trip, New Laptop, Security Deposit"
-                      value={newGoalName}
-                      onChange={(e) => setNewGoalName(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
-                    />
-                  </div>
-
-                  {/* Target Amount */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
-                        Target ({CURRENCY_SYMBOL}) *
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        required
-                        placeholder="5000"
-                        value={newTargetAmount}
-                        onChange={(e) => setNewTargetAmount(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
-                        Initial ({CURRENCY_SYMBOL})
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={newInitialAmount}
-                        onChange={(e) => setNewInitialAmount(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Target Date */}
-                  <div>
-                    <label className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
-                      Target Deadline (Optional)
-                    </label>
-                    <input
-                      type="date"
-                      value={newTargetDate}
-                      onChange={(e) => setNewTargetDate(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
-                    />
-                  </div>
-
-                  {/* Submit Button */}
-                  <div className="pt-2">
+            <form onSubmit={handleCreateGoal} className="space-y-4">
+              {/* Icon Selector */}
+              <div>
+                <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-2">
+                  Goal Icon
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {PRESET_ICONS.map((icon) => (
                     <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full py-3.5 px-4 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-sm shadow-md shadow-theme-accent/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                      type="button"
+                      key={icon}
+                      onClick={() => setNewIcon(icon)}
+                      aria-label={`Select goal icon ${icon}`}
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-transform ${
+                        newIcon === icon
+                          ? 'bg-theme-accent text-white scale-110 shadow-sm'
+                          : 'bg-theme-surface hover:bg-theme-surface-hover'
+                      }`}
                     >
-                      {isSubmitting ? 'Creating...' : 'Save & Start Tracking'}
+                      {icon}
                     </button>
-                  </div>
-                </form>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+                  ))}
+                </div>
+              </div>
+
+              {/* Goal Name */}
+              <div>
+                <label htmlFor="goal-title-input" className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
+                  Goal Title *
+                </label>
+                <input
+                  id="goal-title-input"
+                  type="text"
+                  required
+                  placeholder="e.g. Goa Trip, New Laptop, Security Deposit"
+                  value={newGoalName}
+                  onChange={(e) => setNewGoalName(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
+                />
+              </div>
+
+              {/* Target Amount */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="goal-target-input" className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
+                    Target ({CURRENCY_SYMBOL}) *
+                  </label>
+                  <input
+                    id="goal-target-input"
+                    type="number"
+                    min="1"
+                    required
+                    placeholder="5000"
+                    value={newTargetAmount}
+                    onChange={(e) => setNewTargetAmount(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="goal-initial-input" className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
+                    Initial ({CURRENCY_SYMBOL})
+                  </label>
+                  <input
+                    id="goal-initial-input"
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={newInitialAmount}
+                    onChange={(e) => setNewInitialAmount(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Target Date */}
+              <div>
+                <label htmlFor="goal-deadline-input" className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
+                  Target Deadline (Optional)
+                </label>
+                <input
+                  id="goal-deadline-input"
+                  type="date"
+                  value={newTargetDate}
+                  onChange={(e) => setNewTargetDate(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
+                />
+              </div>
+
+              {/* Submit Button */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-3.5 px-4 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-sm shadow-md shadow-theme-accent/25 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmitting ? 'Creating...' : 'Save & Start Tracking'}
+                </button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* MODAL: Deposit / Withdraw Contribution */}
-        <AnimatePresence>
-          {contributeGoal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="glass-panel bg-theme-base p-6 sm:p-8 rounded-3xl border border-theme-border/60 max-w-sm w-full shadow-2xl relative"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
+        <Dialog open={!!contributeGoal} onOpenChange={(open) => { if (!open) setContributeGoal(null); }}>
+          <DialogContent className="bg-theme-base max-w-sm p-6 sm:p-8 gap-0">
+            {contributeGoal && (
+              <>
+                <DialogHeader className="mb-4 text-left">
+                  <div className="flex items-center gap-2 pr-6">
                     <span className="text-2xl">{contributeGoal.icon}</span>
-                    <h2 className="text-lg font-semibold text-theme-primary truncate">
+                    <DialogTitle className="text-lg font-semibold text-theme-primary truncate">
                       {contributionType === 'deposit' ? 'Deposit to' : 'Withdraw from'} {contributeGoal.name}
-                    </h2>
+                    </DialogTitle>
                   </div>
-                  <button
-                    onClick={() => setContributeGoal(null)}
-                    className="text-theme-secondary hover:text-theme-primary text-sm p-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <p className="text-xs text-theme-secondary mb-4">
-                  Current Balance: <strong className="text-theme-primary">{CURRENCY_SYMBOL}{contributeGoal.currentAmount.toLocaleString()}</strong> of {CURRENCY_SYMBOL}{contributeGoal.targetAmount.toLocaleString()}
-                </p>
+                  <DialogDescription className="text-xs text-theme-secondary pt-1">
+                    Current Balance: <strong className="text-theme-primary">{CURRENCY_SYMBOL}{contributeGoal.currentAmount.toLocaleString()}</strong> of {CURRENCY_SYMBOL}{contributeGoal.targetAmount.toLocaleString()}
+                  </DialogDescription>
+                </DialogHeader>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
+                    <label htmlFor="goal-contribution-input" className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
                       Amount ({CURRENCY_SYMBOL})
                     </label>
                     <input
+                      id="goal-contribution-input"
                       type="number"
                       autoFocus
                       min="1"
@@ -751,6 +729,7 @@ export default function GoalsPage() {
 
                   <div className="pt-2">
                     <button
+                      type="button"
                       onClick={handleContributionSubmit}
                       className="w-full py-3.5 px-4 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-sm shadow-md shadow-theme-accent/25 active:scale-[0.98] transition-all cursor-pointer"
                     >
@@ -758,10 +737,10 @@ export default function GoalsPage() {
                     </button>
                   </div>
                 </div>
-              </motion.div>
-            </div>
-          )}
-        </AnimatePresence>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
 
       </main>
     </div>

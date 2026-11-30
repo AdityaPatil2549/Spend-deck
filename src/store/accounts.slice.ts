@@ -2,6 +2,8 @@ import { StateCreator } from 'zustand';
 import type { AppStore } from './index';
 import type { AccountDocument } from '@/types/firestore';
 import { getAccounts, normalizeAccounts } from '@/lib/accounts';
+import { addRupees, toSignedPaise } from '@/lib/money';
+import { logger } from '@/lib/telemetry/logger';
 
 export interface AccountsSlice {
   accounts: AccountDocument[];
@@ -26,9 +28,9 @@ export const createAccountsSlice: StateCreator<
     set({ isAccountsLoading: true });
     try {
       const accounts = await getAccounts(householdId);
-      set({ accounts });
+      set({ accounts: normalizeAccounts(accounts) });
     } catch (error) {
-      console.error('Failed to load accounts:', error);
+      logger.error('Failed to load accounts', error);
     } finally {
       set({ isAccountsLoading: false });
     }
@@ -40,11 +42,15 @@ export const createAccountsSlice: StateCreator<
 
   updateAccountInStore: (accountId: string, amountChange: number) => {
     set((state) => ({
-      accounts: state.accounts.map(acc => 
-        acc.id === accountId 
-          ? { ...acc, balance: acc.balance + amountChange } 
-          : acc
-      )
+      accounts: state.accounts.map((acc) => {
+        if (acc.id !== accountId) return acc;
+        const nextBalance = addRupees(acc.balance, amountChange);
+        return {
+          ...acc,
+          balance: nextBalance,
+          balancePaise: toSignedPaise(nextBalance),
+        };
+      }),
     }));
   }
 });
