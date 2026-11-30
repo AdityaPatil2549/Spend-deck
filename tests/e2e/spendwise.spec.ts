@@ -179,4 +179,32 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     await warmPaperCard.click();
     await expect(page.locator('html')).toHaveClass(/atelier-paper/);
   });
+
+  test('Recurring modal preserves typing focus across keystrokes and creates a commitment', async ({ page }) => {
+    await enterGuestDemo(page);
+    await page.goto('/scheduled');
+
+    await page.getByRole('button', { name: 'Add Commitment or Bill' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    const titleInput = dialog.getByLabel('Title / Payee');
+    await expect(titleInput).toBeFocused();
+    await titleInput.pressSequentially('Hostel WiFi', { delay: 65 });
+    await expect(titleInput).toHaveValue('Hostel WiFi');
+
+    const amountInput = dialog.getByLabel('Amount');
+    await amountInput.click();
+    await amountInput.pressSequentially('499.50', { delay: 65 });
+    await expect(amountInput).toHaveValue('499.50');
+
+    await dialog.getByRole('listbox', { name: 'Select category' }).getByRole('option').first().click();
+
+    const submitBtn = dialog.getByRole('button', { name: 'Create Scheduled Expense' });
+    await expect(submitBtn).toBeEnabled();
+    await submitBtn.click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Hostel WiFi')).toBeVisible();
+  });
 });

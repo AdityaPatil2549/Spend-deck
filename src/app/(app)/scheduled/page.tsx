@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useStore } from '@/store';
 import { Plus, ChevronDown, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { useHydrated } from '@/hooks/useHydrated';
-import { CURRENCY_SYMBOL } from '@/config/constants';
+import { CURRENCY_SYMBOL, MAX_BUDGET_AMOUNT } from '@/config/constants';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -51,6 +51,20 @@ export default function ScheduledPage() {
   const [categoryId, setCategoryId] = useState('');
   const [frequency, setFrequency] = useState<'one-time' | 'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
   const [startDate, setStartDate] = useState(dateToInputValue());
+  const [amountError, setAmountError] = useState<string | undefined>(undefined);
+
+  const handleCloseAdd = useCallback(() => {
+    setIsAddOpen(false);
+    setAmountError(undefined);
+  }, []);
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    if (raw === '' || /^\d*\.?\d{0,2}$/.test(raw)) {
+      setAmount(raw);
+      if (amountError) setAmountError(undefined);
+    }
+  };
 
   const activeScheduled = scheduledTransactions.filter(t => t.isActive);
 
@@ -105,8 +119,18 @@ export default function ScheduledPage() {
     );
   }
 
-  const handleAdd = async () => {
-    if (!amount || !categoryId || !user) return;
+  const handleAdd = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const parsedAmount = parseFloat(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setAmountError('Enter an amount greater than 0');
+      return;
+    }
+    if (parsedAmount > MAX_BUDGET_AMOUNT) {
+      setAmountError(`Amount cannot exceed ${CURRENCY_SYMBOL}1,00,00,000`);
+      return;
+    }
+    if (!categoryId || !user) return;
     const targetHousehold = householdId || user.uid;
     const parsedDue = parseExpenseDate(startDate);
     const nextDueDate = Timestamp.fromDate(parsedDue);
@@ -114,7 +138,7 @@ export default function ScheduledPage() {
       accounts.find((a) => a.id === 'bank' || a.type === 'bank')?.id || 'bank';
     const tempId = `temp-${Date.now()}`;
     const payload = {
-      amount: parseFloat(amount),
+      amount: parsedAmount,
       categoryId,
       frequency,
       note: note.trim() || null,
@@ -374,22 +398,25 @@ export default function ScheduledPage() {
 
       </div>
 
-      <BottomSheet isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Add Bill or Commitment">
-        <div className="flex flex-col gap-4 pb-8 px-4">
-          <Input 
-            label="Title / Payee" 
-            type="text" 
-            value={note} 
-            onChange={(e) => setNote(e.target.value)} 
-            placeholder="e.g. Pay Rohan for Canteen, Hostel Mess, Wi-Fi" 
+      <BottomSheet isOpen={isAddOpen} onClose={handleCloseAdd} title="Add Bill or Commitment">
+        <form onSubmit={handleAdd} className="flex flex-col gap-4 pb-8 px-4">
+          <Input
+            label="Title / Payee"
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="e.g. Pay Rohan for Canteen, Hostel Mess, Wi-Fi"
           />
 
-          <Input 
-            label="Amount" 
-            type="number" 
-            value={amount} 
-            onChange={(e) => setAmount(e.target.value)} 
-            placeholder="0.00" 
+          <Input
+            label="Amount"
+            type="text"
+            inputMode="decimal"
+            prefix={CURRENCY_SYMBOL}
+            value={amount}
+            onChange={handleAmountChange}
+            error={amountError}
+            placeholder="0.00"
           />
           
           <div>
@@ -438,14 +465,14 @@ export default function ScheduledPage() {
             />
           </div>
 
-          <Button 
-            className="w-full mt-4" 
-            onClick={handleAdd}
-            disabled={!amount || !categoryId}
+          <Button
+            type="submit"
+            className="w-full mt-4"
+            disabled={!amount || Number(amount) <= 0 || !categoryId}
           >
             Create Scheduled Expense
           </Button>
-        </div>
+        </form>
       </BottomSheet>
     </div>
   );

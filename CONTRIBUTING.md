@@ -1,11 +1,11 @@
-# Contributing to Spend-wise
+# Contributing to SpendDeck
 
-First off, thank you for considering contributing to Spend-wise! It's people like you that make Spend-wise such a great tool for personal finance.
+First off, thank you for considering contributing to SpendDeck! It's people like you that make SpendDeck such a great tool for personal finance.
 
 ## Getting Started
 
 1. Fork the repository on GitHub.
-2. Clone your fork locally: `git clone https://github.com/your-username/Spand-wise.git`
+2. Clone your fork locally: `git clone https://github.com/your-username/Spend-deck.git`
 3. Install dependencies: `npm install`
 4. Copy `.env.example` to `.env.local` and add your Firebase credentials.
 5. Start the development server: `npm run dev`

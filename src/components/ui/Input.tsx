@@ -49,7 +49,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
  ref={ref}
  id={inputId}
  className={clsx(
- 'w-full rounded-xl bg-theme-elevated text-theme-primary border border-transparent font-body',
+ 'w-full rounded-xl bg-theme-elevated text-theme-primary border border-theme-border/60 font-body',
  'text-base placeholder:text-theme-tertiary',
  'transition-[border-color,box-shadow,background-color] duration-150 ease-out',
  'min-h-[46px]',

@@ -106,8 +106,8 @@ Ready to hack on the codebase? Here is how to spin it up locally.
 
 1. **Clone & Install**
    ```bash
-   git clone https://github.com/AdityaPatil2549/Spand-wise.git
-   cd Spand-wise
+   git clone https://github.com/AdityaPatil2549/Spend-deck.git
+   cd Spend-deck
    npm install
    ```
 
