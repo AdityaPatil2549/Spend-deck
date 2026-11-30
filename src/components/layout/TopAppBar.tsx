@@ -8,7 +8,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { signOut } from '@/lib/firebase/auth';
 import { exitGuestDemo } from '@/lib/demo/guestData';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { 
   Bell, 
   User, 
@@ -63,7 +63,6 @@ export function TopAppBar() {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const pathname = usePathname();
   const { isStandalone, openDownloadSheet } = useMobileInstall();
 
   useEffect(() => {
@@ -318,18 +317,11 @@ export function TopAppBar() {
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between w-full px-4 sm:px-6 md:px-8 h-16 md:h-18 bg-theme-base/90 backdrop-blur-md border-b border-theme-border/30 transition-colors select-none">
-      {/* Left: Mobile Branding or Desktop Breadcrumb */}
+      {/* Left: Mobile Branding */}
       <div className="flex items-center gap-3">
         <Link href="/dashboard" className="md:hidden flex items-center group focus:outline-none">
           <BrandLogo size="sm" showText={true} />
         </Link>
-        <div className="hidden md:flex items-center gap-2 text-xs uppercase tracking-wider text-theme-secondary font-semibold">
-          <span className="text-theme-secondary/80">SpendDeck</span>
-          <span className="text-theme-border font-bold">/</span>
-          <span className="text-theme-primary font-bold capitalize">
-            {pathname.split('/')[1] ? pathname.split('/')[1].replace('-', ' ') : 'Dashboard'}
-          </span>
-        </div>
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-4 md:gap-5">
