@@ -24,7 +24,7 @@ export default function SettingsPage() {
   const { user, isLoading } = useAuthGuard();
   const router = useRouter();
   const addToast = useStore((s) => s.addToast);
-  const [isThemesExpanded, setIsThemesExpanded] = useState(true);
+  const [isThemesExpanded, setIsThemesExpanded] = useState(false);
 
   const handleSignOut = async () => {
     try {
@@ -76,7 +76,7 @@ export default function SettingsPage() {
           </button>
         </div>
 
-        {/* Dedicated Theme Studio (Expanded by Default) */}
+        {/* Dedicated Theme Studio (Collapsed by Default) */}
         <section className="rounded-3xl bg-theme-surface/80 border border-theme-border/60 p-4 sm:p-5 shadow-sm">
           <button
             type="button"
