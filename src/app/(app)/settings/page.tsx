@@ -20,6 +20,7 @@ import {
   Compass,
 } from 'lucide-react';
 import { ThemeSelector } from '@/components/shared/ThemeSelector';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 import { resetBeginnerGuide } from '@/components/features/dashboard/BeginnerGuideCard';
 
 export default function SettingsPage() {
@@ -51,9 +52,13 @@ export default function SettingsPage() {
         {/* Profile Identity Card */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-theme-surface/80 border border-theme-border/60 shadow-sm">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-theme-accent/15 border border-theme-accent/30 flex items-center justify-center text-theme-accent text-xl font-bold shadow-sm shrink-0">
-              {user?.displayName ? user.displayName[0].toUpperCase() : 'U'}
-            </div>
+            <UserAvatar
+              user={user}
+              size={56}
+              fallbackMode="initial"
+              className="w-14 h-14 rounded-2xl border border-theme-accent/30 shadow-sm"
+              fallbackClassName="w-14 h-14 rounded-2xl bg-theme-accent/15 border border-theme-accent/30 text-theme-accent text-xl font-bold shadow-sm"
+            />
             <div className="min-w-0">
               <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-theme-accent mb-0.5">
                 <Sparkles className="w-3 h-3" />

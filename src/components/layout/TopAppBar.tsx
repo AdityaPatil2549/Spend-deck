@@ -2,7 +2,6 @@
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useStore } from '@/store';
 import { AnimatePresence, motion } from 'motion/react';
 import { CURRENCY_SYMBOL } from '@/config/constants';
@@ -11,7 +10,6 @@ import { exitGuestDemo } from '@/lib/demo/guestData';
 import { useRouter } from 'next/navigation';
 import { 
   Bell, 
-  User, 
   Settings, 
   LogOut, 
   AlertTriangle, 
@@ -35,6 +33,7 @@ import { Timestamp } from 'firebase/firestore';
 import { triggerHaptic } from '@/lib/haptics';
 import type { ScheduledTransactionDocument } from '@/types/firestore';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { UserAvatar } from '@/components/shared/UserAvatar';
 
 export function TopAppBar() {
   const { 
@@ -517,21 +516,13 @@ export function TopAppBar() {
             className="text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer flex items-center"
             aria-label="Open user profile menu"
           >
-            {user?.photoURL ? (
-              <Image
-                src={user.photoURL}
-                alt="Profile"
-                width={32}
-                height={32}
-                unoptimized
-                referrerPolicy="no-referrer"
-                className="w-8 h-8 rounded-full border border-theme-border/50 object-cover"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-theme-surface border border-theme-border/60 flex items-center justify-center text-theme-secondary">
-                <User className="w-4 h-4 stroke-[2]" />
-              </div>
-            )}
+            <UserAvatar
+              user={user}
+              size={32}
+              fallbackMode="icon"
+              className="w-8 h-8 rounded-full border border-theme-border/50"
+              fallbackClassName="w-8 h-8 rounded-full bg-theme-surface border border-theme-border/60 text-theme-secondary"
+            />
           </button>
 
           <AnimatePresence>
@@ -546,23 +537,14 @@ export function TopAppBar() {
                 {/* ID Card Header */}
                 <div className="p-4 border-b border-theme-border/30 bg-theme-surface/50">
                   <div className="flex items-center gap-3">
-                    {user?.photoURL ? (
-                      <Image
-                        src={user.photoURL}
-                        alt="Profile"
-                        width={40}
-                        height={40}
-                        unoptimized
-                        referrerPolicy="no-referrer"
-                        className="w-10 h-10 rounded-full border border-theme-border/50 object-cover"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-theme-accent/10 flex items-center justify-center border border-theme-accent/20">
-                        <span className="font-sans font-semibold text-sm text-theme-accent">
-                          {user?.displayName ? user.displayName.charAt(0).toUpperCase() : user?.email?.charAt(0).toUpperCase() || 'U'}
-                        </span>
-                      </div>
-                    )}
+                    <UserAvatar
+                      user={user}
+                      size={40}
+                      fallbackMode="initial"
+                      className="w-10 h-10 rounded-full border border-theme-border/50"
+                      fallbackClassName="w-10 h-10 rounded-full bg-theme-accent/10 border border-theme-accent/20"
+                      initialClassName="font-sans font-semibold text-sm text-theme-accent"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="font-sans font-semibold text-sm text-theme-primary truncate">
                         {user?.displayName || 'SpendDeck User'}

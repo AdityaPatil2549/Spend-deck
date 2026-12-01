@@ -16,8 +16,11 @@ import {
 } from 'firebase/auth';
 import { doc, updateDoc, serverTimestamp, getDoc, writeBatch, arrayUnion } from 'firebase/firestore';
 import { auth, db } from './index';
+import { resolveGooglePhotoUrl } from './photo';
 
 const googleProvider = new GoogleAuthProvider();
+googleProvider.addScope('profile');
+googleProvider.addScope('email');
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 /**
@@ -33,7 +36,15 @@ export const setAuthPersistence = async (rememberMe: boolean): Promise<void> => 
  */
 export const signInWithGoogle = async (): Promise<User> => {
  const result = await signInWithPopup(auth, googleProvider);
- await upsertUserProfile(result.user);
+ const googlePhoto = resolveGooglePhotoUrl(result.user);
+ if (googlePhoto && !result.user.photoURL) {
+  try {
+   await updateProfile(result.user, { photoURL: googlePhoto });
+  } catch {
+   // Non-fatal if Auth client denies immediate profile patch
+  }
+ }
+ await upsertUserProfile(result.user, googlePhoto);
  return result.user;
 };
 
@@ -97,20 +108,25 @@ export const onAuthChange = (callback: (user: User | null) => void): Unsubscribe
  * Create or update the user profile document in Firestore.
  * Ensures the user has a householdId assigned and the Household document exists.
  */
-const upsertUserProfile = async (user: User): Promise<void> => {
+const upsertUserProfile = async (user: User, preferredPhotoUrl?: string | null): Promise<void> => {
  const userRef = doc(db, 'users', user.uid);
  
  try {
  const userSnap = await getDoc(userRef);
  let householdId = user.uid; // default to their own UID
+ let existingPhotoUrl: string | null = null;
  
  if (userSnap.exists()) {
  const data = userSnap.data();
  if (data.householdId) {
  householdId = data.householdId;
  }
+ if (typeof data.photoURL === 'string' && data.photoURL.trim()) {
+ existingPhotoUrl = data.photoURL.trim();
+ }
  }
 
+ const resolvedPhotoUrl = preferredPhotoUrl ?? resolveGooglePhotoUrl(user, existingPhotoUrl);
  const batch = writeBatch(db);
 
  // Update or create User profile
@@ -120,7 +136,7 @@ const upsertUserProfile = async (user: User): Promise<void> => {
  uid: user.uid,
  email: user.email,
  displayName: user.displayName,
- photoURL: user.photoURL,
+ photoURL: resolvedPhotoUrl,
  lastActive: serverTimestamp(),
  householdId,
  },

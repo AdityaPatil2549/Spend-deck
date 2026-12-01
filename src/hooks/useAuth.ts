@@ -3,11 +3,12 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { onAuthChange } from '@/lib/firebase/auth';
+import { resolveGooglePhotoUrl, withResolvedPhotoUrl } from '@/lib/firebase/photo';
 import { userDocRef } from '@/lib/firebase/firestore';
-import { getDoc } from 'firebase/firestore';
+import { getDoc, updateDoc } from 'firebase/firestore';
 import { useStore } from '@/store';
 import type { UserDocument } from '@/types/firestore';
-import type { User } from 'firebase/auth';
+import { updateProfile, type User } from 'firebase/auth';
 import { activateGuestDemo } from '@/lib/demo/guestData';
 
 /**
@@ -44,11 +45,16 @@ export const useAuthListener = (): void => {
           }
         }
 
-        setUser(user);
+        const immediatePhoto = resolveGooglePhotoUrl(user);
+        setUser(withResolvedPhotoUrl(user, immediatePhoto));
         setHouseholdId(user.uid);
         if (cachedOnboarded) {
           setOnboardingComplete(true);
           setAuthLoading(false);
+        }
+
+        if (immediatePhoto && !user.photoURL) {
+          void updateProfile(user, { photoURL: immediatePhoto }).catch(() => {});
         }
 
         void getDoc(userDocRef(user.uid))
@@ -60,6 +66,18 @@ export const useAuthListener = (): void => {
               setOnboardingComplete(onboarded);
               setHouseholdId(data.householdId ?? user.uid);
               setQuickAddPresets(data.quickAddPresets ?? null);
+
+              const syncedPhoto = resolveGooglePhotoUrl(user, data.photoURL);
+              if (syncedPhoto && syncedPhoto !== immediatePhoto) {
+                setUser(withResolvedPhotoUrl(user, syncedPhoto));
+              }
+              if (syncedPhoto && !user.photoURL) {
+                void updateProfile(user, { photoURL: syncedPhoto }).catch(() => {});
+              }
+              if (syncedPhoto && data.photoURL !== syncedPhoto) {
+                void updateDoc(userDocRef(user.uid), { photoURL: syncedPhoto }).catch(() => {});
+              }
+
               if (typeof window !== 'undefined') {
                 try {
                   localStorage.setItem(cachedOnboardingKey, onboarded ? 'true' : 'false');
