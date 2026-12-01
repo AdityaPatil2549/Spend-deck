@@ -6,15 +6,15 @@
   <img alt="SpendDeck" src="public/brand/spenddeck-light-full.png" width="320" />
 </picture>
 
-<h3>Split flat bills. Keep friendships. Know what you can spend today.</h3>
+<h3>Split flat bills. Keep friendships. Track every rupee in 3 seconds.</h3>
 
 <p>
-  <strong>SpendDeck</strong> is a fast, offline-ready personal expense tracker and bill-splitting app built for everyday budgets, roommates, and students.
+  <strong>SpendDeck</strong> is a fast, offline-ready personal finance and bill-splitting web app built for students, roommates, and everyday budgets — designed to tell you what you can safely spend <em>today</em> without spreadsheet friction.
 </p>
 
 <p>
   <a href="https://spend-deck.vercel.app" target="_blank">
-    <img src="https://img.shields.io/badge/Open_SpendDeck-10B981?style=for-the-badge&logo=vercel&logoColor=white" alt="Open SpendDeck" />
+    <img src="https://img.shields.io/badge/Launch_SpendDeck-10B981?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch SpendDeck" />
   </a>
 </p>
 
@@ -22,57 +22,92 @@
 
 ---
 
+## Why SpendDeck Exists
+
+Most expense trackers fail for the same two reasons: logging a small purchase takes too many taps, and staring at a giant monthly total doesn't tell you whether buying coffee today will wreck your budget on the 25th.
+
+**SpendDeck solves both:**
+- **Logging takes 3 seconds** — type a quick amount (or even math like `120+45`), add a short note, and SpendDeck auto-suggests the category.
+- **Pacing stays clear all month** — your Dashboard shows your **remaining daily safe-to-spend allowance** based on days left in the month, alongside your wallet balances and upcoming shared dues.
+- **Roommate & friend splits live in the same app** — no more separate bill-splitting spreadsheets or awkward group-chat math.
+
+---
+
 ## How SpendDeck Works
 
-SpendDeck removes the friction that makes most finance apps get abandoned after a week:
+### 1. Start Instantly (No Bank Logins Required)
+Open **[spend-deck.vercel.app](https://spend-deck.vercel.app)** and pick how you want to use it:
+- **Explore Live Demo as Guest:** Test the full app right away with realistic sample data (balances, splits, charts, themes, and bills) — zero sign-up needed.
+- **Sign In with Google or Email:** Create your private workspace so your budgets, splits, and transactions stay synced across your phone and laptop.
 
-1. **Log in 3 seconds — online or offline**  
-   Add an expense in a couple of taps with your category and wallet (Cash, UPI, or Bank Account). Even without internet, SpendDeck saves entries locally on your device and syncs them automatically as soon as you're back online.
-2. **See your daily safe-to-spend number**  
-   Instead of staring at raw totals, SpendDeck divides your remaining monthly budget by the days left in the month so you always know how much headroom you have today.
-3. **Split shared bills without awkward math**  
-   Create groups for roommates, trips, or friends, log who paid, simplify who owes whom, and settle up cleanly with UPI IDs saved right inside the ledger.
-4. **Stay ahead of recurring bills & goals**  
-   Track rent, Wi-Fi, subscriptions, and one-off IOUs alongside your savings goals so fixed commitments never surprise your daily budget.
+### 2. Log Online or Offline Without Missing a Beat
+SpendDeck stores your ledger locally in your browser (IndexedDB) and queues offline edits in a local outbox. Whether you're in a hostel basement, campus canteen, or on spotty mobile data, entries save immediately and sync automatically once you're back online.
 
----
-
-## Core Features
-
-| Feature | What It Does For You |
-| :--- | :--- |
-| **Quick Log & Full Ledger** | Log expenses fast, filter by account, category, or custom tags, and browse spending day-by-day on the interactive **Calendar** view. |
-| **Split Bills & Groups** | Track group splits, friend balances, debt simplification, and run quick split math using the built-in **Quick Calculator**. |
-| **Commitments & Recurring Bills** | Manage One-Time dues plus Daily, Weekly, Monthly, and Yearly bills—mark any bill paid in one tap and automatically update your ledger. |
-| **Multi-Wallet Balances** | Separate Cash, UPI, and bank accounts so every rupee is accounted for across wallets. |
-| **Analytics & Pace Insights** | Visual charts breaking down category share, daily spending velocity, and monthly trends. |
-| **Savings Goals** | Set custom targets with icons, monitor how fast you're pacing toward each goal, and track contributions. |
-| **20 Themes (Theme Studio)** | Instantly switch the entire look and feel between Light, Dark, Warm Paper, OLED Pitch Black, and 16 more themes in **Settings → Preferences**. |
-| **CSV & PDF Exports** | Export clean **CSV** spreadsheets or formatted **PDF** monthly reports for the current month, last 1/3/6 months, or any custom date range. |
-| **Installable Web App (PWA)** | Install SpendDeck directly to your Android, iOS, or desktop home screen with no app store required. |
+### 3. Install Like a Native App (PWA)
+Add SpendDeck directly to your **Android**, **iOS**, or **Desktop** home screen straight from your browser — full-screen layout, fast startup, and offline access with zero App Store download.
 
 ---
 
-## Getting Started
+## Detailed Feature Breakdown
 
-1. Visit **[spend-deck.vercel.app](https://spend-deck.vercel.app)**.
-2. Pick how you want to begin:
-   - **Explore Live Demo as Guest:** Jump straight in with pre-loaded sample data — no account needed.
-   - **Continue with Google or Email:** Sign in to create your private workspace and sync across your phone and laptop.
-3. *(Optional)* Tap **Install** / **Add to Home Screen** in your browser to use SpendDeck like a native app.
+### 📊 Bento Dashboard (`/dashboard`)
+- **Hero Balance & Daily Runway:** Live remaining budget, total spent vs. monthly budget, and your safe daily spending pace.
+- **Fast Log Bar & Shortcut:** Log frequent spends in one tap, or press **`N`** anywhere on desktop to open Quick Add immediately.
+- **Velocity Sparkline & Upcoming Splits:** At-a-glance spend trend and pending roommate/friend dues right on the home screen.
+- **Wallet Snapshot & Recent Activity:** View Cash, UPI, and Bank account totals alongside your latest transactions (tap any entry to edit or remove).
+
+### ⚡ Smart Expense & Income Entry
+- **Inline Math Calculator:** Enter expressions like `180+40` or `450/3` directly in the amount box — SpendDeck evaluates them automatically.
+- **Auto Category Prediction:** As you type a note (like *canteen*, *metro*, or *recharge*), SpendDeck predicts the matching category chip automatically.
+- **Expense & Income Toggle:** Track both outflows and incoming pocket money, refunds, or stipends across wallets.
+- **`#Hashtag` Support:** Add `#tags` like `#goa-trip` or `#mess` inside any note to group related spending automatically.
+
+### 🤝 Split Bills & Shared Ledgers (`/split`)
+- **Roommate & Trip Groups:** Create shared groups (e.g., *Flat 302 Roommates*), enable automatic debt simplification (`Simplify Debts`), and save members' **UPI IDs** for quick settlements.
+- **1-on-1 Friends Tab:** Keep a clean running net balance with individual friends (`you owe` vs. `owes you`).
+- **Quick Calculator:** Built-in split calculator for splitting a bill on the spot before logging.
+
+### 🔁 Commitments & Recurring Bills (`/scheduled`)
+- **Track Fixed & One-Time Dues:** Manage hostel rent, Wi-Fi, streaming subscriptions, mess fees, or one-time IOUs across **One-Time**, **Daily**, **Weekly**, **Monthly**, and **Yearly** schedules.
+- **Filter Tabs & Monthly Load:** Switch between *All Commitments*, *Bills / IOUs*, and *Subscriptions*, with an automatic monthly commitment estimate.
+- **One-Tap Mark Paid:** Marking a bill paid automatically records the expense in your ledger and advances the due date to the next cycle (or closes one-time IOUs).
+
+### 📈 Analytics Cockpit (`/analytics`)
+- **Financial Health Gauge:** Overall score reflecting your current budget discipline and savings headroom.
+- **Category Spend Donut:** Visual breakdown of where your money actually went this month.
+- **Burn Rate Velocity & Month-over-Month Trend:** Compare your daily spend curve against previous months.
+- **Waterfall Money Flow & Recurring vs. Variable Split:** See how income flows through fixed commitments vs. flexible day-to-day spending.
+
+### 🎯 Savings Goals (`/goals`)
+- Create custom savings goals with icons (e.g., laptop, trip, emergency fund).
+- Track saved amount vs. target, contribution pace/velocity, and milestone progress.
+
+### 🗓️ Calendar, Day View, Custom Ranges & Tags
+- **Calendar (`/calendar`) & Day Drill-Down (`/day`):** Spot no-spend streaks, heavy spend days, and inspect everything bought on any single date.
+- **Custom Date Explorer (`/custom`):** Pick any start and end date across months (perfect for trips, college fests, or exam weeks) to get exact totals.
+- **Automatic Tags View (`/tags`):** Browse every `#hashtag` used in your notes with aggregated spend and transaction lists.
+- **Wallets & Accounts (`/accounts`):** Manage separate Cash, UPI, and Bank balances.
+
+### 🎨 Theme Studio (`/settings/preferences`) & Custom Controls
+- **20 Handcrafted Themes:** Switch live between themes like **Porcelain** (Swiss Minimal), **Midnight** (Night Cockpit), **Warm Paper** (Editorial), **Navy Rose**, and **OLED Pitch Black** — complete with hover previews.
+- **Custom Categories & Budget Limits (`/settings/categories`, `/settings/limits`):** Customize categories, icons, colors, and monthly/category spending limits.
+
+### 📄 Export Anytime (`/settings/export`)
+- Download clean **CSV** spreadsheets or formatted **PDF Monthly Reports**.
+- Export for **Current Month**, **Last 1 / 3 / 6 Months**, or any **Custom Date Range**.
 
 ---
 
-## Privacy & Ownership
+## Privacy & Control
 
-- **No bank credentials required:** SpendDeck never asks for bank logins or card numbers.
-- **Offline-first reliability:** Your ledger stays accessible even on poor Wi-Fi or mobile data.
-- **Zero lock-in:** Export your records as CSV or PDF anytime from **Settings → Export**.
+- **Your data stays yours:** Manual/smart logging means you never hand over bank passwords or SMS read permissions.
+- **Works offline first:** Local caching prevents lost entries on weak connections.
+- **Zero lock-in:** Export your full transaction history as CSV or PDF anytime.
 
 ---
 
-## Feedback & Issues
+## Feedback & Bug Reports
 
-Spotted a bug or want to suggest an improvement?
+Have an idea or ran into an issue while using SpendDeck?
 - [Report a Bug](.github/ISSUE_TEMPLATE/bug_report.md)
 - [Request a Feature](.github/ISSUE_TEMPLATE/feature_request.md)
