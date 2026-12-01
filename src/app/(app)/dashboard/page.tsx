@@ -21,6 +21,7 @@ import { BentoFastLogBar } from '@/components/features/dashboard/BentoFastLogBar
 import { BentoHeroBalance } from '@/components/features/dashboard/BentoHeroBalance';
 import { BentoVelocitySparkline } from '@/components/features/dashboard/BentoVelocitySparkline';
 import { BentoUpcomingSplits } from '@/components/features/dashboard/BentoUpcomingSplits';
+import { BeginnerGuideCard } from '@/components/features/dashboard/BeginnerGuideCard';
 
 export default function DashboardPage() {
   const isHydrated = useHydrated();
@@ -130,6 +131,9 @@ export default function DashboardPage() {
           )}
         </div>
       </section>
+
+      {/* First-Login Interactive Beginner Guide */}
+      <BeginnerGuideCard />
 
       {/* Cashew-Inspired Wallets Strip (Compact Above-the-Fold Account Pulse) */}
       <section aria-label="Wallets overview" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">

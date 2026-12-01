@@ -17,8 +17,10 @@ import {
   ChevronRight,
   Tags,
   Sparkles,
+  Compass,
 } from 'lucide-react';
 import { ThemeSelector } from '@/components/shared/ThemeSelector';
+import { resetBeginnerGuide } from '@/components/features/dashboard/BeginnerGuideCard';
 
 export default function SettingsPage() {
   const { user, isLoading } = useAuthGuard();
@@ -179,6 +181,26 @@ export default function SettingsPage() {
                   <span className="font-semibold text-sm block">Import Data (CSV / Excel)</span>
                   <span className="text-xs text-theme-secondary">
                     Bring expenses from bank statements or other apps (.csv, .xlsx, .xls)
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-theme-secondary opacity-70" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                resetBeginnerGuide(user?.uid);
+                router.push('/dashboard');
+              }}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group"
+            >
+              <div className="flex items-center gap-3.5 text-theme-primary">
+                <Compass className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
+                <div className="text-left">
+                  <span className="font-semibold text-sm block">Beginner Quick-Start Guide</span>
+                  <span className="text-xs text-theme-secondary">
+                    Reopen the first-time interactive walkthrough on your dashboard
                   </span>
                 </div>
               </div>

@@ -245,4 +245,27 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     await page.waitForURL('**/dashboard');
     await expect(page.locator('body')).toContainText('Swiggy Biryani Combo');
   });
+
+  test('Beginner guide appears on first login, navigates steps, persists dismissal, and reopens from Settings', async ({ page }) => {
+    await enterGuestDemo(page);
+
+    const guide = page.getByTestId('beginner-guide-card');
+    await expect(guide).toBeVisible();
+    await expect(guide).toContainText('Set your monthly target');
+
+    await guide.getByRole('button', { name: 'Next Step' }).click();
+    await expect(guide).toContainText('Log expenses in 3 seconds');
+
+    await guide.getByRole('button', { name: 'Dismiss beginner guide' }).click();
+    await expect(guide).toHaveCount(0);
+
+    await page.reload();
+    await page.waitForURL('**/dashboard');
+    await expect(page.getByTestId('beginner-guide-card')).toHaveCount(0);
+
+    await page.goto('/settings');
+    await page.getByRole('button', { name: /Beginner Quick-Start Guide/i }).click();
+    await page.waitForURL('**/dashboard');
+    await expect(page.getByTestId('beginner-guide-card')).toBeVisible();
+  });
 });
