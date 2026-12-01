@@ -17,19 +17,13 @@ import {
 } from '@/components/ui/Dialog';
 import { addCustomCategory, updateCustomCategory } from '@/lib/categories/index';
 import type { CategoryDocument } from '@/types/firestore';
-import { Tag, Utensils, BusFront, Home, ShoppingCart, Coffee, Plane, Heart, Star, Briefcase, Book, Music, Camera, Gamepad2, Package } from 'lucide-react';
+import { CATEGORY_ICON_MAP, CATEGORY_ICON_NAMES } from '@/components/shared/CategoryIcon';
 
 const COLORS = [
  '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', 
  '#22c55e', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', 
  '#8b5cf6', '#d946ef', '#f43f5e',
 ];
-
-const ICONS_MAP: Record<string, React.ElementType> = {
-  Tag, Utensils, BusFront, Home, ShoppingCart, Coffee, Plane, 
-  Heart, Star, Briefcase, Book, Music, Camera, Gamepad2, Package
-};
-const ICON_NAMES = Object.keys(ICONS_MAP);
 
 const categorySchema = z.object({
   name: z.string().min(1, 'Name is required').max(20, 'Max 20 characters'),
@@ -99,7 +93,7 @@ export const CategoryForm = ({ editingCategory, type, onClose }: CategoryFormPro
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="bg-theme-base max-w-md p-0 overflow-hidden gap-0">
+      <DialogContent className="bg-theme-base max-w-md max-h-[90vh] overflow-y-auto p-0 gap-0">
         <DialogHeader className="p-6 border-b border-theme-border/50 bg-theme-surface/60 text-left">
           <DialogTitle className="font-headline text-xl text-theme-primary">
             {editingCategory ? 'Edit Category' : 'New Category'}
@@ -118,22 +112,28 @@ export const CategoryForm = ({ editingCategory, type, onClose }: CategoryFormPro
           />
 
           <div>
-            <span className="block text-sm font-medium text-theme-tertiary mb-3 uppercase tracking-widest">
-              Icon
-            </span>
-            <div className="grid grid-cols-5 gap-3">
-              {ICON_NAMES.map((iconName) => {
-                const Icon = ICONS_MAP[iconName];
+            <div className="flex items-center justify-between mb-3">
+              <span className="block text-sm font-medium text-theme-tertiary uppercase tracking-widest">
+                Icon
+              </span>
+              <span className="text-[11px] font-mono text-theme-secondary">
+                {CATEGORY_ICON_NAMES.length} icons
+              </span>
+            </div>
+            <div className="grid grid-cols-6 gap-2.5 max-h-48 overflow-y-auto pr-1 py-0.5">
+              {CATEGORY_ICON_NAMES.map((iconName) => {
+                const Icon = CATEGORY_ICON_MAP[iconName];
                 const isSelected = selectedIcon === iconName;
                 return (
                   <button
                     key={iconName}
                     type="button"
                     onClick={() => setValue('icon', iconName)}
-                    className={`h-10 rounded-xl flex items-center justify-center transition-all ${
+                    className={`h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
                       isSelected ? 'bg-theme-accent text-theme-on-accent scale-105 shadow-sm' : 'bg-theme-surface border border-theme-border/50 text-theme-secondary hover:bg-theme-elevated hover:text-theme-primary'
                     }`}
                     aria-label={`Select icon ${iconName}`}
+                    title={iconName}
                   >
                     <Icon className="w-5 h-5" />
                   </button>

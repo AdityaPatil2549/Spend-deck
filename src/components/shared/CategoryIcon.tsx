@@ -1,63 +1,127 @@
 import React from 'react';
 import {
- Utensils,
- BusFront,
- Home,
- ShoppingCart,
- PenTool,
- BookOpen,
- GraduationCap,
- Coffee,
- ShoppingBag,
- Gamepad2,
- Pill,
- Smartphone,
- BellRing,
- Plane,
- Siren,
- Gift,
- Package,
- Users,
+  Award,
+  Banknote,
+  BellRing,
+  Bike,
+  Book,
+  BookOpen,
+  Briefcase,
+  BusFront,
+  Camera,
+  Car,
   CircleDashed,
-  Tag, Heart, Star, Briefcase, Book, Music, Camera,
-  Wallet, Laptop, TrendingUp, PlusCircle
+  Coffee,
+  Coins,
+  CreditCard,
+  Dumbbell,
+  Film,
+  Fuel,
+  Gamepad2,
+  Gift,
+  GraduationCap,
+  Heart,
+  Home,
+  Key,
+  Landmark,
+  Laptop,
+  MapPin,
+  Music,
+  Package,
+  PenTool,
+  PiggyBank,
+  Pill,
+  Pizza,
+  Plane,
+  PlusCircle,
+  Receipt,
+  Scissors,
+  Shirt,
+  ShoppingBag,
+  ShoppingCart,
+  Siren,
+  Smartphone,
+  Star,
+  Tag,
+  TrainFront,
+  TrendingUp,
+  Tv,
+  Users,
+  Utensils,
+  Wallet,
+  Wifi,
+  Wrench,
+  Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  Tag, Heart, Star, Briefcase, Book, Music, Camera,
-  Wallet, Laptop, TrendingUp, PlusCircle,
+export const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
+  Tag,
   Utensils,
- BusFront,
- Home,
- ShoppingCart,
- PenTool,
- BookOpen,
- GraduationCap,
- Coffee,
- ShoppingBag,
- Gamepad2,
- Pill,
- Smartphone,
- BellRing,
- Plane,
- Siren,
- Gift,
- Package,
- Users,
+  Pizza,
+  Coffee,
+  ShoppingCart,
+  ShoppingBag,
+  BusFront,
+  Car,
+  Bike,
+  Fuel,
+  TrainFront,
+  Plane,
+  MapPin,
+  Home,
+  Key,
+  Wrench,
+  Wifi,
+  Zap,
+  Tv,
+  Smartphone,
+  Laptop,
+  Film,
+  Music,
+  Camera,
+  Gamepad2,
+  Dumbbell,
+  Pill,
+  Heart,
+  Scissors,
+  Shirt,
+  Book,
+  BookOpen,
+  PenTool,
+  GraduationCap,
+  Briefcase,
+  Banknote,
+  Coins,
+  CreditCard,
+  Wallet,
+  PiggyBank,
+  Landmark,
+  Receipt,
+  TrendingUp,
+  Award,
+  Gift,
+  Star,
+  BellRing,
+  Siren,
+  Users,
+  Package,
+  PlusCircle,
 };
 
+export const CATEGORY_ICON_NAMES = Object.keys(CATEGORY_ICON_MAP);
+
 interface CategoryIconProps {
- iconName?: string;
- className?: string;
- size?: number | string;
+  iconName?: string;
+  className?: string;
+  size?: number | string;
 }
 
 export function CategoryIcon({ iconName, className, size = 20 }: CategoryIconProps) {
- if (!iconName) {
- return <CircleDashed className={className} size={size} />;
- }
+  if (!iconName) {
+    return <CircleDashed className={className} size={size} />;
+  }
 
- const IconComponent = ICON_MAP[iconName] || CircleDashed;
- return <IconComponent className={className} size={size} />;
+  const IconComponent = CATEGORY_ICON_MAP[iconName] || CircleDashed;
+  return <IconComponent className={className} size={size} />;
 }
