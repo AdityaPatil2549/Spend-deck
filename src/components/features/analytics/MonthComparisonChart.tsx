@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart3 } from 'lucide-react';
 import { getMultipleBudgets } from '@/lib/budget';
 import { useStore } from '@/store';
 import { getRecentMonths } from '@/lib/utils/date';
@@ -109,7 +110,7 @@ export const MonthComparisonChart = () => {
  if (data.every(d => d.spent === 0)) {
  return (
  <div className="flex flex-col items-center justify-center py-12 text-[var(--text-tertiary)]">
- <span className="text-4xl mb-2 opacity-50">📈</span>
+ <BarChart3 className="w-8 h-8 mb-2 opacity-60" aria-hidden="true" />
  <p className="text-sm">No spending history</p>
  </div>
  );

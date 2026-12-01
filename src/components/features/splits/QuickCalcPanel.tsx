@@ -1,13 +1,12 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import confetti from 'canvas-confetti';
 import {
   Check,
   Copy,
+  Info,
   Plus,
   Receipt,
-  Sparkles,
   Wallet,
 } from 'lucide-react';
 import { useStore } from '@/store';
@@ -24,6 +23,7 @@ import {
   toPaise,
   validateSplitInputs,
 } from '@/lib/splits/engine';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { SplitMode } from '@/types/firestore';
 
 export function QuickCalcPanel() {
@@ -184,15 +184,9 @@ export function QuickCalcPanel() {
         spentAdjusted = true;
       }
 
-      confetti({
-        particleCount: 45,
-        spread: 60,
-        origin: { y: 0.7 },
-      });
-
       addToast({
         type: 'success',
-        message: `Logged ${formatPaise(mySharePaise, CURRENCY_SYMBOL)} from your savings!`,
+        message: `Logged ${formatPaise(mySharePaise, CURRENCY_SYMBOL)} from your savings.`,
       });
     } catch {
       if (spentAdjusted) {
@@ -208,29 +202,24 @@ export function QuickCalcPanel() {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Inputs */}
       <div className="lg:col-span-7 space-y-5">
-        <div className="glass-panel p-5 sm:p-7 rounded-3xl border border-theme-border space-y-4">
+        <div className="bg-theme-surface p-5 sm:p-6 rounded-2xl border border-theme-border/60 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="font-headline font-bold text-lg text-theme-primary flex items-center gap-2">
+            <h2 className="font-sans font-semibold text-base sm:text-lg text-theme-primary flex items-center gap-2">
               <Receipt className="w-5 h-5 text-theme-accent" />
-              Instant Split Calculator
+              Quick Split Calculator
             </h2>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-theme-surface border border-theme-border">
-              {(['equal', 'exact', 'percentage', 'shares'] as SplitMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setSplitMode(mode)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition-all ${
-                    splitMode === mode
-                      ? 'bg-theme-accent text-theme-on-accent'
-                      : 'text-theme-secondary hover:text-theme-primary'
-                  }`}
-                >
-                  {mode === 'percentage' ? '%' : mode}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              ariaLabel="Split calculation mode"
+              value={splitMode}
+              onChange={setSplitMode}
+              options={[
+                { id: 'equal', label: 'Equal' },
+                { id: 'exact', label: 'Exact' },
+                { id: 'percentage', label: '%' },
+                { id: 'shares', label: 'Shares' },
+              ]}
+            />
           </div>
 
           <div className="space-y-3.5">
@@ -443,8 +432,8 @@ export function QuickCalcPanel() {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-theme-surface border border-theme-border text-xs text-theme-secondary flex items-start gap-2.5">
-          <Sparkles className="w-4 h-4 text-theme-accent shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl bg-theme-surface border border-theme-border/60 text-xs text-theme-secondary flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-theme-accent shrink-0 mt-0.5" />
           <p>
             Logging only your share keeps your SpendDeck budget velocity accurate while Friends &amp; Groups track every roommate settlement to the exact paise.
           </p>

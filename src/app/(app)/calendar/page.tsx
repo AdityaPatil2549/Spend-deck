@@ -191,25 +191,25 @@ export default function CalendarPage() {
             <p className="text-xs text-theme-tertiary mt-1">This calendar month</p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-theme-surface/60 border border-theme-border/30">
-            <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1">
+          <div className="p-4 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
+            <span className="text-xs font-medium text-theme-secondary block mb-1">
               Daily Average
             </span>
-            <span className="text-xl sm:text-2xl font-bold font-mono text-indigo-400 tabular-nums">
+            <span className="text-xl sm:text-2xl font-semibold font-mono text-theme-accent tabular-nums">
               {CURRENCY_SYMBOL}{avgDaily.toFixed(0)}
             </span>
             <p className="text-xs text-theme-tertiary mt-1">Target: ~{CURRENCY_SYMBOL}{dailyTarget.toFixed(0)}/d</p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-theme-surface/60 border border-theme-border/30">
-            <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1">
-              Zero-Spend Days
+          <div className="p-4 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
+            <span className="text-xs font-medium text-theme-secondary block mb-1">
+              No-Spend Days
             </span>
-            <span className="text-xl sm:text-2xl font-bold font-mono text-emerald-500 tabular-nums flex items-center gap-1.5">
-              <Flame className="w-5 h-5 fill-emerald-500/30 text-emerald-500" />
+            <span className="text-xl sm:text-2xl font-semibold font-mono text-theme-positive tabular-nums flex items-center gap-1.5">
+              <Flame className="w-5 h-5 text-theme-positive" />
               {zeroSpendDays}
             </span>
-            <p className="text-xs text-theme-tertiary mt-1">Streak resilience</p>
+            <p className="text-xs text-theme-tertiary mt-1">Days without outflow</p>
           </div>
 
           <div className="p-4 rounded-2xl bg-theme-surface/60 border border-theme-border/30">
@@ -313,13 +313,8 @@ export default function CalendarPage() {
                     {format(day, 'd')}
                   </span>
                   {isTodayDate && (
-                    <span className="text-xs uppercase font-extrabold px-1.5 py-0.5 rounded-full bg-theme-accent text-theme-on-accent">
+                    <span className="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-theme-accent text-theme-on-accent">
                       Today
-                    </span>
-                  )}
-                  {!hasExpenses && isCurrentMonth && !isFuture && (
-                    <span className="hidden sm:inline-block text-xs text-emerald-500 font-bold">
-                      🎉
                     </span>
                   )}
                 </div>
@@ -358,9 +353,9 @@ export default function CalendarPage() {
               <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto mb-3">
                 <Flame className="w-8 h-8 fill-emerald-500/20" />
               </div>
-              <h4 className="font-bold text-lg text-theme-primary mb-1">Zero Outflow Recorded</h4>
+              <h4 className="font-semibold text-lg text-theme-primary mb-1">No Expenses Recorded</h4>
               <p className="text-xs text-theme-secondary max-w-xs mx-auto mb-6">
-                You maintained a zero-spend day on this date, saving your budget cap.
+                No spending was recorded on this date.
               </p>
               <button
                 type="button"

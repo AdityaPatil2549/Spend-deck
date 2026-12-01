@@ -14,7 +14,7 @@ import {
   LogOut, 
   AlertTriangle, 
   PieChart, 
-  Sparkles, 
+  Zap, 
   CalendarClock, 
   Check, 
   X, 
@@ -178,7 +178,7 @@ export function TopAppBar() {
       id: string;
       title: string;
       message: string;
-      icon: 'warning' | 'pie_chart' | 'sparkles' | 'calendar' | 'runway';
+      icon: 'warning' | 'pie_chart' | 'zap' | 'calendar' | 'runway';
       color: string;
       isActionable?: boolean;
       billItem?: ScheduledTransactionDocument;
@@ -287,9 +287,9 @@ export function TopAppBar() {
     // 5. System feature tip
     items.push({
       id: 'tip-1-tap-fast-log',
-      title: 'Fast Log Elevated',
-      message: 'Tap Chai, Coffee, or Custom on your dashboard to instantly log in 1 second.',
-      icon: 'sparkles',
+      title: 'Quick Log Presets',
+      message: 'Tap Chai, Canteen Meal, or Custom on your dashboard to record regular expenses fast.',
+      icon: 'zap',
       color: 'text-theme-accent bg-theme-accent/10',
       actionUrl: '/dashboard'
     });
@@ -445,7 +445,7 @@ export function TopAppBar() {
                             ) : alert.icon === 'runway' ? (
                               <TrendingDown className="w-4 h-4" />
                             ) : (
-                              <Sparkles className="w-4 h-4" />
+                              <Zap className="w-4 h-4" />
                             )}
                           </div>
                           

@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calculator, Handshake, Users } from 'lucide-react';
 import { useStore } from '@/store';
 import { CURRENCY_SYMBOL } from '@/config/constants';
-import { TextEffect } from '@/components/ui/motion/text-effect';
 import { QuickCalcPanel } from '@/components/features/splits/QuickCalcPanel';
 import { SplitLedgerPanel } from '@/components/features/splits/SplitLedgerPanel';
 import { computeNetBalances, formatPaise } from '@/lib/splits/engine';
@@ -102,24 +101,16 @@ export default function SplitBillsPage() {
         {/* Header + Overall Position Pill */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-accent/15 text-theme-accent text-xs font-semibold uppercase tracking-wider mb-2">
-              <Users className="w-3.5 h-3.5" />
-              <span>Splitwise Engine &amp; Quick Calc</span>
-            </div>
-            <TextEffect
-              as="h1"
-              preset="fade"
-              className="font-display text-3xl sm:text-4xl font-bold leading-tight tracking-tight text-theme-primary"
-            >
+            <h1 className="font-sans text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-theme-primary">
               Split Bills
-            </TextEffect>
-            <p className="text-sm text-theme-secondary max-w-xl mt-1">
-              Track shared hostel, flat, and trip expenses with integer-paise accuracy, Min-Cash-Flow debt simplification, and 1-tap UPI settlement.
+            </h1>
+            <p className="text-xs sm:text-sm text-theme-secondary max-w-xl mt-1">
+              Split shared rent, meals, and trip expenses with simplified settlement tracking and UPI links.
             </p>
           </div>
 
-          <div className="glass-panel px-4 py-3 rounded-2xl border border-theme-border shrink-0">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-theme-secondary">
+          <div className="bg-theme-surface px-4 py-3 rounded-2xl border border-theme-border/60 shadow-sm shrink-0">
+            <span className="block text-xs font-medium text-theme-secondary">
               Your Overall Position
             </span>
             <span

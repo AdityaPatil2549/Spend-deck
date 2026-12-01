@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { format, isToday, isYesterday } from 'date-fns';
 import { useHydrated } from '@/hooks/useHydrated';
 import { useStore } from '@/store';
-import { TextEffect } from '@/components/ui/motion/text-effect';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
 import { formatCurrency } from '@/lib/utils';
 import { sumRupees } from '@/lib/money';
@@ -88,43 +87,34 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col w-full pb-32 md:pb-16 animate-in fade-in duration-300">
       {/* Top Section: Overview Header */}
-      <section className="mb-3.5 space-y-1">
+      <section className="mb-4 space-y-1.5">
         <div className="flex items-center gap-2">
-          <span className="text-[11px] font-sans font-semibold tracking-wider text-theme-accent uppercase px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20">
+          <span className="text-xs font-medium text-theme-accent px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20">
             {format(new Date(), 'MMMM yyyy')}
           </span>
-          <span className="text-xs text-theme-secondary font-medium hidden sm:inline-flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-theme-accent animate-pulse" />
-            Live Balance & Pace
+          <span className="text-xs text-theme-secondary font-medium hidden sm:inline">
+            Monthly overview &amp; spending pace
           </span>
         </div>
 
         <div className="pt-0.5">
           {isOverBudget ? (
             <div>
-              <h1 className="font-sans text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-primary tracking-tight flex flex-wrap gap-x-2 text-balance leading-tight">
-                <TextEffect per="word" preset="blur" as="span">
-                  You&apos;re
-                </TextEffect>
-                <TextEffect per="word" preset="blur" as="span" className="text-theme-danger" delay={0.1}>
-                  over budget.
-                </TextEffect>
+              <h1 className="font-sans text-2xl sm:text-3xl font-semibold text-theme-primary tracking-tight text-balance leading-tight">
+                You&apos;re{' '}
+                <span className="text-theme-danger">over budget.</span>
               </h1>
-              <p className="text-xs sm:text-sm text-theme-secondary max-w-xl mt-0.5 text-pretty">
-                You&apos;ve passed your monthly spending target. Pause non-essential purchases or update your budget limit.
+              <p className="text-xs sm:text-sm text-theme-secondary max-w-xl mt-1 text-pretty">
+                You&apos;ve passed your monthly spending target. Pause non-essential purchases or adjust your budget limit.
               </p>
             </div>
           ) : (
             <div>
-              <h1 className="font-sans text-2xl sm:text-3xl md:text-4xl font-extrabold text-theme-primary tracking-tight flex flex-wrap gap-x-2 text-balance leading-tight">
-                <TextEffect per="word" preset="blur" as="span">
-                  You&apos;re on
-                </TextEffect>
-                <TextEffect per="word" preset="blur" as="span" className="text-theme-positive" delay={0.1}>
-                  Track.
-                </TextEffect>
+              <h1 className="font-sans text-2xl sm:text-3xl font-semibold text-theme-primary tracking-tight text-balance leading-tight">
+                You&apos;re on{' '}
+                <span className="text-theme-positive">Track.</span>
               </h1>
-              <p className="text-xs sm:text-sm text-theme-secondary max-w-xl mt-0.5 text-pretty">
+              <p className="text-xs sm:text-sm text-theme-secondary max-w-xl mt-1 text-pretty">
                 You have healthy breathing room this month. Stay close to your safe daily limit to finish in the green.
               </p>
             </div>
@@ -135,7 +125,7 @@ export default function DashboardPage() {
       {/* First-Login Interactive Beginner Guide */}
       <BeginnerGuideCard />
 
-      {/* Cashew-Inspired Savings Strip (Compact Above-the-Fold Account Pulse) */}
+      {/* Savings Strip */}
       <section aria-label="Savings overview" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
         {walletItems.map((acc) => {
           const isCash = acc.type === 'cash' || acc.id.includes('cash');

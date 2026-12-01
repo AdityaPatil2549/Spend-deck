@@ -14,7 +14,7 @@ export default function OfflineFallbackPage() {
 
   return (
     <div className="min-h-screen w-full bg-theme-base text-theme-primary flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-theme-accent/30 select-none">
-      <div className="w-full max-w-md bg-theme-surface border border-theme-border/60 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-center animate-in fade-in zoom-in-95 duration-200">
+      <div className="w-full max-w-md bg-theme-surface border border-theme-border/60 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6 text-center">
         {/* Brand Header */}
         <div className="flex justify-center">
           <BrandLogo size="lg" showText={true} />

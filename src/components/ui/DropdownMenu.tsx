@@ -4,7 +4,7 @@ import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { SlidersHorizontal, BarChart3, Download, Sparkles } from 'lucide-react';
+import { SlidersHorizontal, BarChart3, Download, ArrowUpRight } from 'lucide-react';
 
 const DropdownMenuRoot = DropdownMenuPrimitive.Root;
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
@@ -78,7 +78,7 @@ function renderDropdownIcon(icon?: string) {
     case 'download':
       return <Download className="w-4 h-4 shrink-0" />;
     default:
-      return <Sparkles className="w-4 h-4 shrink-0" />;
+      return <ArrowUpRight className="w-4 h-4 shrink-0" />;
   }
 }
 

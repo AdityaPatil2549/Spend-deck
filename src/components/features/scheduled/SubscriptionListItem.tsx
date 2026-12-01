@@ -2,6 +2,7 @@
 
 import { motion, useAnimation, PanInfo } from 'motion/react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import type { ScheduledTransactionDocument, CategoryDocument } from '@/types/firestore';
@@ -66,21 +67,21 @@ export const SubscriptionListItem = ({
       >
         <div className="flex items-center gap-3.5 min-w-0">
           <div 
-            className="w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm flex-shrink-0"
-            style={{ backgroundColor: `${category?.color || '#6366f1'}18` }}
+            className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+            style={{ backgroundColor: `${category?.color || '#6366f1'}18`, color: category?.color || 'rgb(var(--theme-accent))' }}
             aria-hidden="true"
           >
-            {category?.emoji || '🏷️'}
+            <CategoryIcon iconName={category?.icon || 'Tag'} size={20} />
           </div>
           <div className="min-w-0">
             <h4 className="font-semibold text-theme-primary truncate text-sm sm:text-base">
               {subscription.note || category?.name || 'Subscription'}
             </h4>
             <div className="text-xs font-medium text-theme-secondary mt-1 flex flex-wrap items-center gap-1.5">
-              <span className={`capitalize font-semibold px-2 py-0.5 rounded-md text-[11px] ${
+              <span className={`capitalize font-medium px-2 py-0.5 rounded-md text-xs ${
                 subscription.frequency === 'one-time'
-                  ? 'bg-amber-500/10 text-amber-500'
-                  : 'bg-indigo-500/10 text-indigo-400'
+                  ? 'bg-theme-warning/10 text-theme-warning'
+                  : 'bg-theme-accent/10 text-theme-accent'
               }`}>
                 {subscription.frequency === 'one-time' ? 'One-Time Bill' : subscription.frequency}
               </span>

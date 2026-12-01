@@ -6,7 +6,6 @@ import { CURRENCY_SYMBOL } from '@/config/constants';
 import { formatCurrency } from '@/lib/utils';
 import { calculateVelocityMetrics } from '@/lib/finance-math';
 import { useHydrated } from '@/hooks/useHydrated';
-import { TextEffect } from '@/components/ui/motion/text-effect';
 import { GoalCardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import {
@@ -17,7 +16,6 @@ import {
   DialogDescription,
 } from '@/components/ui/Dialog';
 import { Timestamp } from 'firebase/firestore';
-import confetti from 'canvas-confetti';
 import { motion } from 'motion/react';
 import {
   Target,
@@ -163,10 +161,6 @@ export default function GoalsPage() {
       setNewInitialAmount('');
       setNewTargetDate('');
       setIsAddModalOpen(false);
-
-      if (initial >= target) {
-        confetti({ particleCount: 75, spread: 80, origin: { y: 0.6 } });
-      }
     } catch {
       addToast({ type: 'error', message: 'Could not create goal.' });
     } finally {
@@ -186,16 +180,7 @@ export default function GoalsPage() {
     setIsSubmitting(true);
     try {
       if (contributionType === 'deposit') {
-        const newTotal = contributeGoal.currentAmount + amount;
         await contributeToGoal(contributeGoal.id, amount);
-
-        if (newTotal >= contributeGoal.targetAmount) {
-          confetti({
-            particleCount: 120,
-            spread: 90,
-            origin: { y: 0.5 },
-          });
-        }
       } else {
         if (amount > contributeGoal.currentAmount) {
           addToast({
@@ -232,36 +217,31 @@ export default function GoalsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-theme-accent/10 text-theme-accent text-xs font-semibold uppercase tracking-wider mb-2">
-              <Compass className="w-3.5 h-3.5" />
-              <span>Student Pacing & Milestones</span>
-            </div>
-            <TextEffect as="h1" preset="fade" className="font-display text-3xl sm:text-4xl md:text-5xl font-medium leading-none tracking-tight text-theme-primary mb-2">
-              Savings Goals & Runway
-            </TextEffect>
-            <p className="text-theme-secondary text-sm md:text-base max-w-xl">
-              Track student milestone targets, calculate daily safe-to-spend limits, and simulate what-if expense pacing.
+            <h1 className="font-sans text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-theme-primary mb-1">
+              Savings Goals &amp; Runway
+            </h1>
+            <p className="text-theme-secondary text-xs sm:text-sm max-w-xl">
+              Track savings targets, monitor your daily safe-to-spend limit, and test what-if spending scenarios.
             </p>
           </div>
 
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-medium text-sm shadow-lg shadow-theme-accent/20 active:scale-95 transition-all self-start sm:self-auto cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition-colors self-start sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <Plus className="w-4 h-4 stroke-[2]" />
             New Goal
           </button>
         </div>
 
-        {/* SECTION 1: Student Daily Safe-to-Spend Runway (Pure Math Engine) */}
-        <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-theme-border/40 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-theme-accent/5 rounded-full blur-3xl -z-10 pointer-events-none" />
+        {/* SECTION 1: Daily Safe-to-Spend Runway */}
+        <div className="bg-theme-surface p-5 sm:p-6 rounded-2xl border border-theme-border/60 shadow-sm">
           
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-theme-border/20">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-theme-border/40">
             <div>
-              <div className="flex items-center gap-2.5 mb-1.5">
-                <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                <h2 className="text-lg font-semibold text-theme-primary">Daily Safe-To-Spend Allowance</h2>
+              <div className="flex items-center gap-2 mb-1">
+                <ShieldCheck className="w-5 h-5 text-theme-positive" />
+                <h2 className="text-base sm:text-lg font-semibold text-theme-primary">Daily Safe-To-Spend Allowance</h2>
               </div>
               <p className="text-xs sm:text-sm text-theme-secondary">
                 Calculated dynamically across {runway.daysRemaining} {runway.daysRemaining === 1 ? 'day' : 'days'} remaining in this month.
@@ -305,12 +285,12 @@ export default function GoalsPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-theme-surface/60 border border-theme-border/20">
-              <span className="text-xs font-semibold uppercase tracking-wider text-theme-secondary flex items-center gap-1.5 mb-1">
-                <Wallet className="w-3.5 h-3.5 text-cyan-500" />
+            <div className="p-4 rounded-xl bg-theme-base border border-theme-border/50">
+              <span className="text-xs font-medium text-theme-secondary flex items-center gap-1.5 mb-1">
+                <Wallet className="w-3.5 h-3.5 text-theme-accent" />
                 Remaining Budget
               </span>
-              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary tabular-nums">
+              <p className="text-2xl sm:text-3xl font-sans font-semibold text-theme-primary tabular-nums">
                 {formatCurrency(runway.remainingBudget)}
               </p>
               <p className="text-xs text-theme-secondary mt-1">
@@ -318,12 +298,12 @@ export default function GoalsPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-theme-surface/60 border border-theme-border/20">
-              <span className="text-xs font-semibold uppercase tracking-wider text-theme-secondary flex items-center gap-1.5 mb-1">
-                <TrendingUp className="w-3.5 h-3.5 text-amber-500" />
+            <div className="p-4 rounded-xl bg-theme-base border border-theme-border/50">
+              <span className="text-xs font-medium text-theme-secondary flex items-center gap-1.5 mb-1">
+                <TrendingUp className="w-3.5 h-3.5 text-theme-warning" />
                 Current Burn Rate
               </span>
-              <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary tabular-nums">
+              <p className="text-2xl sm:text-3xl font-sans font-semibold text-theme-primary tabular-nums">
                 {formatCurrency(runway.avgDailySpend)}
                 <span className="text-xs font-sans text-theme-secondary font-normal ml-1">/ day</span>
               </p>
@@ -332,9 +312,9 @@ export default function GoalsPage() {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-theme-surface/60 border border-theme-border/20">
-              <span className="text-xs font-semibold uppercase tracking-wider text-theme-secondary flex items-center gap-1.5 mb-1">
-                <Compass className="w-3.5 h-3.5 text-purple-500" />
+            <div className="p-4 rounded-xl bg-theme-base border border-theme-border/50">
+              <span className="text-xs font-medium text-theme-secondary flex items-center gap-1.5 mb-1">
+                <Compass className="w-3.5 h-3.5 text-theme-accent" />
                 Runway Pacing
               </span>
               <p className="text-2xl sm:text-3xl font-display font-medium text-theme-primary">
@@ -455,7 +435,7 @@ export default function GoalsPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="glass-panel p-6 rounded-3xl border border-theme-border/30 flex flex-col justify-between hover-elevate group transition-all"
+                    className="bg-theme-surface p-5 sm:p-6 rounded-2xl border border-theme-border/60 shadow-sm flex flex-col justify-between transition-colors"
                   >
                     <div>
                       {/* Top Row */}

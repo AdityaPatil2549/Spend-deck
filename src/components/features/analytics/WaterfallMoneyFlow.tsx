@@ -121,32 +121,29 @@ export const WaterfallMoneyFlow: React.FC<WaterfallMoneyFlowProps> = ({
   const maxValue = Math.max(effectiveInflow, totalOutflow, 1);
 
   return (
-    <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-theme-border/30 relative overflow-hidden">
-      {/* Background ambient glow */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-theme-accent/5 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="p-5 sm:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 relative z-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="p-1.5 rounded-lg bg-theme-surface border border-theme-border/40 text-theme-accent shadow-sm">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="p-1.5 rounded-lg bg-theme-accent/10 text-theme-accent">
               <Layers className="w-4 h-4 stroke-[2]" />
             </span>
-            <span className="text-xs font-bold text-theme-secondary uppercase tracking-widest">
-              Monthly Cashflow Waterfall
+            <span className="text-xs font-medium text-theme-secondary">
+              Monthly Cashflow Summary
             </span>
           </div>
-          <h3 className="font-display text-2xl sm:text-3xl font-bold text-theme-primary tracking-tight">
-            Income vs. Expenses Waterfall Flow
+          <h3 className="font-sans text-xl sm:text-2xl font-semibold text-theme-primary tracking-tight">
+            Income vs. Expenses Flow
           </h3>
           <p className="text-xs sm:text-sm text-theme-secondary mt-1">
-            Visual money bridge tracing the step-down depletion of monthly allowance into remaining surplus.
+            Step-by-step breakdown from monthly allowance to remaining balance.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="px-4 py-2 rounded-2xl bg-theme-surface/70 border border-theme-border/30 text-right">
-            <span className="text-[11px] font-semibold text-theme-secondary uppercase tracking-wider block">
+          <div className="px-4 py-2 rounded-xl bg-theme-base border border-theme-border/50 text-right">
+            <span className="text-xs font-medium text-theme-secondary block">
               {remainingBalance >= 0 ? 'Net Surplus' : 'Net Deficit'}
             </span>
             <span

@@ -45,7 +45,7 @@ export const SharedBudgetCard = () => {
  try {
  await joinHousehold(user.uid, data.householdId);
  setHouseholdId(data.householdId);
- addToast({ type: 'success', message: 'Successfully joined household! 🎉' });
+ addToast({ type: 'success', message: 'Joined household budget' });
  reset();
  } catch (err: unknown) {
  if (err instanceof Error && err.message === 'household-not-found') {
@@ -59,8 +59,8 @@ export const SharedBudgetCard = () => {
  return (
  <div className="bg-[var(--surface-primary)] rounded-2xl p-5 shadow-[var(--shadow-card)]">
  <div className="flex items-center gap-3 mb-4">
- <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center shrink-0">
- <Users className="w-5 h-5 text-violet-600" />
+ <div className="w-10 h-10 rounded-xl bg-theme-accent/10 flex items-center justify-center shrink-0">
+ <Users className="w-5 h-5 text-theme-accent" />
  </div>
  <div>
  <h3 className="font-bold text-[var(--text-primary)]">Shared Budget</h3>

@@ -15,7 +15,6 @@ import {
   SlidersHorizontal,
   ChevronRight,
   Tags,
-  Sparkles,
   Compass,
 } from 'lucide-react';
 import { ThemeSelector } from '@/components/shared/ThemeSelector';
@@ -49,7 +48,7 @@ export default function SettingsPage() {
     <div className="text-theme-primary flex flex-col w-full pb-32 md:pb-12">
       <div className="px-4 sm:px-6 md:px-8 py-4 max-w-5xl mx-auto w-full flex-1 space-y-6">
         {/* Profile Identity Card */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-theme-surface/80 border border-theme-border/60 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
           <div className="flex items-center gap-4 min-w-0">
             <UserAvatar
               user={user}
@@ -59,11 +58,10 @@ export default function SettingsPage() {
               fallbackClassName="w-14 h-14 rounded-2xl bg-theme-accent/15 border border-theme-accent/30 text-theme-accent text-xl font-bold shadow-sm"
             />
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-theme-accent mb-0.5">
-                <Sparkles className="w-3 h-3" />
-                <span>SpendDeck Studio</span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-theme-primary truncate">
+              <span className="text-xs font-medium text-theme-accent block mb-0.5">
+                Account Profile
+              </span>
+              <h1 className="text-xl sm:text-2xl font-sans font-semibold tracking-tight text-theme-primary truncate">
                 {user?.displayName || 'SpendDeck User'}
               </h1>
               <p className="text-theme-secondary text-xs sm:text-sm truncate font-sans">

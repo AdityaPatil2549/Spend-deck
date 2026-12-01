@@ -1038,27 +1038,23 @@
   }
 
   .glass {
-    background: var(--surface-glass);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid var(--border-glass);
-    box-shadow: var(--shadow-3d-card);
+    background: rgb(var(--theme-surface) / 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgb(var(--theme-border) / 0.6);
   }
 
   .glass-panel {
-    background: rgb(var(--theme-surface) / 0.65);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgb(var(--theme-border) / 0.35);
+    background: rgb(var(--theme-surface));
+    border: 1px solid rgb(var(--theme-border) / 0.6);
   }
 
   .hover-elevate {
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
   }
 
   .hover-elevate:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 24px -8px rgb(var(--theme-elevated) / 0.4);
+    border-color: rgb(var(--theme-accent) / 0.45);
   }
 
   .scrollbar-none {

@@ -26,22 +26,19 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
   const activeItem = activeIndex !== null && pieData[activeIndex] ? pieData[activeIndex] : null;
 
   return (
-    <div className="relative overflow-hidden w-full rounded-[28px] p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm hover:border-theme-border hover:shadow-md transition-all duration-300 group flex flex-col justify-between">
-      {/* Top subtle specular highlight */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none" />
-
+    <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
       {/* Header */}
-      <div className="flex justify-between items-center pb-3 border-b border-theme-border/30">
+      <div className="flex justify-between items-center pb-3 border-b border-theme-border/40">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">
-            <PieIcon className="w-4 h-4 stroke-[2.2]" />
+            <PieIcon className="w-4 h-4 stroke-[2]" />
           </div>
           <div>
-            <h3 className="font-sans text-base font-bold text-theme-primary tracking-tight">
+            <h3 className="font-sans text-base font-semibold text-theme-primary tracking-tight">
               Category Allocation
             </h3>
             <p className="text-xs text-theme-secondary">
-              Proportional debit distribution
+              Spending breakdown by category
             </p>
           </div>
         </div>

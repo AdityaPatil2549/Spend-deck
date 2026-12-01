@@ -212,26 +212,26 @@ export default function AccountsPage() {
       </div>
 
       {/* Net Reserve Card */}
-      <Card className="p-6 bg-gradient-to-br from-theme-elevated to-theme-base border border-theme-border/60 rounded-3xl shadow-sm">
+      <Card className="p-5 sm:p-6 bg-theme-surface border border-theme-border/60 rounded-2xl shadow-sm">
         <div className="flex justify-between items-start mb-2">
-          <h3 className="text-xs font-semibold text-theme-secondary uppercase tracking-wider">Total Net Liquid Balance</h3>
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 font-semibold border border-emerald-500/20">
+          <h3 className="text-xs font-medium text-theme-secondary">Total Net Liquid Balance</h3>
+          <span className="text-xs px-2.5 py-0.5 rounded-md bg-theme-positive/10 text-theme-positive font-medium border border-theme-positive/25">
             Lifetime Accumulated
           </span>
         </div>
-        <p className="text-3xl sm:text-4xl font-bold tracking-tight text-theme-primary font-mono tabular-nums">
+        <p className="text-3xl sm:text-4xl font-semibold tracking-tight text-theme-primary font-mono tabular-nums">
           {formatCurrency(totalBalance, totalBalance % 1 !== 0)}
         </p>
         <p className="text-xs text-theme-tertiary mt-2">Combined liquidity across your digital UPI and physical Cash accounts</p>
 
         {/* Liquidity Ratio Segmented Bar */}
         <div className="mt-6 pt-5 border-t border-theme-border/40">
-          <div className="flex justify-between items-center text-xs font-semibold mb-2.5">
-            <span className="flex items-center gap-1.5 text-indigo-400">
+          <div className="flex justify-between items-center text-xs font-medium mb-2.5">
+            <span className="flex items-center gap-1.5 text-theme-accent">
               <Landmark className="w-3.5 h-3.5" />
               UPI / Bank: {bankPercent}% ({formatCurrency(bankBalance)})
             </span>
-            <span className="flex items-center gap-1.5 text-emerald-400">
+            <span className="flex items-center gap-1.5 text-theme-positive">
               <Wallet className="w-3.5 h-3.5" />
               Cash: {cashPercent}% ({formatCurrency(cashBalance)})
             </span>
@@ -244,12 +244,12 @@ export default function AccountsPage() {
             <div className="h-2.5 w-full bg-theme-border/30 rounded-full overflow-hidden flex">
               <div 
                 style={{ width: `${bankPercent}%` }} 
-                className="bg-indigo-500 h-full transition-all duration-500" 
+                className="bg-theme-accent h-full transition-all duration-500" 
                 title={`Bank ${bankPercent}%`}
               />
               <div 
                 style={{ width: `${cashPercent}%` }} 
-                className="bg-emerald-500 h-full transition-all duration-500" 
+                className="bg-theme-positive h-full transition-all duration-500" 
                 title={`Cash ${cashPercent}%`}
               />
             </div>
@@ -263,16 +263,16 @@ export default function AccountsPage() {
           const isCash = acc.type === 'cash' || acc.id.includes('cash');
           const displayName = acc.name === 'Bank Account' ? 'UPI Account' : acc.name;
           return (
-            <Card key={acc.id} className="p-5 sm:p-6 bg-theme-surface/70 border border-theme-border/60 rounded-3xl shadow-sm flex flex-col justify-between">
+            <Card key={acc.id} className="p-5 sm:p-6 bg-theme-surface border border-theme-border/60 rounded-2xl shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex justify-between items-start gap-3 mb-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm shrink-0 ${
-                        isCash ? 'bg-emerald-500/10 text-emerald-500' : 'bg-indigo-500/10 text-indigo-500'
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
+                        isCash ? 'bg-theme-positive/10 text-theme-positive' : 'bg-theme-accent/10 text-theme-accent'
                       }`}
                     >
-                      {isCash ? <Wallet className="w-6 h-6 stroke-[2]" /> : <Landmark className="w-6 h-6 stroke-[2]" />}
+                      {isCash ? <Wallet className="w-5 h-5 stroke-[2]" /> : <Landmark className="w-5 h-5 stroke-[2]" />}
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-semibold text-theme-primary text-base truncate">
@@ -284,10 +284,10 @@ export default function AccountsPage() {
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
+                    className={`shrink-0 text-xs font-medium px-2.5 py-0.5 rounded-md border ${
                       isCash
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                        : 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                        ? 'bg-theme-positive/10 text-theme-positive border-theme-positive/25'
+                        : 'bg-theme-accent/10 text-theme-accent border-theme-accent/25'
                     }`}
                   >
                     {isCash ? 'Liquid' : 'Digital'}

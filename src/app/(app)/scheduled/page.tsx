@@ -8,6 +8,7 @@ import { CURRENCY_SYMBOL, MAX_BUDGET_AMOUNT } from '@/config/constants';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { CategoryPicker } from '@/components/shared/CategoryPicker';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -277,51 +278,29 @@ export default function ScheduledPage() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex items-center gap-2 mb-6 p-1 rounded-2xl bg-theme-surface border border-theme-border/50 w-fit">
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === 'all'
-                ? 'bg-theme-primary text-theme-on-primary shadow-sm'
-                : 'text-theme-secondary hover:text-theme-primary'
-            }`}
-          >
-            All Commitments ({activeScheduled.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('bills')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === 'bills'
-                ? 'bg-theme-primary text-theme-on-primary shadow-sm'
-                : 'text-theme-secondary hover:text-theme-primary'
-            }`}
-          >
-            Bills & IOUs ({activeScheduled.filter(s => s.frequency === 'one-time').length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('subscriptions')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === 'subscriptions'
-                ? 'bg-theme-primary text-theme-on-primary shadow-sm'
-                : 'text-theme-secondary hover:text-theme-primary'
-            }`}
-          >
-            Subscriptions ({activeScheduled.filter(s => s.frequency !== 'one-time').length})
-          </button>
+        <div className="mb-6">
+          <SegmentedControl
+            ariaLabel="Filter scheduled commitments"
+            value={activeTab}
+            onChange={setActiveTab}
+            size="md"
+            options={[
+              { id: 'all', label: `All Commitments (${activeScheduled.length})` },
+              { id: 'bills', label: `Bills & IOUs (${activeScheduled.filter(s => s.frequency === 'one-time').length})` },
+              { id: 'subscriptions', label: `Subscriptions (${activeScheduled.filter(s => s.frequency !== 'one-time').length})` },
+            ]}
+          />
         </div>
 
-        {/* Executive Cash-Flow Commitment Forecast */}
+        {/* Commitment Forecast */}
         {activeScheduled.length > 0 && (
-          <div className="mb-6 p-5 sm:p-6 rounded-3xl bg-theme-surface/70 border border-theme-border/50 shadow-sm backdrop-blur-md">
+          <div className="mb-6 p-5 sm:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4 border-b border-theme-border/30">
               <div>
-                <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block">
+                <span className="text-xs font-medium text-theme-secondary block">
                   Monthly Commitment
                 </span>
-                <span className="text-2xl sm:text-3xl font-bold font-mono text-indigo-400 tabular-nums">
+                <span className="text-2xl sm:text-3xl font-semibold font-mono text-theme-accent tabular-nums">
                   {CURRENCY_SYMBOL}{totalMonthlyCommitment.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                 </span>
                 <span className="text-xs text-theme-tertiary block mt-0.5">
@@ -330,24 +309,24 @@ export default function ScheduledPage() {
               </div>
 
               <div>
-                <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block">
+                <span className="text-xs font-medium text-theme-secondary block">
                   Due in Next 7 Days
                 </span>
-                <span className={`text-2xl sm:text-3xl font-bold font-mono tabular-nums ${dueInNext7Days > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                <span className={`text-2xl sm:text-3xl font-semibold font-mono tabular-nums ${dueInNext7Days > 0 ? 'text-theme-warning' : 'text-theme-positive'}`}>
                   {CURRENCY_SYMBOL}{dueInNext7Days.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                 </span>
                 <span className="text-xs text-theme-tertiary block mt-0.5">
-                  {dueInNext7Days > 0 ? 'Upcoming liquidity draw' : 'Zero near-term dues'}
+                  {dueInNext7Days > 0 ? 'Due within 7 days' : 'No dues in next 7 days'}
                 </span>
               </div>
 
               <div>
-                <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block">
+                <span className="text-xs font-medium text-theme-secondary block">
                   Reserve Coverage
                 </span>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  <span className="text-2xl sm:text-3xl font-bold text-emerald-400 tabular-nums font-mono">
+                  <ShieldCheck className="w-5 h-5 text-theme-positive" />
+                  <span className="text-2xl sm:text-3xl font-semibold text-theme-positive tabular-nums font-mono">
                     {coverageRatio === 'Fully Covered' ? '100%' : `${coverageRatio}x`}
                   </span>
                 </div>

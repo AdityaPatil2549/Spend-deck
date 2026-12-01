@@ -27,19 +27,19 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
 
   return (
     <>
-      <div className="w-full rounded-[28px] p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between">
+      <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
         {/* Top Header */}
         <div className="flex justify-between items-start gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0"
+              className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
               style={{ backgroundColor: `${color}15`, color: color }}
             >
-              <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
+              <ShieldCheck className="w-5 h-5 stroke-[2]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h3 className="font-sans text-base font-bold text-theme-primary tracking-tight">
+                <h3 className="font-sans text-base font-semibold text-theme-primary tracking-tight">
                   Financial Health Score
                 </h3>
                 <button
@@ -52,7 +52,7 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
                 </button>
               </div>
               <p className="text-xs text-theme-secondary">
-                5-Variable deterministic algorithmic audit
+                Weighted 5-factor monthly score
               </p>
             </div>
           </div>

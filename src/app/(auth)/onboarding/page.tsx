@@ -264,26 +264,26 @@ export default function OnboardingPage() {
               <div className="space-y-1.5 pt-0.5">
                 <div className="h-2 w-full rounded-full bg-theme-elevated flex overflow-hidden p-0.5 gap-0.5">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300"
+                    className="h-full rounded-full bg-theme-positive transition-all duration-300"
                     style={{ width: '60%' }}
                   />
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-300"
+                    className="h-full rounded-full bg-theme-accent transition-all duration-300"
                     style={{ width: '40%' }}
                   />
                 </div>
 
                 {/* Clean, readable legend */}
-                <div className="flex items-center justify-between text-[11px] font-mono pt-0.5">
+                <div className="flex items-center justify-between text-xs font-mono pt-0.5">
                   <div className="flex items-center gap-1.5 text-theme-secondary">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span className="w-2 h-2 rounded-full bg-theme-positive" />
                     <span>Essentials (~60%):</span>
-                    <span className="font-bold text-theme-primary tabular-nums">
+                    <span className="font-semibold text-theme-primary tabular-nums">
                       {CURRENCY_SYMBOL}{calculations.essentials.toLocaleString()}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 text-theme-secondary">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                    <span className="w-2 h-2 rounded-full bg-theme-accent" />
                     <span>Buffer (~40%):</span>
                     <span className="font-bold text-theme-primary tabular-nums">
                       {CURRENCY_SYMBOL}{calculations.buffer.toLocaleString()}

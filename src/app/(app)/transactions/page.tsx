@@ -204,11 +204,11 @@ function TransactionsContent() {
       <div className="mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-extrabold text-theme-primary tracking-tight font-display">
-              Transactions Ledger
+            <h1 className="text-2xl md:text-3xl font-semibold text-theme-primary tracking-tight font-sans">
+              Transactions
             </h1>
             <p className="text-sm text-theme-secondary mt-0.5">
-              Live ledger of all recorded expenses, categories and payment modes.
+              All recorded expenses, income entries, categories, and payment accounts.
             </p>
           </div>
 
@@ -290,7 +290,7 @@ function TransactionsContent() {
                 : 'bg-theme-surface/80 border border-theme-border/50 text-theme-secondary hover:text-theme-primary'
             }`}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-theme-accent" aria-hidden="true" />
             <span>UPI Only</span>
           </button>
           <button

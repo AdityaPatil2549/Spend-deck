@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Loader2, Bot } from 'lucide-react';
+import { ArrowRight, RefreshCw, Loader2, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useStore } from '@/store';
 import { Card } from '@/components/ui/Card';
@@ -66,21 +66,18 @@ export const AIPredictionCard = () => {
  };
 
  return (
- <Card padding="md" className="mb-4 relative overflow-hidden group">
- {/* Background decoration */}
- <div className="absolute top-0 right-0 w-32 h-32 bg-theme-accent/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none" />
- 
- <div className="flex items-center gap-3 mb-4 relative z-10">
- <div className="w-10 h-10 rounded-xl bg-theme-accent flex items-center justify-center shrink-0 shadow-sm">
+ <Card padding="md" className="mb-4">
+ <div className="flex items-center gap-3 mb-4">
+ <div className="w-10 h-10 rounded-xl bg-theme-accent flex items-center justify-center shrink-0">
  <Bot className="w-5 h-5 text-theme-on-accent" />
  </div>
  <div>
- <h3 className="font-bold text-[var(--text-primary)]">AI Insights</h3>
- <p className="text-xs text-[var(--text-secondary)]">Powered by Gemini AI</p>
+ <h3 className="font-semibold text-theme-primary">Spending Summary</h3>
+ <p className="text-xs text-theme-secondary">Generated from your monthly ledger</p>
  </div>
  </div>
 
- <div className="relative z-10">
+ <div>
  <AnimatePresence mode="wait">
  {!insight && !isLoading && (
  <motion.div
@@ -91,8 +88,8 @@ export const AIPredictionCard = () => {
  className="flex justify-center py-2"
  >
  {expenses.length === 0 ? (
- <div className="text-center py-2 text-sm text-[var(--text-secondary)] bg-[var(--surface-secondary)] rounded-xl px-4 w-full border border-[var(--border-light)] border-dashed">
- <p>Log a few expenses first so the AI can analyze your habits!</p>
+ <div className="text-center py-3 text-xs sm:text-sm text-theme-secondary bg-theme-base rounded-xl px-4 w-full border border-theme-border/60">
+ <p>Log a few expenses to generate a monthly spending summary.</p>
  </div>
  ) : (
  <Button 
@@ -100,8 +97,8 @@ export const AIPredictionCard = () => {
  variant="primary" 
  className="w-full flex items-center gap-2"
  >
- <Sparkles className="w-4 h-4" />
- Analyze Spending
+ <span>Analyze Spending</span>
+ <ArrowRight className="w-4 h-4" />
  </Button>
  )}
  </motion.div>
@@ -113,10 +110,10 @@ export const AIPredictionCard = () => {
  initial={{ opacity: 0, scale: 0.95 }}
  animate={{ opacity: 1, scale: 1 }}
  exit={{ opacity: 0, scale: 0.95 }}
- className="flex flex-col items-center justify-center py-6 text-[var(--text-secondary)]"
+ className="flex flex-col items-center justify-center py-6 text-theme-secondary"
  >
- <Loader2 className="w-8 h-8 animate-spin mb-3 text-violet-500" />
- <p className="text-sm font-medium animate-pulse">Analyzing your finances...</p>
+ <Loader2 className="w-7 h-7 animate-spin mb-3 text-theme-accent" />
+ <p className="text-sm font-medium">Reviewing your transactions...</p>
  </motion.div>
  )}
 
@@ -125,7 +122,7 @@ export const AIPredictionCard = () => {
  key="result"
  initial={{ opacity: 0, y: 10 }}
  animate={{ opacity: 1, y: 0 }}
- className="bg-[var(--surface-secondary)] rounded-xl p-4 text-sm text-[var(--text-primary)] leading-relaxed border border-[var(--border-light)] shadow-inner"
+ className="bg-theme-base rounded-xl p-4 text-sm text-theme-primary leading-relaxed border border-theme-border/60"
  >
  <p>{insight}</p>
  
@@ -136,7 +133,7 @@ export const AIPredictionCard = () => {
  size="sm"
  className="text-xs py-1 h-auto"
  >
- <Sparkles className="w-3 h-3 mr-1" />
+ <RefreshCw className="w-3 h-3 mr-1.5" />
  Refresh
  </Button>
  </div>

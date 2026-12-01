@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Compass,
   SlidersHorizontal,
-  Sparkles,
   Upload,
   Users,
   X,
@@ -142,25 +141,19 @@ export const BeginnerGuideCard: React.FC = () => {
     <section
       aria-label="Beginner quick-start guide"
       data-testid="beginner-guide-card"
-      className="mb-4 rounded-3xl bg-theme-surface/90 border border-theme-accent/35 p-4 sm:p-5 shadow-sm relative overflow-hidden"
+      className="mb-4 rounded-2xl bg-theme-surface border border-theme-accent/35 p-4 sm:p-5 shadow-sm"
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-theme-accent/15 text-theme-accent flex items-center justify-center shrink-0">
-            <Compass className="w-4 h-4 stroke-[2.2]" />
+          <div className="w-9 h-9 rounded-xl bg-theme-accent/15 text-theme-accent flex items-center justify-center shrink-0">
+            <Compass className="w-4 h-4 stroke-[2]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-sans text-sm sm:text-base font-bold text-theme-primary tracking-tight">
-                Beginner Guide — How SpendDeck Works
-              </h2>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-theme-accent/15 text-theme-accent border border-theme-accent/25">
-                <Sparkles className="w-3 h-3" />
-                First-Time Tour
-              </span>
-            </div>
+            <h2 className="font-sans text-sm sm:text-base font-semibold text-theme-primary tracking-tight">
+              Beginner Guide — How SpendDeck Works
+            </h2>
             <p className="text-xs text-theme-secondary">
-              4 quick steps to get comfortable (you can reopen this anytime from Settings).
+              4 quick steps to get comfortable (reopen anytime from Settings).
             </p>
           </div>
         </div>

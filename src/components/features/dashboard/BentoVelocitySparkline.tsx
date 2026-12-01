@@ -115,9 +115,7 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
     : '';
 
   return (
-    <div className="relative overflow-hidden w-full rounded-3xl p-6 sm:p-8 bg-theme-surface/70 border border-theme-border/60 flex flex-col justify-between min-h-[350px] shadow-sm hover:border-theme-border hover:shadow-md transition-all duration-300 group">
-      {/* Top subtle specular highlight */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none" />
+    <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 flex flex-col justify-between min-h-[340px] shadow-sm">
       {/* Top Header */}
       <div className="flex justify-between items-start">
         <div className="space-y-1">
@@ -185,11 +183,11 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
           {/* Actual Gradient Fill Area */}
           {areaPath && <path d={areaPath} fill="url(#velocityGradient)" />}
 
-          {/* Predictive Run-rate Projection Curve (dashed cyan) */}
+          {/* Predictive Run-rate Projection Curve (dashed theme accent) */}
           {projectedPath && (
             <path
               d={projectedPath}
-              stroke="#06b6d4"
+              stroke="rgb(var(--theme-accent))"
               strokeWidth="2"
               strokeDasharray="3 3"
               strokeLinecap="round"
@@ -216,8 +214,8 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
               cx={projectedPoint.x}
               cy={projectedPoint.y}
               r="3.5"
-              className="fill-cyan-400"
-              stroke="#0891b2"
+              fill="rgb(var(--theme-accent))"
+              stroke="rgb(var(--theme-surface))"
               strokeWidth="1.5"
             />
           )}
@@ -236,7 +234,7 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
         </svg>
 
         {/* Legend Overlay */}
-        <div className="absolute top-1 right-2 flex items-center gap-3 text-[11px] text-theme-secondary font-medium">
+        <div className="absolute top-1 right-2 flex items-center gap-3 text-xs text-theme-secondary font-medium">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-0.5 bg-theme-border inline-block" /> Ideal Pace
           </span>
@@ -249,8 +247,8 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
             Actual
           </span>
           {hasProjection && (
-            <span className="flex items-center gap-1 text-cyan-600 dark:text-cyan-400">
-              <span className="w-2.5 h-0.5 bg-cyan-500 inline-block border-b border-dashed" /> Projected
+            <span className="flex items-center gap-1 text-theme-accent">
+              <span className="w-2.5 h-0.5 bg-theme-accent inline-block border-b border-dashed" /> Projected
             </span>
           )}
         </div>

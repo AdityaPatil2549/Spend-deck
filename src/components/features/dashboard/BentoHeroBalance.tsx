@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { AnimatedNumber } from '@/components/ui/motion/animated-number';
-import { BorderTrail } from '@/components/ui/motion/border-trail';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
+import { StatusPill } from '@/components/ui/StatusPill';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/Tooltip';
 import { AlertTriangle, CheckCircle2, MoreHorizontal, AlertCircle, Gauge } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
@@ -36,47 +36,41 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-3xl overflow-hidden border transition-all flex flex-col justify-between p-5 sm:p-7 min-h-[265px] sm:min-h-[340px] shadow-sm hover:shadow-lg hover:shadow-black/20 group duration-300 ${
+      className={`relative w-full rounded-2xl overflow-hidden border bg-theme-surface transition-colors flex flex-col justify-between p-5 sm:p-6 min-h-[265px] sm:min-h-[340px] shadow-sm ${
         isOverBudget
-          ? 'border-rose-500/35 bg-theme-surface/90 hover:border-rose-500/60'
+          ? 'border-theme-danger/45'
           : isTight || isAheadOfPace
-          ? 'border-amber-500/35 bg-theme-surface/90 hover:border-amber-500/60'
-          : 'border-theme-border/60 bg-theme-surface/80 hover:border-theme-accent/40'
+          ? 'border-theme-warning/45'
+          : 'border-theme-border/60'
       }`}
     >
-      {/* Top subtle specular highlight */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
-      {isOverBudget && (
-        <BorderTrail size={120} transition={{ ease: 'linear', duration: 4, repeat: Infinity }} />
-      )}
-
-      {/* Header Row: Status Badge & Context Menu */}
-      <div className="relative z-10 flex justify-between items-center gap-2">
+      {/* Header Row: Status Pill & Context Menu */}
+      <div className="flex justify-between items-center gap-2">
         <div className="flex items-center gap-2 flex-wrap">
           {isOverBudget ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-500/10 text-theme-danger text-xs font-semibold border border-rose-500/20">
-              <AlertTriangle className="w-3.5 h-3.5 stroke-[2.2]" />
+            <StatusPill variant="danger">
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               Budget Exceeded
-            </span>
+            </StatusPill>
           ) : isTight ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 text-theme-warning text-xs font-semibold border border-amber-500/20">
-              <AlertCircle className="w-3.5 h-3.5 stroke-[2.2]" />
+            <StatusPill variant="warning">
+              <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
               Tight Runway
-            </span>
+            </StatusPill>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-theme-positive-light text-theme-positive text-xs font-semibold border border-theme-positive/25">
-              <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
+            <StatusPill variant="positive">
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               Pacing On Track
-            </span>
+            </StatusPill>
           )}
 
           {budgetAmount > 0 && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-theme-secondary px-2 py-0.5 rounded-md bg-theme-base/80 border border-theme-border/40">
-              <Gauge className="w-3 h-3 text-theme-accent" />
+            <StatusPill variant="neutral" className="font-mono">
+              <Gauge className="w-3.5 h-3.5 text-theme-accent" aria-hidden="true" />
               {paceVariance >= 0
                 ? `${formatCurrency(paceVariance)} under pace`
                 : `${formatCurrency(Math.abs(paceVariance))} ahead of pace`}
-            </span>
+            </StatusPill>
           )}
         </div>
 
@@ -100,37 +94,37 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
       </div>
 
       {/* Available Balance Hero */}
-      <div className="relative z-10 my-3 sm:my-4 space-y-1.5">
-        <p className="text-xs uppercase tracking-widest text-theme-secondary font-semibold">
+      <div className="my-3 sm:my-4 space-y-1.5">
+        <p className="text-xs font-medium text-theme-secondary">
           {isOverBudget ? 'Budget Deficit' : 'Remaining This Month'}
         </p>
         <div className="flex items-baseline gap-1.5">
-          <h2 className="font-sans text-4xl sm:text-5xl lg:text-6xl font-semibold leading-none text-theme-primary tracking-tight tabular-nums flex items-baseline">
+          <h2 className="font-sans text-4xl sm:text-5xl font-semibold leading-none text-theme-primary tracking-tight tabular-nums flex items-baseline">
             {isOverBudget && <span className="mr-1 text-theme-danger font-bold">-</span>}
-            <span className="font-sans text-3xl sm:text-4xl lg:text-5xl font-semibold text-theme-secondary mr-1 select-none">
+            <span className="font-sans text-3xl sm:text-4xl font-semibold text-theme-secondary mr-1 select-none">
               {CURRENCY_SYMBOL}
             </span>
             <AnimatedNumber value={Math.abs(balance)} />
           </h2>
         </div>
 
-        {/* Prominent Safe Daily Spend Runway Pill */}
+        {/* Safe Daily Spend Runway Pill */}
         <div className="pt-1.5 flex items-center gap-2 text-xs flex-wrap">
           <Tooltip>
             <TooltipTrigger asChild>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-theme-base/90 border border-theme-border/50 text-theme-secondary hover:border-theme-accent/40 transition-colors cursor-help">
-                <span className="w-2 h-2 rounded-full bg-theme-accent shrink-0 animate-pulse" />
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-theme-base border border-theme-border/50 text-theme-secondary hover:border-theme-accent/40 transition-colors cursor-help">
+                <span className="w-2 h-2 rounded-full bg-theme-accent shrink-0" />
                 <span>
                   Safe Daily Spend:{' '}
-                  <strong className="text-theme-primary font-bold tabular-nums font-mono">
+                  <strong className="text-theme-primary font-semibold tabular-nums font-mono">
                     {formatCurrency(safeDailySpend)}
                   </strong>{' '}
-                  <span className="text-theme-secondary">({daysRemaining}d runway)</span>
+                  <span className="text-theme-secondary">({daysRemaining}d left)</span>
                 </span>
               </div>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-xs text-center leading-relaxed">
-              Runway Target: Remaining {CURRENCY_SYMBOL}{Math.max(0, balance).toLocaleString('en-IN')} ÷ {daysRemaining} days left = {CURRENCY_SYMBOL}{safeDailySpend}/day
+              Target: Remaining {CURRENCY_SYMBOL}{Math.max(0, balance).toLocaleString('en-IN')} / {daysRemaining} days left = {CURRENCY_SYMBOL}{safeDailySpend}/day
             </TooltipContent>
           </Tooltip>
         </div>

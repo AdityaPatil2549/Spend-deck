@@ -1,25 +1,27 @@
 import React from 'react';
-import { Plus, Sparkles } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 
 export const EmptyMonthState: React.FC<{ monthName: string; onAddClick: () => void }> = ({
   monthName,
   onAddClick,
 }) => {
   return (
-    <div className="w-full py-14 px-6 rounded-2xl bg-theme-surface/70 border border-theme-border/60 flex flex-col items-center justify-center text-center shadow-sm">
-      <div className="w-12 h-12 rounded-full bg-theme-base flex items-center justify-center mb-3 border border-theme-accent/25 text-theme-accent">
-        <Sparkles className="w-5 h-5" />
+    <div className="w-full py-12 px-6 rounded-2xl bg-theme-surface border border-theme-border/60 flex flex-col items-center justify-center text-center shadow-sm">
+      <div className="w-11 h-11 rounded-xl bg-theme-elevated flex items-center justify-center mb-3 border border-theme-border/50 text-theme-secondary">
+        <CalendarDays className="w-5 h-5 stroke-[1.75]" aria-hidden="true" />
       </div>
-      <h3 className="font-display text-lg text-theme-primary mb-1">A Fresh Ledger for {monthName}</h3>
+      <h3 className="font-sans font-semibold text-base text-theme-primary mb-1">
+        No transactions in {monthName}
+      </h3>
       <p className="font-body text-xs text-theme-secondary max-w-sm mb-5 leading-relaxed">
-        No transactions have been recorded for this period yet. Log your first expense to begin tracking your daily burn rate.
+        Record an expense or income entry to start tracking your monthly balance and daily limit.
       </p>
       <button
         type="button"
         onClick={onAddClick}
-        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-theme-accent text-theme-on-accent font-medium text-xs shadow hover:opacity-95 transition-all active:scale-95 cursor-pointer"
+        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-xs active:scale-[0.98] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
       >
-        <Plus className="w-4 h-4" />
+        <Plus className="w-4 h-4 stroke-[2]" aria-hidden="true" />
         <span>Add First Expense</span>
       </button>
     </div>

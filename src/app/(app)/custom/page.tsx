@@ -101,8 +101,8 @@ export default function CustomViewPage() {
           >
             <ArrowLeft className="w-6 h-6 text-theme-primary" />
           </button>
-          <h1 className="text-xl font-bold text-theme-primary flex items-center gap-2 tracking-tight">
-            <CalendarIcon className="w-5 h-5 text-indigo-500" />
+          <h1 className="text-xl font-semibold text-theme-primary flex items-center gap-2 tracking-tight">
+            <CalendarIcon className="w-5 h-5 text-theme-accent" />
             Date Range Report
           </h1>
         </div>

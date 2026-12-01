@@ -39,17 +39,17 @@ export const DashboardExpenseGrid = () => {
  const category = categories.find((c) => c.id === expense.categoryId) ?? categoriesMap.get(expense.categoryId);
  const iconName = category?.emoji ?? 'category';
  
- // Cycle through some colors for the decorative background blur
+ // Cycle through theme and semantic tints
  const colorClasses = [
- 'bg-violet-600/10 text-violet-600',
- 'bg-blue-500/20 text-blue-500',
- 'bg-emerald-500/10 text-emerald-500',
- 'bg-amber-500/10 text-amber-500'
+ 'bg-theme-accent/10 text-theme-accent',
+ 'bg-theme-positive/10 text-theme-positive',
+ 'bg-theme-warning/10 text-theme-warning',
+ 'bg-theme-elevated text-theme-primary'
  ];
  const activeColor = colorClasses[i % colorClasses.length];
 
  return (
- <div key={expense.id} className="bg-theme-white/70 backdrop-blur-md rounded-2xl p-6 border border-[var(--surface-secondary)]/30 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between h-48 relative overflow-hidden group cursor-pointer" onClick={() => useStore.getState().openBottomSheet({ editingExpenseId: expense.id })}>
+ <div key={expense.id} className="bg-theme-surface rounded-2xl p-5 border border-theme-border/60 hover:border-theme-accent/40 shadow-sm transition-colors flex flex-col justify-between h-48 relative overflow-hidden group cursor-pointer" onClick={() => useStore.getState().openBottomSheet({ editingExpenseId: expense.id })}>
  <div className={clsx("absolute top-0 right-0 w-32 h-32 rounded-bl-full -z-10 transition-transform group-hover:scale-110", activeColor.split(' ')[0])}></div>
  <div className="flex justify-between items-start">
  <div className={clsx("p-3 bg-[var(--surface-base)] rounded-xl text-xl", activeColor.split(' ')[1])}>

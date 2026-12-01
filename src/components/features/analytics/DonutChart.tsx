@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { PieChart as PieChartIcon } from 'lucide-react';
 import { useStore } from '@/store';
 import { formatCurrency } from '@/lib/utils/format';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
@@ -77,7 +78,7 @@ export const DonutChart = () => {
   if (breakdown.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-theme-tertiary">
-        <span className="text-4xl mb-2 opacity-50">📊</span>
+        <PieChartIcon className="w-8 h-8 mb-2 opacity-60" aria-hidden="true" />
         <p className="text-sm font-medium">No expenses to analyze</p>
       </div>
     );

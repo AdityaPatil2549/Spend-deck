@@ -70,7 +70,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
         <Icon
           className={clsx(
             'w-4 h-4 shrink-0 transition-transform duration-150',
-            isActive ? 'stroke-[2.2] text-theme-accent' : 'stroke-[1.75]'
+            isActive ? 'stroke-[2] text-theme-accent' : 'stroke-[1.75]'
           )}
         />
         <span className="truncate flex-1">{label}</span>
@@ -88,22 +88,22 @@ export const Sidebar = ({ className }: SidebarProps) => {
     >
       {/* Brand / Logo Area */}
       <div className="p-5 pb-4 pt-5 border-b border-theme-border/30">
-        <Link href="/dashboard" className="group block focus:outline-none">
-          <BrandLogo size="md" showText={true} subtitle="Personal Treasury" />
+        <Link href="/dashboard" className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent rounded-xl">
+          <BrandLogo size="md" showText={true} />
         </Link>
       </div>
 
       {/* 2-Zone Grouped Navigation */}
       <div className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
         <div>
-          <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-theme-tertiary">
+          <p className="px-3 mb-1.5 text-xs font-medium text-theme-tertiary">
             Core
           </p>
           <div className="space-y-1">{CORE_NAV_ITEMS.map(renderLink)}</div>
         </div>
 
         <div>
-          <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-theme-tertiary">
+          <p className="px-3 mb-1.5 text-xs font-medium text-theme-tertiary">
             Insights &amp; Plan
           </p>
           <div className="space-y-1">{PLANNING_NAV_ITEMS.map(renderLink)}</div>

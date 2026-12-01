@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
-import { RefreshCw, ShoppingBag, ShieldAlert, Sparkles, Check } from 'lucide-react';
+import { RefreshCw, ShoppingBag, ShieldAlert, TrendingUp, Check } from 'lucide-react';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import type { ExpenseDocument } from '@/types/firestore';
 
@@ -62,38 +62,38 @@ export const RecurringVsVariableSplit: React.FC<RecurringVsVariableSplitProps> =
   const isHealthyBalance = recurringPct >= 30 && recurringPct <= 60;
 
   return (
-    <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-theme-border/30 relative overflow-hidden">
+    <div className="p-5 sm:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="p-1.5 rounded-lg bg-theme-surface border border-theme-border/40 text-theme-accent shadow-sm">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="p-1.5 rounded-lg bg-theme-accent/10 text-theme-accent">
               <RefreshCw className="w-4 h-4 stroke-[2]" />
             </span>
-            <span className="text-xs font-bold text-theme-secondary uppercase tracking-widest">
+            <span className="text-xs font-medium text-theme-secondary">
               Recurring Cost Breakdown
             </span>
           </div>
-          <h3 className="font-display text-2xl sm:text-3xl font-bold text-theme-primary tracking-tight">
+          <h3 className="font-sans text-xl sm:text-2xl font-semibold text-theme-primary tracking-tight">
             Recurring vs. Discretionary Split
           </h3>
           <p className="text-xs sm:text-sm text-theme-secondary mt-1">
-            Separates locked monthly student commitments from flexible day-to-day lifestyle spending.
+            Compares fixed monthly commitments against flexible daily spending.
           </p>
         </div>
 
         {/* Status Pill */}
         <div className="flex items-center gap-2">
           {isHighRecurringRisk ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 text-rose-500 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-theme-danger/10 text-theme-danger border border-theme-danger/25 text-xs font-medium">
               <ShieldAlert className="w-3.5 h-3.5" /> High Fixed Burden ({recurringPct.toFixed(0)}%)
             </span>
           ) : isHealthyBalance ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-theme-positive/10 text-theme-positive border border-theme-positive/25 text-xs font-medium">
               <Check className="w-3.5 h-3.5" /> Balanced Ratio ({recurringPct.toFixed(0)}% fixed)
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-500 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5" /> High Discretionary Buffer
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-theme-accent/10 text-theme-accent border border-theme-accent/25 text-xs font-medium">
+              <TrendingUp className="w-3.5 h-3.5" /> High Discretionary Buffer
             </span>
           )}
         </div>
@@ -101,29 +101,29 @@ export const RecurringVsVariableSplit: React.FC<RecurringVsVariableSplitProps> =
 
       {/* Visual Dual-Bar Track */}
       <div className="space-y-3 mb-6">
-        <div className="flex justify-between items-center text-xs font-semibold">
-          <span className="flex items-center gap-1.5 text-indigo-400">
+        <div className="flex justify-between items-center text-xs font-medium">
+          <span className="flex items-center gap-1.5 text-theme-accent">
             <RefreshCw className="w-3.5 h-3.5" />
             Fixed Commitments ({recurringPct.toFixed(1)}%)
           </span>
-          <span className="flex items-center gap-1.5 text-amber-400">
+          <span className="flex items-center gap-1.5 text-theme-warning">
             <ShoppingBag className="w-3.5 h-3.5" />
             Variable / Discretionary ({variablePct.toFixed(1)}%)
           </span>
         </div>
 
-        <div className="w-full h-4 rounded-full bg-theme-elevated overflow-hidden flex p-0.5 border border-theme-border/40">
+        <div className="w-full h-3.5 rounded-full bg-theme-elevated overflow-hidden flex p-0.5 border border-theme-border/40">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${recurringPct}%` }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="h-full rounded-l-full bg-indigo-500"
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="h-full rounded-l-full bg-theme-accent"
           />
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${variablePct}%` }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="h-full rounded-r-full bg-amber-500"
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="h-full rounded-r-full bg-theme-warning"
           />
         </div>
       </div>
@@ -131,12 +131,12 @@ export const RecurringVsVariableSplit: React.FC<RecurringVsVariableSplitProps> =
       {/* Two Column Breakdown Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Left: Fixed Commitments */}
-        <div className="p-4 rounded-2xl bg-theme-surface/50 border border-theme-border/30 space-y-3">
+        <div className="p-4 rounded-xl bg-theme-base border border-theme-border/50 space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-xs font-bold text-theme-secondary uppercase tracking-wider">
+            <span className="text-xs font-medium text-theme-secondary">
               Fixed Obligations
             </span>
-            <span className="text-sm font-bold text-indigo-400 font-mono tabular-nums">
+            <span className="text-sm font-semibold text-theme-accent font-mono tabular-nums">
               {CURRENCY_SYMBOL}{recurringTotal.toLocaleString('en-IN')}
             </span>
           </div>

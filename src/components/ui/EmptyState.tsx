@@ -1,12 +1,10 @@
 'use client';
 
 import { type ReactNode } from 'react';
-import { clsx } from 'clsx';
-import { ReceiptText } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ReceiptText, type LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface EmptyStateProps {
-  emoji?: string;
   icon?: LucideIcon;
   title: string;
   description?: string;
@@ -17,13 +15,10 @@ interface EmptyStateProps {
 }
 
 /**
- * High-fidelity theme-aware EmptyState component.
- * Adheres to $10M design standards with clean glass paneling, subtle radial blur,
- * and high-contrast typography.
+ * Clean, theme-aware EmptyState surface without decorative glow orbs or emojis.
  */
 export const EmptyState = ({
-  emoji,
-  icon: Icon,
+  icon: Icon = ReceiptText,
   title,
   description,
   action,
@@ -33,31 +28,19 @@ export const EmptyState = ({
 }: EmptyStateProps) => {
   return (
     <div
-      className={clsx(
-        'glass-panel rounded-3xl p-8 sm:p-12 border border-theme-border/30 flex flex-col items-center justify-center text-center relative overflow-hidden',
+      className={cn(
+        'rounded-2xl bg-theme-surface border border-theme-border/60 p-6 sm:p-10 flex flex-col items-center justify-center text-center shadow-sm',
         className
       )}
     >
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-theme-accent/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="flex flex-col items-center max-w-sm">
+        <div className="w-12 h-12 rounded-xl bg-theme-elevated text-theme-secondary flex items-center justify-center mb-4 border border-theme-border/50">
+          <Icon className="w-6 h-6 stroke-[1.75]" aria-hidden="true" />
+        </div>
 
-      <div className="relative z-10 flex flex-col items-center max-w-sm">
-        {Icon ? (
-          <div className="w-16 h-16 rounded-2xl bg-theme-elevated/60 text-theme-secondary flex items-center justify-center mb-4 shadow-sm border border-theme-border/30">
-            <Icon className="w-8 h-8 stroke-[1.8]" />
-          </div>
-        ) : emoji ? (
-          <span className="text-4xl mb-3" role="img" aria-label={title}>
-            {emoji}
-          </span>
-        ) : (
-          <div className="w-16 h-16 rounded-2xl bg-theme-elevated/60 text-theme-secondary flex items-center justify-center mb-4 shadow-sm border border-theme-border/30">
-            <ReceiptText className="w-8 h-8 stroke-[1.8]" />
-          </div>
-        )}
-
-        <h3 className="font-headline font-bold text-xl text-theme-primary mb-1.5">{title}</h3>
+        <h3 className="font-sans font-semibold text-lg text-theme-primary mb-1.5">{title}</h3>
         {description && (
-          <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed mb-6">
+          <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed mb-5">
             {description}
           </p>
         )}
@@ -66,8 +49,9 @@ export const EmptyState = ({
           <div>{action}</div>
         ) : actionLabel && onAction ? (
           <button
+            type="button"
             onClick={onAction}
-            className="px-5 py-2.5 rounded-full bg-theme-accent text-white font-semibold text-xs sm:text-sm hover:opacity-90 active:scale-95 transition-all shadow-sm shadow-theme-accent/20"
+            className="px-4 py-2.5 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-xs sm:text-sm active:scale-[0.98] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
           >
             {actionLabel}
           </button>

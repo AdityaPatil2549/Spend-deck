@@ -16,8 +16,7 @@ const NAV_ITEMS = [
 ];
 
 /**
- * Fixed mobile navigation shell inspired by Cashew:
- * Symmetrical 4-tab bottom bar + thumb-reachable 56x56 bottom-right squircle FAB.
+ * Fixed mobile bottom navigation bar and quick-add action button.
  */
 export const BottomNav = () => {
   const pathname = usePathname();
@@ -26,17 +25,17 @@ export const BottomNav = () => {
 
   return (
     <>
-      {/* Thumb-First Bottom-Right Squircle FAB (56x56px) */}
+      {/* Bottom-Right Quick Add Action */}
       <button
         type="button"
         onClick={() => {
           haptic.medium();
           openBottomSheet();
         }}
-        className="md:hidden fixed right-4 bottom-[5.5rem] z-[var(--z-fab)] w-14 h-14 rounded-2xl flex items-center justify-center bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent border border-theme-border/30 shadow-fab active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent focus-visible:ring-offset-2"
+        className="md:hidden fixed right-4 bottom-24 z-[var(--z-fab)] w-14 h-14 rounded-2xl flex items-center justify-center bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent border border-theme-border/40 shadow-md active:scale-95 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent focus-visible:ring-offset-2"
         aria-label="Add Expense"
       >
-        <Plus className="w-6 h-6 stroke-[2.5]" aria-hidden="true" />
+        <Plus className="w-6 h-6 stroke-[2]" aria-hidden="true" />
       </button>
 
       {/* Symmetrical 4-Tab Bottom Dock */}
@@ -45,7 +44,7 @@ export const BottomNav = () => {
         aria-label="Main navigation"
       >
         <div
-          className="mx-3 mb-2 sm:mx-5 sm:mb-3 rounded-[1.75rem] bg-theme-surface/95 backdrop-blur-xl border border-theme-border/60 shadow-2xl px-2 py-1.5 pointer-events-auto"
+          className="mx-3 mb-2 sm:mx-5 sm:mb-3 rounded-2xl bg-theme-surface/95 backdrop-blur-md border border-theme-border/60 shadow-lg px-2 py-1.5 pointer-events-auto"
           style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }}
         >
           <ul className="grid grid-cols-4 items-center gap-1">
@@ -59,12 +58,12 @@ export const BottomNav = () => {
                     href={href}
                     onClick={() => haptic.light()}
                     className={clsx(
-                      'flex flex-col items-center justify-center gap-1 py-1.5 px-2 rounded-2xl',
-                      'transition-all duration-150 ease-out active:scale-95',
+                      'flex flex-col items-center justify-center gap-1 py-1.5 px-2 rounded-xl',
+                      'transition-colors duration-150 ease-out active:scale-95',
                       'min-h-[44px] w-full',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent',
                       isActive
-                        ? 'text-theme-accent bg-theme-accent/15 font-bold shadow-sm'
+                        ? 'text-theme-accent bg-theme-accent/15 font-semibold'
                         : 'text-theme-secondary hover:text-theme-primary active:bg-theme-elevated/40 font-medium'
                     )}
                     aria-label={label}
@@ -72,15 +71,15 @@ export const BottomNav = () => {
                   >
                     <Icon
                       className={clsx(
-                        'w-5 h-5 transition-transform duration-150',
-                        isActive && 'scale-105 stroke-[2.2]'
+                        'w-5 h-5',
+                        isActive ? 'stroke-[2]' : 'stroke-[1.75]'
                       )}
                       aria-hidden="true"
                     />
                     <span
                       className={clsx(
-                        'text-[11px] tracking-tight leading-none',
-                        isActive ? 'text-theme-accent font-bold' : 'text-theme-secondary font-medium'
+                        'text-xs tracking-tight leading-none',
+                        isActive ? 'text-theme-accent font-semibold' : 'text-theme-secondary font-medium'
                       )}
                     >
                       {label}

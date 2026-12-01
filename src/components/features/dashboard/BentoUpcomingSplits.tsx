@@ -13,7 +13,6 @@ import {
   Users,
   Share2,
   ArrowRight,
-  Sparkles,
 } from 'lucide-react';
 import type { ScheduledTransactionDocument } from '@/types/firestore';
 import { computeNextDueDate, updateScheduledTransaction } from '@/lib/scheduled';
@@ -100,38 +99,36 @@ export const BentoUpcomingSplits: React.FC = () => {
   };
 
   return (
-    <div className="relative overflow-hidden w-full rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm hover:border-theme-border hover:shadow-md transition-all duration-300 group flex flex-col justify-between min-h-[350px]">
-      {/* Top subtle specular highlight */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none" />
+    <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between min-h-[340px]">
       {/* Top Header */}
-      <div className="flex justify-between items-center pb-3 border-b border-theme-border/30">
+      <div className="flex justify-between items-center pb-3 border-b border-theme-border/40">
         <div className="flex items-center gap-2">
           <CalendarClock className="w-4 h-4 text-theme-accent" />
-          <h3 className="font-sans text-base font-bold text-theme-primary tracking-tight">
-            Upcoming Bills & IOUs
+          <h3 className="font-sans text-base font-semibold text-theme-primary tracking-tight">
+            Upcoming Bills &amp; IOUs
           </h3>
         </div>
         <Link
           href="/scheduled"
-          className="text-theme-accent text-xs font-semibold hover:underline flex items-center gap-1"
+          className="text-theme-accent text-xs font-medium hover:underline flex items-center gap-1"
         >
           <span>All</span>
-          <ArrowRight className="w-3 h-3 stroke-[2]" />
+          <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 
       {/* Section 1: Upcoming Subscriptions (Next 7 Days) */}
       <div className="space-y-2.5 my-3 flex-1">
         {upcomingBills.length === 0 ? (
-          <div className="p-4 rounded-2xl bg-theme-base/50 border border-theme-border/30 text-center space-y-2 my-auto">
-            <Sparkles className="w-4 h-4 text-theme-accent mx-auto" />
+          <div className="p-4 rounded-xl bg-theme-base border border-theme-border/50 text-center space-y-1.5 my-auto">
+            <CalendarClock className="w-4 h-4 text-theme-secondary mx-auto" />
             <p className="text-xs font-semibold text-theme-primary">No bills due this week</p>
-            <p className="text-[11px] text-theme-secondary">
-              Friend IOUs, hostel rent, and recurring subscriptions are clear.
+            <p className="text-xs text-theme-secondary">
+              Upcoming rent, utilities, and recurring bills are clear.
             </p>
             <Link
               href="/scheduled"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-theme-accent hover:underline pt-1"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-theme-accent hover:underline pt-1"
             >
               <span>+ Add Bill / IOU</span>
             </Link>
@@ -191,25 +188,25 @@ export const BentoUpcomingSplits: React.FC = () => {
       </div>
 
       {/* Section 2: Roommate Split Settlements Hub */}
-      <div className="pt-3 border-t border-theme-border/30">
-        <div className="p-3.5 rounded-2xl bg-gradient-to-br from-theme-base/80 to-theme-surface border border-theme-border/40 space-y-2.5">
+      <div className="pt-3 border-t border-theme-border/40">
+        <div className="p-3.5 rounded-xl bg-theme-base border border-theme-border/50 space-y-2.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-theme-accent/10 text-theme-accent flex items-center justify-center">
                 <Users className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-bold text-theme-primary">Hostel & Room Splits</span>
+              <span className="text-xs font-semibold text-theme-primary">Shared Splits</span>
             </div>
             <Link
               href="/split"
-              className="text-[11px] text-theme-accent font-semibold hover:underline"
+              className="text-xs text-theme-accent font-medium hover:underline"
             >
               Open Hub
             </Link>
           </div>
 
-          <p className="text-[11px] text-theme-secondary leading-tight">
-            Keep campus dining and rent balances settled without awkward conversations.
+          <p className="text-xs text-theme-secondary leading-snug">
+            Track shared meals, rent, and roommate settlements accurately.
           </p>
 
           <div className="grid grid-cols-2 gap-2 pt-1">

@@ -8,7 +8,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   FileSpreadsheet,
-  Sparkles,
+  SlidersHorizontal,
   Upload,
   AlertTriangle,
   RefreshCw,
@@ -16,7 +16,6 @@ import {
 import { useAuthGuard } from '@/hooks/useAuth';
 import { useStore } from '@/store';
 import { Button } from '@/components/ui/Button';
-import { TextEffect } from '@/components/ui/motion/text-effect';
 import { dexieExpenseRepository } from '@/lib/repositories';
 import { EXPENSES_QUERY_KEY } from '@/hooks/queries/useExpensesQuery';
 import { getLocalMonthString } from '@/lib/date-sharding';
@@ -291,15 +290,11 @@ export default function ImportDataPage() {
             <ArrowLeft className="w-6 h-6 text-theme-primary" />
           </button>
           <div>
-            <TextEffect
-              as="h1"
-              preset="fade"
-              className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-theme-primary"
-            >
+            <h1 className="text-2xl sm:text-3xl font-sans font-semibold tracking-tight text-theme-primary">
               Import Data (CSV &amp; Excel)
-            </TextEffect>
+            </h1>
             <p className="text-xs sm:text-sm text-theme-secondary mt-0.5">
-              Bring transactions from bank statements, Splitwise, Walnut, Notion, or custom spreadsheets — any column layout auto-maps.
+              Import transactions from bank statements, spreadsheets, or other expense apps.
             </p>
           </div>
         </div>
@@ -317,7 +312,7 @@ export default function ImportDataPage() {
             const dropped = e.dataTransfer.files?.[0];
             if (dropped) void handleFile(dropped);
           }}
-          className={`rounded-3xl border-2 border-dashed p-6 sm:p-8 text-center transition-all ${
+          className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-colors ${
             isDragging
               ? 'border-theme-accent bg-theme-accent/10'
               : 'border-theme-border/70 bg-theme-surface/70 hover:border-theme-accent/50'
@@ -392,16 +387,16 @@ export default function ImportDataPage() {
         {/* Structure & Mapping Controls */}
         {workbook && activeMatrix.length > 0 && (
           <>
-            <section className="rounded-3xl bg-theme-surface/80 border border-theme-border/60 p-5 sm:p-6 space-y-5 shadow-sm">
+            <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-5 sm:p-6 space-y-5 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-theme-border/40">
                 <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-5 h-5 text-theme-accent shrink-0" />
+                  <SlidersHorizontal className="w-5 h-5 text-theme-accent shrink-0" />
                   <div>
-                    <h3 className="text-base font-bold text-theme-primary">
-                      Smart Structure &amp; Column Mapping
+                    <h3 className="text-base font-semibold text-theme-primary">
+                      Column Mapping &amp; Detection
                     </h3>
                     <p className="text-xs text-theme-secondary">
-                      Auto-detected from your file — adjust any dropdown if your export uses custom names.
+                      Auto-detected from your file — adjust any dropdown if needed.
                     </p>
                   </div>
                 </div>

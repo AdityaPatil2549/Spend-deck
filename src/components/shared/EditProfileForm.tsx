@@ -58,7 +58,7 @@ export const EditProfileForm = ({ onSuccess }: EditProfileFormProps) => {
  } as User; 
  
  setUser(updatedUser);
- addToast({ type: 'success', message: 'Profile updated successfully! ✨' });
+ addToast({ type: 'success', message: 'Profile updated successfully' });
  
  if (onSuccess) {
  onSuccess();

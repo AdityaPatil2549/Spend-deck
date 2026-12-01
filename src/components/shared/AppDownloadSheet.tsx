@@ -94,7 +94,7 @@ export function AppDownloadSheet() {
             transition={{ duration: 0.3, ease: 'easeOut' }}
             className="fixed left-3 right-3 bottom-[9.5rem] md:hidden z-[var(--z-overlay)] pointer-events-auto"
           >
-            <div className="glass-panel p-3.5 rounded-2xl bg-theme-surface/95 border border-theme-accent/40 shadow-2xl flex items-center justify-between gap-3 backdrop-blur-xl">
+            <div className="p-3.5 rounded-2xl bg-theme-surface border border-theme-accent/35 shadow-lg flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -103,20 +103,20 @@ export function AppDownloadSheet() {
                 }}
                 className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent rounded-xl"
               >
-                <div className="w-10 h-10 rounded-xl bg-theme-accent text-theme-on-accent flex items-center justify-center shrink-0 shadow-sm">
-                  <Download className="w-5 h-5 stroke-[2.4]" />
+                <div className="w-10 h-10 rounded-xl bg-theme-accent text-theme-on-accent flex items-center justify-center shrink-0">
+                  <Download className="w-5 h-5 stroke-[2]" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-xs text-theme-primary truncate">
+                    <span className="font-semibold text-xs text-theme-primary truncate">
                       Install SpendDeck App
                     </span>
-                    <span className="px-1.5 py-0.2 text-[9px] font-mono font-bold uppercase rounded bg-theme-accent/15 text-theme-accent">
+                    <span className="px-1.5 py-0.5 text-xs font-medium rounded bg-theme-accent/10 text-theme-accent">
                       Offline
                     </span>
                   </div>
-                  <p className="text-[11px] text-theme-secondary truncate">
-                    1-tap install on your phone · Works 100% offline
+                  <p className="text-xs text-theme-secondary truncate">
+                    Install to phone · Works offline
                   </p>
                 </div>
               </button>
@@ -203,41 +203,41 @@ export function AppDownloadSheet() {
                 </button>
               </div>
 
-              {/* 3 Core Value Props */}
+              {/* Core Benefits */}
               <div className="grid grid-cols-3 gap-2.5 mb-6">
-                <div className="p-3 rounded-2xl bg-theme-base/60 border border-theme-border/40 text-center flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-xl bg-theme-accent/15 text-theme-accent flex items-center justify-center mb-1.5">
-                    <WifiOff className="w-4 h-4 stroke-[2.2]" />
+                <div className="p-3 rounded-xl bg-theme-base border border-theme-border/50 text-center flex flex-col items-center">
+                  <div className="w-8 h-8 rounded-lg bg-theme-accent/10 text-theme-accent flex items-center justify-center mb-1.5">
+                    <WifiOff className="w-4 h-4 stroke-[2]" />
                   </div>
-                  <span className="text-[11px] font-bold text-theme-primary block">
-                    100% Offline
+                  <span className="text-xs font-semibold text-theme-primary block">
+                    Works Offline
                   </span>
-                  <span className="text-[10px] text-theme-secondary mt-0.5">
-                    No signal needed
+                  <span className="text-xs text-theme-secondary mt-0.5">
+                    Saved locally
                   </span>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-theme-base/60 border border-theme-border/40 text-center flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-xl bg-theme-positive/15 text-theme-positive flex items-center justify-center mb-1.5">
-                    <Zap className="w-4 h-4 stroke-[2.2]" />
+                <div className="p-3 rounded-xl bg-theme-base border border-theme-border/50 text-center flex flex-col items-center">
+                  <div className="w-8 h-8 rounded-lg bg-theme-positive/10 text-theme-positive flex items-center justify-center mb-1.5">
+                    <Zap className="w-4 h-4 stroke-[2]" />
                   </div>
-                  <span className="text-[11px] font-bold text-theme-primary block">
-                    Instant Launch
+                  <span className="text-xs font-semibold text-theme-primary block">
+                    App Window
                   </span>
-                  <span className="text-[10px] text-theme-secondary mt-0.5">
-                    Zero URL bar
+                  <span className="text-xs text-theme-secondary mt-0.5">
+                    Home screen
                   </span>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-theme-base/60 border border-theme-border/40 text-center flex flex-col items-center">
-                  <div className="w-8 h-8 rounded-xl bg-theme-primary/10 text-theme-primary flex items-center justify-center mb-1.5">
-                    <RefreshCw className="w-4 h-4 stroke-[2.2]" />
+                <div className="p-3 rounded-xl bg-theme-base border border-theme-border/50 text-center flex flex-col items-center">
+                  <div className="w-8 h-8 rounded-lg bg-theme-elevated text-theme-primary flex items-center justify-center mb-1.5">
+                    <RefreshCw className="w-4 h-4 stroke-[2]" />
                   </div>
-                  <span className="text-[11px] font-bold text-theme-primary block">
-                    Auto-Sync
+                  <span className="text-xs font-semibold text-theme-primary block">
+                    Cloud Sync
                   </span>
-                  <span className="text-[10px] text-theme-secondary mt-0.5">
-                    Syncs on Wi-Fi
+                  <span className="text-xs text-theme-secondary mt-0.5">
+                    On reconnect
                   </span>
                 </div>
               </div>

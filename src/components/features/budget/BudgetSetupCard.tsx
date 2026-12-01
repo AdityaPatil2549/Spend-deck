@@ -94,7 +94,7 @@ export const BudgetSetupCard = () => {
         setBudget({ ...budget, budgetAmount: data.budgetAmount, categoryBudgets: cleanedLimits });
       }
       
-      addToast({ type: 'success', message: 'Budget saved! 🎯' });
+      addToast({ type: 'success', message: 'Budget saved' });
       setIsExpanded(false);
       setStep(1);
     } catch {
@@ -112,9 +112,9 @@ export const BudgetSetupCard = () => {
 
   if (!isExpanded) {
     return (
-      <div className="mx-4 bg-theme-surface rounded-3xl p-5 shadow-[var(--shadow-3d-card)] border border-theme-border/50 flex justify-between items-center transition-transform active:scale-[0.98]">
+      <div className="mx-4 bg-theme-surface rounded-2xl p-5 shadow-sm border border-theme-border/60 flex justify-between items-center transition-colors">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-theme-accent text-theme-on-accent flex items-center justify-center shadow-lg">
+          <div className="w-12 h-12 rounded-xl bg-theme-accent text-theme-on-accent flex items-center justify-center">
             <Wallet className="w-6 h-6" />
           </div>
           <div>

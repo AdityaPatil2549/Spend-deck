@@ -1,8 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import confetti from 'canvas-confetti';
 import {
-  Sparkles,
+  Tag,
   Trash2,
   Banknote,
   Smartphone,
@@ -89,35 +88,6 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
   const [isAutoCategorized, setIsAutoCategorized] = useState(false);
   const [autoCategoryName, setAutoCategoryName] = useState<string | null>(null);
   const [userSelectedCategoryManually, setUserSelectedCategoryManually] = useState(false);
-
-  const triggerConfetti = () => {
-    const duration = 2000;
-    const end = Date.now() + duration;
-
-    const frame = () => {
-      confetti({
-        particleCount: 5,
-        angle: 60,
-        spread: 55,
-        origin: { x: 0 },
-        colors: ['#10b981', '#3b82f6', '#f43f5e'],
-        zIndex: 9999,
-      });
-      confetti({
-        particleCount: 5,
-        angle: 120,
-        spread: 55,
-        origin: { x: 1 },
-        colors: ['#10b981', '#3b82f6', '#f43f5e'],
-        zIndex: 9999,
-      });
-
-      if (Date.now() < end) {
-        requestAnimationFrame(frame);
-      }
-    };
-    frame();
-  };
 
   const rawAccounts = useStore((s) => s.accounts);
   const accounts = useMemo(() => normalizeAccounts(rawAccounts), [rawAccounts]);
@@ -269,8 +239,7 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
         }
 
         haptic.success();
-        triggerConfetti();
-        addToast({ type: 'success', message: data.type === 'income' ? 'Income added! 💰' : 'Expense added! 💸' });
+        addToast({ type: 'success', message: data.type === 'income' ? 'Income added' : 'Expense added' });
       }
 
       // Check category budget thresholds
@@ -445,8 +414,8 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
             Category
           </label>
           {isAutoCategorized && autoCategoryName && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-theme-accent bg-theme-accent/15 px-2 py-0.5 rounded-full border border-theme-accent/25 animate-in fade-in duration-200">
-              <Sparkles className="w-3 h-3 stroke-[2.2]" />
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-theme-accent bg-theme-accent/10 px-2 py-0.5 rounded-md border border-theme-accent/25">
+              <Tag className="w-3 h-3 stroke-[2]" />
               Auto: {autoCategoryName}
             </span>
           )}

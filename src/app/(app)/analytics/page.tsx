@@ -334,16 +334,14 @@ export default function AnalyticsPage() {
       {/* Top Header & Export Statement CTA */}
       <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-theme-border/30">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-sans font-semibold tracking-wider text-theme-accent uppercase px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20">
-              {format(new Date(), 'MMMM yyyy')}
-            </span>
-          </div>
-          <h1 className="font-sans text-2xl sm:text-3xl font-extrabold text-theme-primary tracking-tight mt-1">
-            Financial Intelligence
+          <span className="text-xs font-medium text-theme-accent px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20 inline-block">
+            {format(new Date(), 'MMMM yyyy')}
+          </span>
+          <h1 className="font-sans text-2xl sm:text-3xl font-semibold text-theme-primary tracking-tight mt-1.5">
+            Spending &amp; Cashflow
           </h1>
-          <p className="text-xs text-theme-secondary mt-0.5">
-            Cashflow patterns, category distributions, and monthly health audit
+          <p className="text-xs sm:text-sm text-theme-secondary mt-0.5">
+            Category breakdown, monthly health metrics, and cashflow pace
           </p>
         </div>
 
