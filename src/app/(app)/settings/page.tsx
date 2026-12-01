@@ -13,7 +13,6 @@ import {
   Palette,
   FolderKanban,
   SlidersHorizontal,
-  Sliders,
   ChevronRight,
   Tags,
   Sparkles,
@@ -152,23 +151,6 @@ export default function SettingsPage() {
                   <span className="font-semibold text-sm block">Adjust Category Limits</span>
                   <span className="text-xs text-theme-secondary">
                     Tune monthly allowance and per-category caps
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-theme-secondary opacity-70" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => router.push('/settings/preferences')}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
-            >
-              <div className="flex items-center gap-3.5 text-theme-primary">
-                <Sliders className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
-                <div className="text-left">
-                  <span className="font-semibold text-sm block">App Preferences &amp; Haptics</span>
-                  <span className="text-xs text-theme-secondary">
-                    Manage tactile vibration feedback and visual themes
                   </span>
                 </div>
               </div>

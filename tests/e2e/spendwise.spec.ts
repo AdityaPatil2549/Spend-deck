@@ -131,7 +131,7 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
 
     await enterGuestDemo(page);
 
-    for (const route of ['/dashboard', '/analytics', '/split', '/settings/limits', '/settings/preferences']) {
+    for (const route of ['/dashboard', '/analytics', '/split', '/settings/limits', '/settings']) {
       await page.goto(route);
       await page.waitForLoadState('domcontentloaded');
       await page.waitForTimeout(500);
@@ -160,7 +160,13 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
 
   test('Theme Studio renders 20 self-themed specimen cards with hover preview and switching', async ({ page }) => {
     await enterGuestDemo(page);
-    await page.goto('/settings/preferences');
+    await page.goto('/settings');
+
+    await expect(page.getByText('App Preferences & Haptics')).toHaveCount(0);
+    const themeToggle = page.getByRole('button', { name: /Theme Studio/i });
+    await expect(themeToggle).toHaveAttribute('aria-expanded', 'false');
+    await themeToggle.click();
+    await expect(themeToggle).toHaveAttribute('aria-expanded', 'true');
 
     const porcelainCard = page.locator('[data-theme-card="light"]');
     const warmPaperCard = page.locator('[data-theme-card="atelier-paper"]');
