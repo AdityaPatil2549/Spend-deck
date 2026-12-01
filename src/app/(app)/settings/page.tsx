@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import {
   LogOut,
   Download,
+  Upload,
   Palette,
   FolderKanban,
   SlidersHorizontal,
@@ -161,6 +162,23 @@ export default function SettingsPage() {
                   <span className="font-semibold text-sm block">App Preferences &amp; Haptics</span>
                   <span className="text-xs text-theme-secondary">
                     Manage tactile vibration feedback and visual themes
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-theme-secondary opacity-70" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push('/settings/import')}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group"
+            >
+              <div className="flex items-center gap-3.5 text-theme-primary">
+                <Upload className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
+                <div className="text-left">
+                  <span className="font-semibold text-sm block">Import Data (CSV / Excel)</span>
+                  <span className="text-xs text-theme-secondary">
+                    Bring expenses from bank statements or other apps (.csv, .xlsx, .xls)
                   </span>
                 </div>
               </div>

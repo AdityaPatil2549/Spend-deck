@@ -67,6 +67,7 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
       '/settings/preferences',
       '/settings/limits',
       '/settings/export',
+      '/settings/import',
       '/settings/categories',
     ];
 
@@ -207,5 +208,41 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
 
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Hostel WiFi')).toBeVisible();
+  });
+
+  test('Settings CSV import parses unstructured bank-style CSV, previews, and imports cleanly', async ({ page }) => {
+    await enterGuestDemo(page);
+    await page.goto('/settings');
+
+    await page.getByRole('button', { name: /Import Data/i }).click();
+    await page.waitForURL('**/settings/import', { timeout: 15_000 });
+
+    const messyCsv = [
+      'My Other Expense App Export',
+      'Generated on 02 Dec 2026',
+      '',
+      'Txn Date;Particulars;Withdrawal;Deposit;Mode',
+      '01-12-2026;Swiggy Biryani Combo;340.00;;UPI',
+      '02-12-2026;Pocket Money Transfer;;2500.00;Bank',
+    ].join('\n');
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'messy-export.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(messyCsv, 'utf8'),
+    });
+
+    await expect(page.getByText('2 Ready')).toBeVisible();
+    await expect(page.getByText('Swiggy Biryani Combo')).toBeVisible();
+    await expect(page.getByText('Pocket Money Transfer')).toBeVisible();
+
+    const importBtn = page.getByRole('button', { name: 'Import 2 Transactions' });
+    await expect(importBtn).toBeEnabled();
+    await importBtn.click();
+
+    await expect(page.getByText('Imported 2 transactions!')).toBeVisible();
+    await page.getByRole('button', { name: 'Go to Dashboard' }).click();
+    await page.waitForURL('**/dashboard');
+    await expect(page.locator('body')).toContainText('Swiggy Biryani Combo');
   });
 });
