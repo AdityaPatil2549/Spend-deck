@@ -72,20 +72,23 @@ export const BudgetSetupCard = () => {
         if (val > 0) cleanedLimits[key] = val;
       });
 
-      // Save total amount for the selected month
-      await setBudgetAmount(householdId || user.uid, data.budgetAmount, selectedMonth);
+      const targetHousehold = householdId || user.uid;
+      if (targetHousehold !== 'guest_demo_household') {
+        // Save total amount for the selected month
+        await setBudgetAmount(targetHousehold, data.budgetAmount, selectedMonth);
 
-      // Save category limits safely with merge
-      const budgetRef = doc(db, 'households', householdId || user.uid, 'budgets', selectedMonth);
-      await setDoc(
-        budgetRef,
-        {
-          id: selectedMonth,
-          categoryBudgets: cleanedLimits,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+        // Save category limits safely with merge
+        const budgetRef = doc(db, 'households', targetHousehold, 'budgets', selectedMonth);
+        await setDoc(
+          budgetRef,
+          {
+            id: selectedMonth,
+            categoryBudgets: cleanedLimits,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
 
       if (budget) {
         setBudget({ ...budget, budgetAmount: data.budgetAmount, categoryBudgets: cleanedLimits });

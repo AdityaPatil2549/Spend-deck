@@ -59,12 +59,18 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
 
           {/* Tier Badge */}
           <span
-            className="px-3 py-1 rounded-full text-xs font-bold border capitalize whitespace-nowrap shrink-0"
-            style={{
-              backgroundColor: `${color}15`,
-              color: color,
-              borderColor: `${color}30`,
-            }}
+            className={`px-3 py-1 rounded-full text-xs font-bold border capitalize whitespace-nowrap shrink-0 ${
+              !hasData ? 'bg-theme-accent/15 text-theme-accent border-theme-accent/30' : ''
+            }`}
+            style={
+              hasData
+                ? {
+                    backgroundColor: `${color}15`,
+                    color: color,
+                    borderColor: `${color}30`,
+                  }
+                : undefined
+            }
           >
             {hasData ? `${tier} Tier` : 'Awaiting Data'}
           </span>

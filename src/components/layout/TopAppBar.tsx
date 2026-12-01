@@ -588,8 +588,8 @@ export function TopAppBar() {
                     </div>
                     <div className="w-full bg-theme-elevated/70 rounded-full h-1.5 overflow-hidden">
                       <div 
-                        className={`h-full rounded-full transition-all duration-500 ${(budget.totalSpent / budget.budgetAmount) > 0.85 ? 'bg-rose-500' : 'bg-theme-accent'}`} 
-                        style={{ width: `${Math.min(100, (budget.totalSpent / budget.budgetAmount) * 100)}%` }}
+                        className={`h-full rounded-full transition-all duration-500 ${budget.budgetAmount > 0 && (budget.totalSpent / budget.budgetAmount) > 0.85 ? 'bg-rose-500' : 'bg-theme-accent'}`} 
+                        style={{ width: `${budget.budgetAmount > 0 ? Math.min(100, (budget.totalSpent / budget.budgetAmount) * 100) : 0}%` }}
                       />
                     </div>
                   </div>

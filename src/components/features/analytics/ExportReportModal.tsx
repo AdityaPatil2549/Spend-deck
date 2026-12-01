@@ -56,7 +56,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
       generateMonthlyPDFReport({
         monthName: currentMonthName,
         userDisplayName: user?.displayName || user?.email?.split('@')[0] || 'SpendDeck User',
-        householdName: householdId === 'guest_demo_household' ? 'Guest Demo Sandbox' : 'SpendDeck Household',
+        householdName: householdId === 'guest_demo_household' ? 'Local Guest' : 'SpendDeck Household',
         monthlyIncome,
         totalSpent,
         budgetAmount,

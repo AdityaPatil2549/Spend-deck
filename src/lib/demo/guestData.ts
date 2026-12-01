@@ -1,16 +1,327 @@
 import { Timestamp } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { AppStore } from '@/store';
-import type { ExpenseDocument, BudgetDocument, AccountDocument } from '@/types/firestore';
+import type {
+  AccountDocument,
+  BudgetDocument,
+  GoalDocument,
+  ScheduledTransactionDocument,
+} from '@/types/firestore';
 
 export const GUEST_USER_ID = 'guest_demo_user';
 export const GUEST_HOUSEHOLD_ID = 'guest_demo_household';
+export const GUEST_MODE_FLAG_KEY = 'spendwise_guest_mode';
+const GUEST_WORKSPACE_STORAGE_KEY = 'spenddeck_guest_workspace_v1';
+
+interface SerializedAccount {
+  id: string;
+  name: string;
+  type: 'cash' | 'bank' | 'credit';
+  balance: number;
+  balancePaise?: number;
+  createdAtMs: number;
+}
+
+interface SerializedGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  targetAmountPaise?: number;
+  currentAmount: number;
+  currentAmountPaise?: number;
+  category?: string;
+  isCompleted: boolean;
+  targetDateMs?: number | null;
+  color?: string;
+  icon?: string;
+  createdBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+interface SerializedScheduled {
+  id: string;
+  amount: number;
+  amountPaise?: number;
+  categoryId: string;
+  accountId?: string;
+  note: string | null;
+  payee?: string | null;
+  type?: 'bill' | 'subscription' | 'iou';
+  frequency: 'one-time' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+  startDateMs: number;
+  nextDueDateMs: number;
+  isActive: boolean;
+  createdBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+interface SerializedBudget {
+  id: string;
+  budgetAmount: number;
+  budgetAmountPaise?: number;
+  totalSpent: number;
+  totalSpentPaise?: number;
+  totalIncome?: number;
+  totalIncomePaise?: number;
+  categoryBudgets: Record<string, number>;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+interface GuestWorkspaceSnapshot {
+  budget: SerializedBudget | null;
+  accounts: SerializedAccount[];
+  goals: SerializedGoal[];
+  scheduledTransactions: SerializedScheduled[];
+}
+
+function getCurrentMonthKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function createDefaultGuestBudget(month = getCurrentMonthKey()): BudgetDocument {
+  const now = Timestamp.now();
+  return {
+    id: month,
+    budgetAmount: 0,
+    budgetAmountPaise: 0,
+    totalSpent: 0,
+    totalSpentPaise: 0,
+    totalIncome: 0,
+    totalIncomePaise: 0,
+    categoryBudgets: {},
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function createDefaultGuestAccounts(): AccountDocument[] {
+  const now = Timestamp.now();
+  return [
+    {
+      id: 'bank',
+      name: 'UPI',
+      type: 'bank',
+      balance: 0,
+      balancePaise: 0,
+      createdAt: now,
+    },
+    {
+      id: 'cash',
+      name: 'Cash',
+      type: 'cash',
+      balance: 0,
+      balancePaise: 0,
+      createdAt: now,
+    },
+  ];
+}
+
+function toMillisSafe(ts: Timestamp | undefined | null, fallback = Date.now()): number {
+  if (ts && typeof ts.toMillis === 'function') return ts.toMillis();
+  return fallback;
+}
+
+export function saveGuestWorkspaceSnapshot(partial: Partial<{
+  budget: BudgetDocument | null;
+  accounts: AccountDocument[];
+  goals: GoalDocument[];
+  scheduledTransactions: ScheduledTransactionDocument[];
+}>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existingRaw = localStorage.getItem(GUEST_WORKSPACE_STORAGE_KEY);
+    const existing: GuestWorkspaceSnapshot = existingRaw
+      ? (JSON.parse(existingRaw) as GuestWorkspaceSnapshot)
+      : { budget: null, accounts: [], goals: [], scheduledTransactions: [] };
+
+    if (partial.budget !== undefined) {
+      existing.budget = partial.budget
+        ? {
+            id: partial.budget.id,
+            budgetAmount: partial.budget.budgetAmount,
+            budgetAmountPaise: partial.budget.budgetAmountPaise,
+            totalSpent: partial.budget.totalSpent,
+            totalSpentPaise: partial.budget.totalSpentPaise,
+            totalIncome: partial.budget.totalIncome,
+            totalIncomePaise: partial.budget.totalIncomePaise,
+            categoryBudgets: partial.budget.categoryBudgets || {},
+            createdAtMs: toMillisSafe(partial.budget.createdAt),
+            updatedAtMs: toMillisSafe(partial.budget.updatedAt),
+          }
+        : null;
+    }
+
+    if (partial.accounts !== undefined) {
+      existing.accounts = partial.accounts.map((acc) => ({
+        id: acc.id,
+        name: acc.name,
+        type: acc.type,
+        balance: acc.balance,
+        balancePaise: acc.balancePaise,
+        createdAtMs: toMillisSafe(acc.createdAt),
+      }));
+    }
+
+    if (partial.goals !== undefined) {
+      existing.goals = partial.goals.map((g) => ({
+        id: g.id,
+        name: g.name,
+        targetAmount: g.targetAmount,
+        targetAmountPaise: g.targetAmountPaise,
+        currentAmount: g.currentAmount,
+        currentAmountPaise: g.currentAmountPaise,
+        category: g.category,
+        isCompleted: g.isCompleted,
+        targetDateMs: g.targetDate ? toMillisSafe(g.targetDate) : null,
+        color: g.color,
+        icon: g.icon,
+        createdBy: g.createdBy,
+        createdAtMs: toMillisSafe(g.createdAt),
+        updatedAtMs: toMillisSafe(g.updatedAt),
+      }));
+    }
+
+    if (partial.scheduledTransactions !== undefined) {
+      existing.scheduledTransactions = partial.scheduledTransactions.map((s) => ({
+        id: s.id,
+        amount: s.amount,
+        amountPaise: s.amountPaise,
+        categoryId: s.categoryId,
+        accountId: s.accountId,
+        note: s.note ?? null,
+        payee: s.payee ?? null,
+        type: s.type,
+        frequency: s.frequency,
+        startDateMs: toMillisSafe(s.startDate),
+        nextDueDateMs: toMillisSafe(s.nextDueDate),
+        isActive: s.isActive,
+        createdBy: s.createdBy,
+        createdAtMs: toMillisSafe(s.createdAt),
+        updatedAtMs: toMillisSafe(s.updatedAt),
+      }));
+    }
+
+    localStorage.setItem(GUEST_WORKSPACE_STORAGE_KEY, JSON.stringify(existing));
+  } catch {
+    // LocalStorage may be unavailable in restricted contexts
+  }
+}
+
+export function loadGuestWorkspaceSnapshot(): {
+  budget: BudgetDocument;
+  accounts: AccountDocument[];
+  goals: GoalDocument[];
+  scheduledTransactions: ScheduledTransactionDocument[];
+} {
+  const currentMonth = getCurrentMonthKey();
+  if (typeof window === 'undefined') {
+    return {
+      budget: createDefaultGuestBudget(currentMonth),
+      accounts: createDefaultGuestAccounts(),
+      goals: [],
+      scheduledTransactions: [],
+    };
+  }
+
+  try {
+    const raw = localStorage.getItem(GUEST_WORKSPACE_STORAGE_KEY);
+    if (!raw) {
+      return {
+        budget: createDefaultGuestBudget(currentMonth),
+        accounts: createDefaultGuestAccounts(),
+        goals: [],
+        scheduledTransactions: [],
+      };
+    }
+
+    const parsed = JSON.parse(raw) as Partial<GuestWorkspaceSnapshot>;
+    const budget: BudgetDocument =
+      parsed.budget && parsed.budget.id === currentMonth
+        ? {
+            id: parsed.budget.id,
+            budgetAmount: parsed.budget.budgetAmount ?? 0,
+            budgetAmountPaise: parsed.budget.budgetAmountPaise ?? 0,
+            totalSpent: parsed.budget.totalSpent ?? 0,
+            totalSpentPaise: parsed.budget.totalSpentPaise ?? 0,
+            totalIncome: parsed.budget.totalIncome ?? 0,
+            totalIncomePaise: parsed.budget.totalIncomePaise ?? 0,
+            categoryBudgets: parsed.budget.categoryBudgets ?? {},
+            createdAt: Timestamp.fromMillis(parsed.budget.createdAtMs || Date.now()),
+            updatedAt: Timestamp.fromMillis(parsed.budget.updatedAtMs || Date.now()),
+          }
+        : createDefaultGuestBudget(currentMonth);
+
+    const accounts: AccountDocument[] =
+      Array.isArray(parsed.accounts) && parsed.accounts.length > 0
+        ? parsed.accounts.map((acc) => ({
+            id: acc.id,
+            name: acc.name,
+            type: acc.type,
+            balance: acc.balance ?? 0,
+            balancePaise: acc.balancePaise ?? 0,
+            createdAt: Timestamp.fromMillis(acc.createdAtMs || Date.now()),
+          }))
+        : createDefaultGuestAccounts();
+
+    const goals: GoalDocument[] = Array.isArray(parsed.goals)
+      ? parsed.goals.map((g) => ({
+          id: g.id,
+          name: g.name,
+          targetAmount: g.targetAmount,
+          targetAmountPaise: g.targetAmountPaise,
+          currentAmount: g.currentAmount,
+          currentAmountPaise: g.currentAmountPaise,
+          category: g.category,
+          isCompleted: g.isCompleted,
+          ...(g.targetDateMs ? { targetDate: Timestamp.fromMillis(g.targetDateMs) } : {}),
+          ...(g.color ? { color: g.color } : {}),
+          ...(g.icon ? { icon: g.icon } : {}),
+          createdBy: g.createdBy || GUEST_USER_ID,
+          createdAt: Timestamp.fromMillis(g.createdAtMs || Date.now()),
+          updatedAt: Timestamp.fromMillis(g.updatedAtMs || Date.now()),
+        }))
+      : [];
+
+    const scheduledTransactions: ScheduledTransactionDocument[] = Array.isArray(parsed.scheduledTransactions)
+      ? parsed.scheduledTransactions.map((s) => ({
+          id: s.id,
+          amount: s.amount,
+          amountPaise: s.amountPaise,
+          categoryId: s.categoryId,
+          accountId: s.accountId,
+          note: s.note ?? null,
+          ...(s.payee !== undefined ? { payee: s.payee } : {}),
+          ...(s.type ? { type: s.type } : {}),
+          frequency: s.frequency,
+          startDate: Timestamp.fromMillis(s.startDateMs || s.nextDueDateMs || Date.now()),
+          nextDueDate: Timestamp.fromMillis(s.nextDueDateMs || Date.now()),
+          isActive: s.isActive,
+          createdBy: s.createdBy || GUEST_USER_ID,
+          createdAt: Timestamp.fromMillis(s.createdAtMs || Date.now()),
+          updatedAt: Timestamp.fromMillis(s.updatedAtMs || Date.now()),
+        }))
+      : [];
+
+    return { budget, accounts, goals, scheduledTransactions };
+  } catch {
+    return {
+      budget: createDefaultGuestBudget(currentMonth),
+      accounts: createDefaultGuestAccounts(),
+      goals: [],
+      scheduledTransactions: [],
+    };
+  }
+}
 
 export const createGuestUser = (): User => {
   return {
     uid: GUEST_USER_ID,
-    email: 'alex.campus@spenddeck.demo',
-    displayName: 'Alex Sharma',
+    email: 'Saved locally on this device',
+    displayName: 'Guest',
     photoURL: null,
     emailVerified: true,
     isAnonymous: true,
@@ -22,9 +333,9 @@ export const createGuestUser = (): User => {
     refreshToken: '',
     tenantId: null,
     delete: async () => {},
-    getIdToken: async () => 'demo-token',
+    getIdToken: async () => 'local-guest-token',
     getIdTokenResult: async () => ({
-      token: 'demo-token',
+      token: 'local-guest-token',
       claims: {},
       authTime: '',
       issuedAtTime: '',
@@ -35,159 +346,34 @@ export const createGuestUser = (): User => {
     reload: async () => {},
     toJSON: () => ({}),
     phoneNumber: null,
-    providerId: 'demo',
+    providerId: 'local-guest',
   } as unknown as User;
 };
 
 export const activateGuestDemo = (store: AppStore): void => {
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  
+  const currentMonth = getCurrentMonthKey();
   const guestUser = createGuestUser();
+  const snapshot = loadGuestWorkspaceSnapshot();
 
-  const mockBudget: BudgetDocument = {
-    id: currentMonth,
-    budgetAmount: 8000,
-    budgetAmountPaise: 800000,
-    totalSpent: 1445,
-    totalSpentPaise: 144500,
-    totalIncome: 10000,
-    totalIncomePaise: 1000000,
-    categoryBudgets: {
-      food: 3500,
-      groceries: 2000,
-      transport: 1000,
-      recharge: 1500,
-    },
-    createdAt: Timestamp.now(),
-    updatedAt: Timestamp.now(),
-  };
-
-  const mockAccounts: AccountDocument[] = [
-    {
-      id: 'bank',
-      name: 'UPI',
-      type: 'bank',
-      balance: 6230,
-      balancePaise: 623000,
-      createdAt: Timestamp.now(),
-    },
-    {
-      id: 'cash',
-      name: 'Cash',
-      type: 'cash',
-      balance: 350,
-      balancePaise: 35000,
-      createdAt: Timestamp.now(),
-    },
-  ];
-
-  const mockExpenses: ExpenseDocument[] = [
-    {
-      id: 'demo_exp_1',
-      amount: 45,
-      amountPaise: 4500,
-      categoryId: 'snacks',
-      note: 'Chai & bun maska at Canteen',
-      date: Timestamp.fromDate(new Date(now.getTime() - 2 * 3600 * 1000)),
-      month: currentMonth,
-      isDeleted: false,
-      type: 'expense',
-      createdAt: Timestamp.now(),
-      createdBy: GUEST_USER_ID,
-      accountId: 'bank',
-    },
-    {
-      id: 'demo_exp_2',
-      amount: 420,
-      amountPaise: 42000,
-      categoryId: 'groceries',
-      note: 'Hostel snacks & milk via Blinkit',
-      date: Timestamp.fromDate(new Date(now.getTime() - 24 * 3600 * 1000)),
-      month: currentMonth,
-      isDeleted: false,
-      type: 'expense',
-      createdAt: Timestamp.now(),
-      createdBy: GUEST_USER_ID,
-      accountId: 'bank',
-    },
-    {
-      id: 'demo_exp_3',
-      amount: 350,
-      amountPaise: 35000,
-      categoryId: 'recharge',
-      note: 'Flat Wi-Fi split (with Rohan & Aarav)',
-      date: Timestamp.fromDate(new Date(now.getTime() - 2 * 24 * 3600 * 1000)),
-      month: currentMonth,
-      isDeleted: false,
-      type: 'expense',
-      createdAt: Timestamp.now(),
-      createdBy: GUEST_USER_ID,
-      accountId: 'bank',
-    },
-    {
-      id: 'demo_exp_4',
-      amount: 290,
-      amountPaise: 29000,
-      categoryId: 'food',
-      note: 'Swiggy biryani dinner with roommates',
-      date: Timestamp.fromDate(new Date(now.getTime() - 3 * 24 * 3600 * 1000)),
-      month: currentMonth,
-      isDeleted: false,
-      type: 'expense',
-      createdAt: Timestamp.now(),
-      createdBy: GUEST_USER_ID,
-      accountId: 'bank',
-    },
-    {
-      id: 'demo_exp_5',
-      amount: 200,
-      amountPaise: 20000,
-      categoryId: 'transport',
-      note: 'Metro card top-up for college commute',
-      date: Timestamp.fromDate(new Date(now.getTime() - 4 * 24 * 3600 * 1000)),
-      month: currentMonth,
-      isDeleted: false,
-      type: 'expense',
-      createdAt: Timestamp.now(),
-      createdBy: GUEST_USER_ID,
-      accountId: 'bank',
-    },
-    {
-      id: 'demo_exp_6',
-      amount: 140,
-      amountPaise: 14000,
-      categoryId: 'books',
-      note: 'Lab manual printouts & practical file',
-      date: Timestamp.fromDate(new Date(now.getTime() - 5 * 24 * 3600 * 1000)),
-      month: currentMonth,
-      isDeleted: false,
-      type: 'expense',
-      createdAt: Timestamp.now(),
-      createdBy: GUEST_USER_ID,
-      accountId: 'cash',
-    },
-  ];
-
-  // Set all states in the store
   store.setUser(guestUser);
   store.setHouseholdId(GUEST_HOUSEHOLD_ID);
   store.setOnboardingComplete(true);
   store.setAuthLoading(false);
 
-  store.setBudget(mockBudget);
+  store.setBudget(snapshot.budget);
   store.setBudgetLoading(false);
-
-  store.setAccounts(mockAccounts);
-  
-  store.setExpenses(mockExpenses);
-  store.setExpensesLoading(false);
+  store.setAccounts(snapshot.accounts);
   store.setSelectedMonth(currentMonth);
 
-  // Persist guest mode so browser reloads and hard navigation retain sandbox state
   if (typeof window !== 'undefined') {
+    saveGuestWorkspaceSnapshot({
+      budget: snapshot.budget,
+      accounts: snapshot.accounts,
+      goals: snapshot.goals,
+      scheduledTransactions: snapshot.scheduledTransactions,
+    });
     try {
-      localStorage.setItem('spendwise_guest_mode', 'true');
+      localStorage.setItem(GUEST_MODE_FLAG_KEY, 'true');
     } catch {
       // LocalStorage might be disabled in private browsing
     }
@@ -197,7 +383,7 @@ export const activateGuestDemo = (store: AppStore): void => {
 export const exitGuestDemo = (store: AppStore): void => {
   if (typeof window !== 'undefined') {
     try {
-      localStorage.removeItem('spendwise_guest_mode');
+      localStorage.removeItem(GUEST_MODE_FLAG_KEY);
     } catch {
       // ignore
     }

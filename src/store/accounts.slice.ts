@@ -4,6 +4,7 @@ import type { AccountDocument } from '@/types/firestore';
 import { getAccounts, normalizeAccounts } from '@/lib/accounts';
 import { addRupees, toSignedPaise } from '@/lib/money';
 import { logger } from '@/lib/telemetry/logger';
+import { GUEST_HOUSEHOLD_ID, saveGuestWorkspaceSnapshot } from '@/lib/demo/guestData';
 
 export interface AccountsSlice {
   accounts: AccountDocument[];
@@ -20,7 +21,7 @@ export const createAccountsSlice: StateCreator<
   [['zustand/devtools', never]],
   [],
   AccountsSlice
-> = (set) => ({
+> = (set, get) => ({
   accounts: [],
   isAccountsLoading: false,
 
@@ -37,12 +38,16 @@ export const createAccountsSlice: StateCreator<
   },
 
   setAccounts: (accounts: AccountDocument[]) => {
-    set({ accounts: normalizeAccounts(accounts) });
+    const normalized = normalizeAccounts(accounts);
+    set({ accounts: normalized });
+    if (get().householdId === GUEST_HOUSEHOLD_ID) {
+      saveGuestWorkspaceSnapshot({ accounts: normalized });
+    }
   },
 
   updateAccountInStore: (accountId: string, amountChange: number) => {
-    set((state) => ({
-      accounts: state.accounts.map((acc) => {
+    set((state) => {
+      const nextAccounts = state.accounts.map((acc) => {
         if (acc.id !== accountId) return acc;
         const nextBalance = addRupees(acc.balance, amountChange);
         return {
@@ -50,7 +55,11 @@ export const createAccountsSlice: StateCreator<
           balance: nextBalance,
           balancePaise: toSignedPaise(nextBalance),
         };
-      }),
-    }));
+      });
+      if (state.householdId === GUEST_HOUSEHOLD_ID) {
+        saveGuestWorkspaceSnapshot({ accounts: nextAccounts });
+      }
+      return { accounts: nextAccounts };
+    });
   }
 });

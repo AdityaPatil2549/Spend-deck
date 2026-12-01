@@ -286,7 +286,7 @@ export default function LoginPage() {
 
   const handleExploreGuestDemo = () => {
     activateGuestDemo(useStore.getState());
-    addToast({ type: 'success', message: 'Loaded Alex Sharma’s Campus Demo Sandbox!' });
+    addToast({ type: 'success', message: 'Signed in as Guest. Data is saved locally on this device.' });
     router.push('/dashboard');
   };
 
@@ -1081,11 +1081,11 @@ export default function LoginPage() {
                 </button>
               </form>
 
-              {/* Instant 1-Click Guest Demo Sandbox Access */}
+              {/* Local Guest Login */}
               <div className="relative flex py-1 items-center mt-0.5">
                 <div className={`flex-grow border-t ${isDark ? 'border-zinc-800' : 'border-slate-200'}`} />
                 <span className={`flex-shrink mx-2 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-                  Instant Preview
+                  Or
                 </span>
                 <div className={`flex-grow border-t ${isDark ? 'border-zinc-800' : 'border-slate-200'}`} />
               </div>
@@ -1093,16 +1093,19 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={handleExploreGuestDemo}
-                id="guest-demo-btn"
+                id="guest-login-btn"
                 className={`w-full py-2.5 px-3 rounded-xl border font-semibold text-xs transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer shadow-sm active:scale-[0.985] ${
                   isDark
                     ? 'bg-zinc-800/90 hover:bg-zinc-750 border-zinc-700/80 text-zinc-100 hover:text-white'
                     : 'bg-slate-100 hover:bg-slate-200/90 border-slate-300 text-slate-800'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-emerald-400 group-hover:rotate-12 transition-transform shrink-0" />
-                <span>⚡ Explore Live Demo as Guest (Instant Access)</span>
+                <User className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Guest Login</span>
               </button>
+              <p className={`text-center text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                Starts a clean workspace saved locally on this device.
+              </p>
 
               {/* Legal Footnote */}
               <div className={`pt-1 text-center text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>

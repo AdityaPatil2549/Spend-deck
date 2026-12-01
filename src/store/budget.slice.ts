@@ -4,6 +4,7 @@ import type { BudgetDocument } from '@/types/firestore';
 import type { BudgetState } from '@/types/ui';
 import { BUDGET_WARNING_PERCENT } from '@/config/constants';
 import { addRupees, toPaise } from '@/lib/money';
+import { GUEST_HOUSEHOLD_ID, saveGuestWorkspaceSnapshot } from '@/lib/demo/guestData';
 
 export interface BudgetSlice {
  budget: BudgetDocument | null;
@@ -26,34 +27,43 @@ export const createBudgetSlice: StateCreator<AppStore, [], [], BudgetSlice> = (s
  budget: null,
  isBudgetLoading: true,
 
- setBudget: (budget) => set({ budget }),
+ setBudget: (budget) => {
+  set({ budget });
+  if (get().householdId === GUEST_HOUSEHOLD_ID && budget) {
+   saveGuestWorkspaceSnapshot({ budget });
+  }
+ },
  setBudgetLoading: (isBudgetLoading) => set({ isBudgetLoading }),
 
  adjustTotalSpentOptimistic: (delta) =>
  set((state) => {
  if (!state.budget) return {};
  const nextTotal = Math.max(0, addRupees(state.budget.totalSpent || 0, delta));
- return {
- budget: {
+ const nextBudget = {
  ...state.budget,
  totalSpent: nextTotal,
  totalSpentPaise: toPaise(nextTotal),
- },
  };
+ if (state.householdId === GUEST_HOUSEHOLD_ID) {
+  saveGuestWorkspaceSnapshot({ budget: nextBudget });
+ }
+ return { budget: nextBudget };
  }),
  
  setCategoryBudgetOptimistic: (categoryId, amount) =>
  set((state) => {
  if (!state.budget) return {};
- return {
- budget: {
+ const nextBudget = {
  ...state.budget,
  categoryBudgets: {
  ...state.budget.categoryBudgets,
  [categoryId]: amount,
  },
- },
  };
+ if (state.householdId === GUEST_HOUSEHOLD_ID) {
+  saveGuestWorkspaceSnapshot({ budget: nextBudget });
+ }
+ return { budget: nextBudget };
  }),
 
  getBudgetRemaining: () => {

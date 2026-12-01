@@ -37,7 +37,7 @@ Most expense trackers fail for the same two reasons: logging a small purchase ta
 
 ### 1. Start Instantly (No Bank Logins Required)
 Open **[spend-deck.vercel.app](https://spend-deck.vercel.app)** and pick how you want to use it:
-- **Explore Live Demo as Guest:** Test the full app right away with realistic sample data (balances, splits, charts, themes, and bills) — zero sign-up needed.
+- **Guest Login:** Start right away with a clean workspace saved locally on your device — no sign-up required.
 - **Sign In with Google or Email:** Create your private workspace so your budgets, splits, and transactions stay synced across your phone and laptop.
 
 ### 2. Log Online or Offline Without Missing a Beat

@@ -30,8 +30,32 @@ export const useExpensesListener = (householdId: string | null, months: string[]
     }
 
     if (householdId === 'guest_demo_household') {
-      setExpensesLoading(false);
-      return;
+      const uniqueMonths = monthsKey.split(',');
+      const queryKey = getExpensesQueryKey(householdId, uniqueMonths);
+      let cancelledGuest = false;
+      if (typeof window !== 'undefined') {
+        localDb.expenses
+          .where('householdId')
+          .equals(householdId)
+          .filter((e) => e.isDeleted === 0 && uniqueMonths.includes(e.month))
+          .toArray()
+          .then((localRecords) => {
+            if (cancelledGuest) return;
+            localRecords.sort((a, b) => b.date - a.date);
+            const localDocs = localRecords.map(toExpenseDocument);
+            queryClient.setQueryData(queryKey, localDocs);
+            setExpenses(localDocs);
+            setExpensesLoading(false);
+          })
+          .catch(() => {
+            if (!cancelledGuest) setExpensesLoading(false);
+          });
+      } else {
+        setExpensesLoading(false);
+      }
+      return () => {
+        cancelledGuest = true;
+      };
     }
 
     setExpensesLoading(true);

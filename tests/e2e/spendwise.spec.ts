@@ -3,14 +3,16 @@ import AxeBuilder from '@axe-core/playwright';
 
 async function enterGuestDemo(page: Page) {
   await page.goto('/login');
-  await expect(page.locator('#guest-demo-btn')).toBeVisible();
-  await page.locator('#guest-demo-btn').click();
+  const guestBtn = page.locator('#guest-login-btn');
+  await expect(guestBtn).toBeVisible();
+  await expect(guestBtn).toContainText('Guest Login');
+  await guestBtn.click();
   await page.waitForURL('**/dashboard', { timeout: 15_000 });
   await expect(page.getByText('Remaining This Month', { exact: false }).first()).toBeVisible();
 }
 
 test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
-  test('Guest demo login, unified budget/wallet metrics, fast log & persistence', async ({ page }) => {
+  test('Guest login starts clean, logs Chai, and persists locally across reload', async ({ page }) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -23,22 +25,21 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     const bodyText = await page.locator('body').innerText();
     expect(bodyText).not.toContain('NaN');
     expect(bodyText).not.toContain('undefined');
-    expect(bodyText).toContain('8,000');
-    expect(bodyText).toContain('1,445');
-    expect(bodyText).toContain('6,555');
-    expect(bodyText).toContain('6,580');
+    expect(bodyText).not.toContain('Alex Sharma');
+    expect(bodyText).not.toContain('1,445');
 
     // Fast-log Chai preset (₹15) on dashboard
     const chaiButton = page.getByRole('button', { name: /Chai/i }).first();
     await expect(chaiButton).toBeVisible();
     await chaiButton.click();
 
-    await expect(page.locator('body')).toContainText('1,460');
+    await expect(page.locator('body')).toContainText('15');
 
-    // Reload and confirm IndexedDB/Guest persistence doesn't crash or show NaN
+    // Reload and confirm IndexedDB/Guest persistence retains ₹15 spend without NaN
     await page.reload();
     await page.waitForURL('**/dashboard');
     await expect(page.locator('body')).not.toContainText('NaN');
+    await expect(page.locator('body')).toContainText('15');
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors.filter((e) => !e.includes('favicon'))).toEqual([]);
@@ -113,7 +114,7 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
 
   test('WCAG AA automated accessibility check via Axe across primary routes', async ({ page }) => {
     await page.goto('/login');
-    await expect(page.locator('#guest-demo-btn')).toBeVisible();
+    await expect(page.locator('#guest-login-btn')).toBeVisible();
     await page.waitForTimeout(700);
     const loginResults = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa'])
@@ -147,7 +148,7 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     await signOutBtn.click();
 
     await page.waitForURL('**/login', { timeout: 15_000 });
-    await expect(page.locator('#guest-demo-btn')).toBeVisible();
+    await expect(page.locator('#guest-login-btn')).toBeVisible();
   });
 
   test('Theme Studio renders 20 self-themed specimen cards with hover preview and switching', async ({ page }) => {

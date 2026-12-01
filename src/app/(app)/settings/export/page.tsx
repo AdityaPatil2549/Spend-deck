@@ -143,7 +143,7 @@ export default function ExportPage() {
       generateMonthlyPDFReport({
         monthName: resolved.label,
         userDisplayName: user?.displayName || user?.email?.split('@')[0] || 'SpendDeck User',
-        householdName: householdId === 'guest_demo_household' ? 'Guest Demo Sandbox' : 'Personal Household',
+        householdName: householdId === 'guest_demo_household' ? 'Local Guest' : 'Personal Household',
         monthlyIncome: income,
         totalSpent,
         budgetAmount,
