@@ -192,7 +192,7 @@ export function QuickCalcPanel() {
 
       addToast({
         type: 'success',
-        message: `Logged ${formatPaise(mySharePaise, CURRENCY_SYMBOL)} from your wallet!`,
+        message: `Logged ${formatPaise(mySharePaise, CURRENCY_SYMBOL)} from your savings!`,
       });
     } catch {
       if (spentAdjusted) {

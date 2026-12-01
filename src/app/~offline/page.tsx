@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { WifiOff, LayoutGrid, ReceiptText, Wallet, RefreshCw } from 'lucide-react';
+import { WifiOff, LayoutGrid, ReceiptText, PiggyBank, RefreshCw } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export default function OfflineFallbackPage() {
@@ -69,8 +69,8 @@ export default function OfflineFallbackPage() {
               href="/accounts"
               className="py-2.5 px-3 rounded-xl bg-theme-base hover:bg-theme-elevated text-theme-primary font-semibold text-xs border border-theme-border flex items-center justify-center gap-1.5 transition-all"
             >
-              <Wallet className="w-3.5 h-3.5 text-theme-positive" />
-              <span>Wallets</span>
+              <PiggyBank className="w-3.5 h-3.5 text-theme-positive" />
+              <span>Savings</span>
             </Link>
           </div>
 

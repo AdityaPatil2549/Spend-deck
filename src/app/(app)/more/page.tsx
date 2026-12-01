@@ -203,7 +203,7 @@ export default function MoreToolsPage() {
             More Tools &amp; Accounts
           </TextEffect>
           <TextEffect as="p" preset="fade" className="text-sm sm:text-base text-theme-secondary max-w-2xl">
-            Manage wallets, roommate bill splits, savings goals, recurring subscriptions, and appearance settings.
+            Manage savings, roommate bill splits, savings goals, recurring subscriptions, and appearance settings.
           </TextEffect>
         </div>
 

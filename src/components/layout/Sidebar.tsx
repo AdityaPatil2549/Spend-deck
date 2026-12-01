@@ -24,7 +24,7 @@ const CORE_NAV_ITEMS = [
   { id: 'dashboard', label: 'Home', href: '/dashboard', Icon: LayoutGrid },
   { id: 'transactions', label: 'Activity', href: '/transactions', Icon: ReceiptText },
   { id: 'expenses', label: 'Budgets', href: '/expenses', Icon: Wallet },
-  { id: 'accounts', label: 'Wallets', href: '/accounts', Icon: PiggyBank },
+  { id: 'accounts', label: 'Savings', href: '/accounts', Icon: PiggyBank },
   { id: 'goals', label: 'Goals', href: '/goals', Icon: Target },
   { id: 'split', label: 'Split Bills', href: '/split', Icon: Users },
 ];

@@ -147,7 +147,7 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
         const index = (seenLabels.get(baseLabel) || 0) + 1;
         seenLabels.set(baseLabel, index);
         return {
-          label: `${baseLabel} (${a.type === 'bank' ? 'Account ' + index : a.id === 'cash' ? 'Primary' : 'Wallet ' + index})`,
+          label: `${baseLabel} (${a.type === 'bank' ? 'Account ' + index : a.id === 'cash' ? 'Primary' : 'Savings ' + index})`,
           value: a.id,
         };
       }

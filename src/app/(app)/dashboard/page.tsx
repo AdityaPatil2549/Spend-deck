@@ -135,8 +135,8 @@ export default function DashboardPage() {
       {/* First-Login Interactive Beginner Guide */}
       <BeginnerGuideCard />
 
-      {/* Cashew-Inspired Wallets Strip (Compact Above-the-Fold Account Pulse) */}
-      <section aria-label="Wallets overview" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+      {/* Cashew-Inspired Savings Strip (Compact Above-the-Fold Account Pulse) */}
+      <section aria-label="Savings overview" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
         {walletItems.map((acc) => {
           const isCash = acc.type === 'cash' || acc.id.includes('cash');
           return (
@@ -176,7 +176,7 @@ export default function DashboardPage() {
             </div>
             <div className="min-w-0">
               <span className="block text-[10px] font-semibold uppercase tracking-wider text-theme-secondary truncate">
-                Net Reserve
+                Total Savings
               </span>
               <span className="block text-sm font-mono font-bold text-theme-primary tabular-nums truncate">
                 {formatCurrency(totalWalletBalance)}

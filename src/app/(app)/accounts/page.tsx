@@ -183,10 +183,10 @@ export default function AccountsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-theme-primary tracking-tight font-display">
-            Accounts & Reserves
+            Savings &amp; Accounts
           </h1>
           <p className="text-sm text-theme-secondary mt-1">
-            Total accumulated cash & bank reserves (persists continuously, not reset monthly)
+            Total accumulated cash &amp; bank savings (persists continuously, not reset monthly)
           </p>
         </div>
         <div className="flex items-center gap-2.5 self-start sm:self-auto">

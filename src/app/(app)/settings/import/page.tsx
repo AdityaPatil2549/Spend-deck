@@ -43,7 +43,7 @@ const MAPPING_FIELDS: Array<{ key: keyof ColumnMapping; label: string; hint: str
   { key: 'noteCol', label: 'Note / Description', hint: 'Narration or remarks' },
   { key: 'payeeCol', label: 'Payee / Merchant', hint: 'Combined with Note if present' },
   { key: 'categoryCol', label: 'Category', hint: 'Auto-predicted if missing' },
-  { key: 'accountCol', label: 'Account / Wallet', hint: 'UPI / Bank / Cash' },
+  { key: 'accountCol', label: 'Account / Savings', hint: 'UPI / Bank / Cash' },
   { key: 'timeCol', label: 'Time (Optional)', hint: 'If separate from Date' },
 ];
 

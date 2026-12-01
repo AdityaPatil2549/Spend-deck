@@ -56,6 +56,7 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
       '/expenses',
       '/analytics',
       '/accounts',
+      '/savings',
       '/goals',
       '/scheduled',
       '/calendar',
@@ -81,6 +82,11 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
       if (route === '/scheduled') {
         expect(text).not.toContain('+ + Add');
         await expect(page.getByRole('button', { name: 'Add Commitment or Bill' })).toContainText('Add Bill / Due');
+      }
+
+      if (route === '/accounts' || route === '/savings') {
+        await expect(page.getByRole('heading', { name: 'Savings & Accounts' })).toBeVisible();
+        await expect(page.locator('body')).not.toContainText('Wallets');
       }
 
       if (route === '/analytics') {

@@ -134,7 +134,7 @@ const HEADER_RULES: Array<{ field: keyof ColumnMapping; patterns: RegExp[]; weig
   {
     field: 'accountCol',
     weight: 3,
-    patterns: [/^(account|wallet|payment(\s*mode|\s*method)?|method|mode|source|card|bank)$/i, /\b(account|wallet|payment)\b/i],
+    patterns: [/^(account|wallet|savings(\s*account)?|payment(\s*mode|\s*method)?|method|mode|source|card|bank)$/i, /\b(account|wallet|savings|payment)\b/i],
   },
 ];
 

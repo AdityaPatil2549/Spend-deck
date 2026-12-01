@@ -829,10 +829,10 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
                     type="checkbox"
                     checked={logPersonalShare}
                     onChange={(e) => setLogPersonalShare(e.target.checked)}
-                    aria-label="Also deduct my share from SpendDeck wallet"
+                    aria-label="Also deduct my share from SpendDeck savings"
                     className="rounded border-theme-border accent-[rgb(var(--theme-accent))]"
                   />
-                  <span>Also deduct my share from SpendDeck wallet:</span>
+                  <span>Also deduct my share from SpendDeck savings:</span>
                 </label>
                 {logPersonalShare && (
                   <select
@@ -840,7 +840,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
                     name="personalAccountId"
                     value={personalAccountId}
                     onChange={(e) => setPersonalAccountId(e.target.value)}
-                    aria-label="Select wallet to deduct share from"
+                    aria-label="Select savings account to deduct share from"
                     className="px-2.5 py-1 rounded-lg bg-theme-surface border border-theme-border text-xs font-semibold text-theme-primary"
                   >
                     {(accounts.length > 0
