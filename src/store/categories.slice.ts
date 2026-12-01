@@ -1,101 +1,203 @@
 import { StateCreator } from 'zustand';
-import { getCategories } from '@/lib/categories/index';
+import { getCategories, sortCategoriesByOrder } from '@/lib/categories/index';
 import type { CategoryDocument } from '@/types/firestore';
 import type { AppStore } from './index';
 import { PRESET_CATEGORIES } from '@/config/categories';
+import {
+  GUEST_HOUSEHOLD_ID,
+  loadGuestWorkspaceSnapshot,
+  saveGuestWorkspaceSnapshot,
+} from '@/lib/demo/guestData';
 
 export interface CategoriesSlice {
- categories: CategoryDocument[];
- categoriesMap: Map<string, CategoryDocument>;
- isCategoriesLoading: boolean;
- categoriesError: string | null;
+  categories: CategoryDocument[];
+  categoriesMap: Map<string, CategoryDocument>;
+  isCategoriesLoading: boolean;
+  categoriesError: string | null;
 
- loadCategories: (householdId: string) => Promise<void>;
- addCategoryOptimistic: (category: CategoryDocument) => void;
- updateCategoryOptimistic: (category: CategoryDocument) => void;
- removeCategoryOptimistic: (categoryId: string) => void;
+  loadCategories: (householdId: string) => Promise<void>;
+  addCategoryOptimistic: (category: CategoryDocument) => void;
+  updateCategoryOptimistic: (category: CategoryDocument) => void;
+  removeCategoryOptimistic: (categoryId: string) => void;
+  reorderCategoriesOptimistic: (
+    orderedTypeCategories: CategoryDocument[],
+    type: 'expense' | 'income'
+  ) => CategoryDocument[];
+  restoreCategoriesSnapshot: (previousCategories: CategoryDocument[]) => void;
+}
+
+const DEFAULT_CATEGORIES_WITH_ORDER: CategoryDocument[] = (
+  PRESET_CATEGORIES as CategoryDocument[]
+).map((cat, idx) => ({
+  ...cat,
+  order: idx,
+}));
+
+function buildMergedCategories(fetched: CategoryDocument[]): CategoryDocument[] {
+  const map = new Map<string, CategoryDocument>();
+  DEFAULT_CATEGORIES_WITH_ORDER.forEach((c) => map.set(c.id, c));
+  fetched.forEach((c, idx) => {
+    const fallbackPreset = map.get(c.id);
+    map.set(c.id, {
+      ...c,
+      order: typeof c.order === 'number' ? c.order : fallbackPreset?.order ?? DEFAULT_CATEGORIES_WITH_ORDER.length + idx,
+    });
+  });
+  return sortCategoriesByOrder(Array.from(map.values()));
 }
 
 export const createCategoriesSlice: StateCreator<
- AppStore,
- [['zustand/devtools', never]],
- [],
- CategoriesSlice
+  AppStore,
+  [['zustand/devtools', never]],
+  [],
+  CategoriesSlice
 > = (set, get) => ({
- categories: [...PRESET_CATEGORIES] as CategoryDocument[],
- categoriesMap: new Map((PRESET_CATEGORIES as CategoryDocument[]).map(c => [c.id, c])),
- isCategoriesLoading: false,
- categoriesError: null,
+  categories: DEFAULT_CATEGORIES_WITH_ORDER,
+  categoriesMap: new Map(DEFAULT_CATEGORIES_WITH_ORDER.map((c) => [c.id, c])),
+  isCategoriesLoading: false,
+  categoriesError: null,
 
- loadCategories: async (householdId: string) => {
- set({ isCategoriesLoading: true, categoriesError: null }, false, 'categories/loadCategories/start');
- try {
- const fetched = await getCategories(householdId);
- // Merge fetched categories (which should include seeded presets + any custom ones)
- // We will create a map from fetched, but just in case, we can ensure preset defaults are present.
- const map = new Map<string, CategoryDocument>();
- (PRESET_CATEGORIES as CategoryDocument[]).forEach(c => map.set(c.id, c));
- fetched.forEach(c => map.set(c.id, c));
+  loadCategories: async (householdId: string) => {
+    if (householdId === GUEST_HOUSEHOLD_ID) {
+      const savedGuest = loadGuestWorkspaceSnapshot().categories;
+      const merged = buildMergedCategories(savedGuest || []);
+      set(
+        {
+          categories: merged,
+          categoriesMap: new Map(merged.map((c) => [c.id, c])),
+          isCategoriesLoading: false,
+          categoriesError: null,
+        },
+        false,
+        'categories/loadGuest'
+      );
+      return;
+    }
 
- const mergedCategories = Array.from(map.values());
+    set({ isCategoriesLoading: true, categoriesError: null }, false, 'categories/loadCategories/start');
+    try {
+      const fetched = await getCategories(householdId);
+      const mergedCategories = buildMergedCategories(fetched);
+      set(
+        {
+          categories: mergedCategories,
+          categoriesMap: new Map(mergedCategories.map((c) => [c.id, c])),
+          isCategoriesLoading: false,
+        },
+        false,
+        'categories/loadCategories/success'
+      );
+    } catch (err: unknown) {
+      set(
+        {
+          categoriesError: err instanceof Error ? err.message : 'Failed to load categories',
+          isCategoriesLoading: false,
+        },
+        false,
+        'categories/loadCategories/error'
+      );
+    }
+  },
 
- set(
- {
- categories: mergedCategories,
- categoriesMap: map,
- isCategoriesLoading: false,
- },
- false,
- 'categories/loadCategories/success'
- );
- } catch (err: unknown) {
- set(
- { categoriesError: err instanceof Error ? err.message : 'Failed to load categories', isCategoriesLoading: false },
- false,
- 'categories/loadCategories/error'
- );
- }
- },
+  addCategoryOptimistic: (category: CategoryDocument) => {
+    const { categories, householdId } = get();
+    const withOrder: CategoryDocument = {
+      ...category,
+      order:
+        typeof category.order === 'number'
+          ? category.order
+          : categories.length,
+    };
+    const nextCategories = sortCategoriesByOrder([...categories, withOrder]);
+    set(
+      {
+        categories: nextCategories,
+        categoriesMap: new Map(nextCategories.map((c) => [c.id, c])),
+      },
+      false,
+      'categories/addOptimistic'
+    );
+    if (householdId === GUEST_HOUSEHOLD_ID) {
+      saveGuestWorkspaceSnapshot({ categories: nextCategories });
+    }
+  },
 
- addCategoryOptimistic: (category: CategoryDocument) => {
- const { categories, categoriesMap } = get();
- const newMap = new Map(categoriesMap);
- newMap.set(category.id, category);
- set(
- {
- categories: [...categories, category],
- categoriesMap: newMap,
- },
- false,
- 'categories/addOptimistic'
- );
- },
+  updateCategoryOptimistic: (category: CategoryDocument) => {
+    const { categories, householdId } = get();
+    const nextCategories = sortCategoriesByOrder(
+      categories.map((c) => (c.id === category.id ? category : c))
+    );
+    set(
+      {
+        categories: nextCategories,
+        categoriesMap: new Map(nextCategories.map((c) => [c.id, c])),
+      },
+      false,
+      'categories/updateOptimistic'
+    );
+    if (householdId === GUEST_HOUSEHOLD_ID) {
+      saveGuestWorkspaceSnapshot({ categories: nextCategories });
+    }
+  },
 
- updateCategoryOptimistic: (category: CategoryDocument) => {
- const { categories, categoriesMap } = get();
- const newMap = new Map(categoriesMap);
- newMap.set(category.id, category);
- set(
- {
- categories: categories.map(c => (c.id === category.id ? category : c)),
- categoriesMap: newMap,
- },
- false,
- 'categories/updateOptimistic'
- );
- },
+  removeCategoryOptimistic: (categoryId: string) => {
+    const { categories, householdId } = get();
+    const nextCategories = categories.filter((c) => c.id !== categoryId);
+    set(
+      {
+        categories: nextCategories,
+        categoriesMap: new Map(nextCategories.map((c) => [c.id, c])),
+      },
+      false,
+      'categories/removeOptimistic'
+    );
+    if (householdId === GUEST_HOUSEHOLD_ID) {
+      saveGuestWorkspaceSnapshot({ categories: nextCategories });
+    }
+  },
 
- removeCategoryOptimistic: (categoryId: string) => {
- const { categories, categoriesMap } = get();
- const newMap = new Map(categoriesMap);
- newMap.delete(categoryId);
- set(
- {
- categories: categories.filter(c => c.id !== categoryId),
- categoriesMap: newMap,
- },
- false,
- 'categories/removeOptimistic'
- );
- },
+  reorderCategoriesOptimistic: (orderedTypeCategories, type) => {
+    const { categories, householdId } = get();
+    const reorderedMap = new Map<string, CategoryDocument>();
+    orderedTypeCategories.forEach((cat, idx) => {
+      reorderedMap.set(cat.id, { ...cat, order: idx });
+    });
+
+    const otherTypeCategories = categories
+      .filter((c) => (c.type || 'expense') !== type)
+      .map((c, idx) => ({
+        ...c,
+        order: orderedTypeCategories.length + idx,
+      }));
+
+    const combined = sortCategoriesByOrder([
+      ...Array.from(reorderedMap.values()),
+      ...otherTypeCategories,
+    ]);
+
+    set(
+      {
+        categories: combined,
+        categoriesMap: new Map(combined.map((c) => [c.id, c])),
+      },
+      false,
+      'categories/reorderOptimistic'
+    );
+
+    if (householdId === GUEST_HOUSEHOLD_ID) {
+      saveGuestWorkspaceSnapshot({ categories: combined });
+    }
+    return combined;
+  },
+
+  restoreCategoriesSnapshot: (previousCategories) => {
+    set(
+      {
+        categories: previousCategories,
+        categoriesMap: new Map(previousCategories.map((c) => [c.id, c])),
+      },
+      false,
+      'categories/restoreSnapshot'
+    );
+  },
 });

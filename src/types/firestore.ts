@@ -120,6 +120,8 @@ export interface CategoryDocument {
   /** True if created by the system (preset); false if user-created */
   isDefault: boolean;
   type?: 'expense' | 'income';
+  /** Custom display priority order (lower comes first) */
+  order?: number;
   createdAt: Timestamp;
 }
 

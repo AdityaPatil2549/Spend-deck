@@ -4,6 +4,7 @@ import type { AppStore } from '@/store';
 import type {
   AccountDocument,
   BudgetDocument,
+  CategoryDocument,
   GoalDocument,
   ScheduledTransactionDocument,
 } from '@/types/firestore';
@@ -70,11 +71,24 @@ interface SerializedBudget {
   updatedAtMs: number;
 }
 
+interface SerializedCategory {
+  id: string;
+  name: string;
+  emoji?: string;
+  icon?: string;
+  color: string;
+  isDefault: boolean;
+  type?: 'expense' | 'income';
+  order?: number;
+  createdAtMs: number;
+}
+
 interface GuestWorkspaceSnapshot {
   budget: SerializedBudget | null;
   accounts: SerializedAccount[];
   goals: SerializedGoal[];
   scheduledTransactions: SerializedScheduled[];
+  categories?: SerializedCategory[];
 }
 
 function getCurrentMonthKey(): string {
@@ -130,13 +144,14 @@ export function saveGuestWorkspaceSnapshot(partial: Partial<{
   accounts: AccountDocument[];
   goals: GoalDocument[];
   scheduledTransactions: ScheduledTransactionDocument[];
+  categories: CategoryDocument[];
 }>): void {
   if (typeof window === 'undefined') return;
   try {
     const existingRaw = localStorage.getItem(GUEST_WORKSPACE_STORAGE_KEY);
     const existing: GuestWorkspaceSnapshot = existingRaw
       ? (JSON.parse(existingRaw) as GuestWorkspaceSnapshot)
-      : { budget: null, accounts: [], goals: [], scheduledTransactions: [] };
+      : { budget: null, accounts: [], goals: [], scheduledTransactions: [], categories: [] };
 
     if (partial.budget !== undefined) {
       existing.budget = partial.budget
@@ -205,6 +220,20 @@ export function saveGuestWorkspaceSnapshot(partial: Partial<{
       }));
     }
 
+    if (partial.categories !== undefined) {
+      existing.categories = partial.categories.map((c, idx) => ({
+        id: c.id,
+        name: c.name,
+        ...(c.emoji ? { emoji: c.emoji } : {}),
+        ...(c.icon ? { icon: c.icon } : {}),
+        color: c.color,
+        isDefault: c.isDefault,
+        ...(c.type ? { type: c.type } : {}),
+        order: typeof c.order === 'number' ? c.order : idx,
+        createdAtMs: toMillisSafe(c.createdAt),
+      }));
+    }
+
     localStorage.setItem(GUEST_WORKSPACE_STORAGE_KEY, JSON.stringify(existing));
   } catch {
     // LocalStorage may be unavailable in restricted contexts
@@ -216,6 +245,7 @@ export function loadGuestWorkspaceSnapshot(): {
   accounts: AccountDocument[];
   goals: GoalDocument[];
   scheduledTransactions: ScheduledTransactionDocument[];
+  categories: CategoryDocument[] | null;
 } {
   const currentMonth = getCurrentMonthKey();
   if (typeof window === 'undefined') {
@@ -224,6 +254,7 @@ export function loadGuestWorkspaceSnapshot(): {
       accounts: createDefaultGuestAccounts(),
       goals: [],
       scheduledTransactions: [],
+      categories: null,
     };
   }
 
@@ -235,6 +266,7 @@ export function loadGuestWorkspaceSnapshot(): {
         accounts: createDefaultGuestAccounts(),
         goals: [],
         scheduledTransactions: [],
+        categories: null,
       };
     }
 
@@ -306,13 +338,28 @@ export function loadGuestWorkspaceSnapshot(): {
         }))
       : [];
 
-    return { budget, accounts, goals, scheduledTransactions };
+    const categories: CategoryDocument[] | null = Array.isArray(parsed.categories) && parsed.categories.length > 0
+      ? parsed.categories.map((c, idx) => ({
+          id: c.id,
+          name: c.name,
+          ...(c.emoji ? { emoji: c.emoji } : {}),
+          ...(c.icon ? { icon: c.icon } : {}),
+          color: c.color,
+          isDefault: c.isDefault,
+          ...(c.type ? { type: c.type } : {}),
+          order: typeof c.order === 'number' ? c.order : idx,
+          createdAt: Timestamp.fromMillis(c.createdAtMs || Date.now()),
+        }))
+      : null;
+
+    return { budget, accounts, goals, scheduledTransactions, categories };
   } catch {
     return {
       budget: createDefaultGuestBudget(currentMonth),
       accounts: createDefaultGuestAccounts(),
       goals: [],
       scheduledTransactions: [],
+      categories: null,
     };
   }
 }

@@ -268,4 +268,32 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     await page.waitForURL('**/dashboard');
     await expect(page.getByTestId('beginner-guide-card')).toBeVisible();
   });
+
+  test('Custom category sequence customization persists across reload and updates Add Expense picker', async ({ page }) => {
+    await enterGuestDemo(page);
+    await page.goto('/settings/categories');
+
+    await page.getByRole('button', { name: '+ Add Custom Category' }).click();
+    await page.getByLabel('Category Name').fill('Gym Club');
+    await page.getByRole('button', { name: 'Select icon Dumbbell' }).click();
+    await page.getByRole('button', { name: 'Add Category' }).click();
+
+    await expect(page.getByText('Gym Club').first()).toBeVisible();
+
+    const pinTopBtn = page.getByRole('button', { name: 'Move Gym Club to top' });
+    await expect(pinTopBtn).toBeEnabled();
+    await pinTopBtn.click();
+
+    await expect(page.locator('[data-testid^="sequence-item-"]').first()).toContainText('Gym Club');
+
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.locator('[data-testid^="sequence-item-"]').first()).toContainText('Gym Club');
+
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: '+ Add First Expense' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('listbox', { name: 'Select category' }).getByRole('option').first()).toContainText('Gym Club');
+  });
 });

@@ -41,7 +41,7 @@ interface CategoryFormProps {
 }
 
 export const CategoryForm = ({ editingCategory, type, onClose }: CategoryFormProps) => {
-  const { user, householdId, addToast, addCategoryOptimistic, updateCategoryOptimistic } = useStore();
+  const { user, householdId, categories, addToast, addCategoryOptimistic, updateCategoryOptimistic } = useStore();
   
   const {
     register,
@@ -74,14 +74,16 @@ export const CategoryForm = ({ editingCategory, type, onClose }: CategoryFormPro
         updateCategoryOptimistic({ ...editingCategory, ...data, emoji: undefined });
         addToast({ type: 'success', message: 'Category updated' });
       } else {
+        const nextOrder = categories.filter((c) => (c.type || 'expense') === data.type).length;
+        const payload = { ...data, order: nextOrder };
         const newCat: CategoryDocument = isGuestDemo
           ? {
               id: `guest_cat_${Date.now()}`,
-              ...data,
+              ...payload,
               isDefault: false,
               createdAt: Timestamp.now(),
             }
-          : await addCustomCategory(householdId, data);
+          : await addCustomCategory(householdId, payload);
         addCategoryOptimistic(newCat);
         addToast({ type: 'success', message: 'Category added' });
       }
