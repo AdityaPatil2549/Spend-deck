@@ -97,14 +97,14 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
 
             {/* Inner Donut Center Dynamic Total */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none transition-all duration-150">
-              <span className="text-[10px] uppercase tracking-widest text-theme-secondary font-semibold max-w-[100px] truncate text-center">
+              <span className="text-xs text-theme-secondary font-semibold max-w-[100px] truncate text-center">
                 {activeItem ? activeItem.name : 'Total'}
               </span>
               <span className="text-sm font-bold text-theme-primary tabular-nums font-mono">
                 {formatCurrency(activeItem ? activeItem.value : totalSpent)}
               </span>
               {activeItem && totalSpent > 0 && (
-                <span className="text-[10px] text-theme-accent font-semibold font-mono animate-in fade-in">
+                <span className="text-xs text-theme-accent font-semibold font-mono animate-in fade-in">
                   {Math.round((activeItem.value / totalSpent) * 100)}%
                 </span>
               )}

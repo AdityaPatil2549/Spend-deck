@@ -82,7 +82,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
   return (
     <aside
       className={clsx(
-        'flex flex-col bg-theme-base/95 backdrop-blur-md border-r border-theme-border/50 z-20 relative h-full select-none',
+        'flex flex-col bg-theme-base border-r border-theme-border/60 z-20 relative h-full select-none',
         className
       )}
     >

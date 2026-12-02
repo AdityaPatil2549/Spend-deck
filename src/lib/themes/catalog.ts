@@ -15,7 +15,7 @@ export interface ThemeDefinition {
     accent: string;
   };
   iconKey:
-    | 'sparkles'
+    | 'star'
     | 'moon'
     | 'scroll'
     | 'crown'
@@ -50,7 +50,7 @@ export const THEME_CATALOG: ThemeDefinition[] = [
     ideology: '1950s Swiss International Typographic Style built for razor clarity.',
     psychology: 'High-luminance white lowers friction while indigo triggers disciplined rationality.',
     swatches: { base: '#F8FAFC', surface: '#FFFFFF', primary: '#09090B', accent: '#4338CA' },
-    iconKey: 'sparkles',
+    iconKey: 'star',
     pillClass: 'bg-[#4338CA]/15 text-[#4338CA]',
   },
   {

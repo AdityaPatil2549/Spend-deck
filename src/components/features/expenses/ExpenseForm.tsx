@@ -302,7 +302,7 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      {/* Top Row: Compact Type + Account Quick Pills (Thumb-First Cashew Style) */}
+      {/* Top Row: Compact Type + Account Quick Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex bg-theme-surface p-1 rounded-xl border border-theme-border/60">
           <button

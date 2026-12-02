@@ -7,7 +7,7 @@ import {
   TreePine,
   Zap,
   Snowflake,
-  Sparkles,
+  Star,
   Sunset,
   Hexagon,
   Leaf,
@@ -33,7 +33,7 @@ import {
 } from '@/lib/themes/catalog';
 
 const ICONS: Record<ThemeDefinition['iconKey'], React.ComponentType<{ className?: string }>> = {
-  sparkles: Sparkles,
+  star: Star,
   moon: Moon,
   scroll: ScrollText,
   crown: Crown,

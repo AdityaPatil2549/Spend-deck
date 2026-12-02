@@ -315,7 +315,7 @@ export function TopAppBar() {
   const unreadCount = unreadAlerts.length;
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between w-full px-4 sm:px-6 md:px-8 h-16 md:h-18 bg-theme-base/90 backdrop-blur-md border-b border-theme-border/30 transition-colors select-none">
+    <header className="sticky top-0 z-30 flex items-center justify-between w-full px-4 sm:px-6 md:px-8 h-16 md:h-18 bg-theme-base border-b border-theme-border/50 transition-colors select-none">
       {/* Left: Mobile Branding */}
       <div className="flex items-center gap-3">
         <Link href="/dashboard" className="md:hidden flex items-center group focus:outline-none">
@@ -347,7 +347,7 @@ export function TopAppBar() {
           >
             <Bell className="w-4 h-4 stroke-[2]" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 min-w-[18px] h-[18px] rounded-full bg-rose-500 text-white font-mono text-[10px] font-bold flex items-center justify-center shadow-sm">
+              <span className="absolute -top-1 -right-1 px-1.5 py-0.5 min-w-[18px] h-[18px] rounded-full bg-theme-danger text-white font-mono text-xs font-semibold flex items-center justify-center">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -360,15 +360,15 @@ export function TopAppBar() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
                 transition={{ duration: 0.15, ease: 'easeOut' }}
-                className="absolute right-0 mt-3 w-80 sm:w-96 bg-theme-surface border border-theme-border/60 shadow-2xl rounded-2xl overflow-hidden origin-top-right z-50"
+                className="absolute right-0 mt-3 w-80 sm:w-96 bg-theme-surface border border-theme-border shadow-lg rounded-2xl overflow-hidden origin-top-right z-50"
               >
                 {/* Header & Tabs */}
-                <div className="p-3.5 border-b border-theme-border/30 bg-theme-surface/70 space-y-2.5">
+                <div className="p-3.5 border-b border-theme-border/40 bg-theme-surface space-y-2.5">
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2">
-                      <h4 className="font-sans font-bold text-sm text-theme-primary">Notifications</h4>
+                      <h4 className="font-sans font-semibold text-sm text-theme-primary">Notifications</h4>
                       {unreadCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-theme-accent/10 text-theme-accent text-[10px] font-bold font-mono">
+                        <span className="px-1.5 py-0.5 rounded-md bg-theme-accent/10 text-theme-accent text-xs font-medium font-mono">
                           {unreadCount} new
                         </span>
                       )}
@@ -559,7 +559,7 @@ export function TopAppBar() {
                 {/* Financial Snapshot */}
                 {budget && budget.budgetAmount > 0 && (
                   <div className="p-4 border-b border-theme-border/30">
-                    <p className="text-[11px] font-semibold text-theme-secondary uppercase tracking-wider mb-2">Monthly Budget</p>
+                    <p className="text-xs font-medium text-theme-secondary mb-2">Monthly Budget</p>
                     <div className="flex justify-between items-baseline mb-1 text-xs tabular-nums font-mono">
                       <span className="font-semibold text-theme-primary">
                         {CURRENCY_SYMBOL}{budget.totalSpent.toLocaleString()}
@@ -568,9 +568,9 @@ export function TopAppBar() {
                         of {CURRENCY_SYMBOL}{budget.budgetAmount.toLocaleString()}
                       </span>
                     </div>
-                    <div className="w-full bg-theme-elevated/70 rounded-full h-1.5 overflow-hidden">
+                    <div className="w-full bg-theme-elevated rounded-full h-1.5 overflow-hidden">
                       <div 
-                        className={`h-full rounded-full transition-all duration-500 ${budget.budgetAmount > 0 && (budget.totalSpent / budget.budgetAmount) > 0.85 ? 'bg-rose-500' : 'bg-theme-accent'}`} 
+                        className={`h-full rounded-full transition-all duration-500 ${budget.budgetAmount > 0 && (budget.totalSpent / budget.budgetAmount) > 0.85 ? 'bg-theme-danger' : 'bg-theme-accent'}`} 
                         style={{ width: `${budget.budgetAmount > 0 ? Math.min(100, (budget.totalSpent / budget.budgetAmount) * 100) : 0}%` }}
                       />
                     </div>

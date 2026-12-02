@@ -18,7 +18,7 @@ export const DashboardSkeleton: React.FC = () => {
       </div>
 
       {/* Primary Hero Command Row Skeleton: 1-Tap Fast-Log Bar */}
-      <div className="mb-5 rounded-[28px] p-5 bg-theme-surface/70 border border-theme-border/40 flex flex-wrap gap-2.5 items-center justify-between">
+      <div className="mb-5 rounded-2xl p-5 bg-theme-surface border border-theme-border flex flex-wrap gap-2.5 items-center justify-between">
         <div className="flex items-center gap-3">
           <Skeleton className="h-10 w-10 rounded-2xl" />
           <div className="space-y-1">
@@ -38,7 +38,7 @@ export const DashboardSkeleton: React.FC = () => {
       {/* 3-Column Bento Grid Shell */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6">
         {/* Tile A: Hero Balance & Safe Daily Spend (Col-Span 7) */}
-        <div className="lg:col-span-7 rounded-[28px] p-6 sm:p-8 bg-theme-surface/70 border border-theme-border/40 min-h-[340px] flex flex-col justify-between">
+        <div className="lg:col-span-7 rounded-2xl p-6 sm:p-8 bg-theme-surface border border-theme-border min-h-[340px] flex flex-col justify-between">
           <div className="flex justify-between items-center">
             <Skeleton className="h-6 w-24 rounded-full" />
             <Skeleton className="h-8 w-8 rounded-full" />
@@ -59,7 +59,7 @@ export const DashboardSkeleton: React.FC = () => {
         </div>
 
         {/* Tile B: 30-Day Velocity Pacing Sparkline (Col-Span 5) */}
-        <div className="lg:col-span-5 rounded-[28px] p-6 sm:p-8 bg-theme-surface/70 border border-theme-border/40 min-h-[340px] flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-2xl p-6 sm:p-8 bg-theme-surface border border-theme-border min-h-[340px] flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <div className="space-y-1.5">
               <Skeleton className="h-3.5 w-28 rounded-md" />
@@ -75,7 +75,7 @@ export const DashboardSkeleton: React.FC = () => {
         </div>
 
         {/* Tile D: Recent Activity Ledger (Col-Span 8) */}
-        <div className="lg:col-span-8 rounded-[24px] p-6 bg-theme-surface/70 border border-theme-border/40 space-y-4">
+        <div className="lg:col-span-8 rounded-2xl p-6 bg-theme-surface border border-theme-border space-y-4">
           <div className="flex justify-between items-center pb-2 border-b border-theme-border/20">
             <Skeleton className="h-5 w-32 rounded-md" />
             <Skeleton className="h-4 w-16 rounded-md" />
@@ -97,7 +97,7 @@ export const DashboardSkeleton: React.FC = () => {
         </div>
 
         {/* Tile E: Upcoming Subscriptions & Split Hub (Col-Span 4) */}
-        <div className="lg:col-span-4 rounded-[24px] p-6 bg-theme-surface/70 border border-theme-border/40 space-y-5">
+        <div className="lg:col-span-4 rounded-2xl p-6 bg-theme-surface border border-theme-border space-y-5">
           <div className="space-y-3">
             <Skeleton className="h-4 w-32 rounded-md" />
             <div className="p-3.5 rounded-xl bg-theme-base/60 border border-theme-border/30 space-y-2">

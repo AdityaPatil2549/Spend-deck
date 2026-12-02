@@ -23,7 +23,7 @@ export default function CategoriesPage() {
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 pb-20 custom-scrollbar">
-        <div className="max-w-3xl mx-auto bg-theme-surface p-6 rounded-3xl border border-theme-border shadow-sm">
+        <div className="max-w-3xl mx-auto bg-theme-surface p-6 rounded-2xl border border-theme-border/60 shadow-sm">
           <p className="text-theme-secondary text-sm mb-6">
             Create custom categories to organize your transactions exactly how you want.
           </p>

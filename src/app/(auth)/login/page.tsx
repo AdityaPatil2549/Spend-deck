@@ -431,27 +431,27 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-                    <span className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-zinc-300' : 'text-slate-800'}`}>
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span className={`text-xs font-semibold ${isDark ? 'text-zinc-300' : 'text-slate-800'}`}>
                       Interactive Bill Splitter
                     </span>
                   </div>
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                    isDark ? 'bg-zinc-800 border-zinc-700 text-emerald-400' : 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${
+                    isDark ? 'bg-zinc-800 border-zinc-700 text-emerald-400' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   }`}>
-                    Live Math
+                    Live Preview
                   </span>
                 </div>
 
                 {/* Amount Slider Container */}
-                <div className={`p-3 rounded-2xl border transition-colors flex items-center justify-between gap-3 ${
-                  isDark ? 'bg-zinc-950/70 border-white/5' : 'bg-slate-50 border-slate-200/90'
+                <div className={`p-3 rounded-xl border transition-colors flex items-center justify-between gap-3 ${
+                  isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-slate-50 border-slate-200'
                 }`}>
                   <div>
-                    <span className={`text-[10px] font-medium ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
+                    <span className={`text-xs font-medium ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
                       Total Expense
                     </span>
-                    <div className={`text-xl sm:text-2xl font-black font-mono tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    <div className={`text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
                       ₹{billAmount}
                     </div>
                   </div>
@@ -470,19 +470,19 @@ export default function LoginPage() {
                       aria-label="Adjust bill amount"
                     />
 
-                    {/* Flatmates Selector Pills */}
+                    {/* Flatmates Selector */}
                     <div className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs shrink-0 ${
-                      isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-slate-300'
+                      isDark ? 'bg-zinc-900 border-zinc-700' : 'bg-white border-slate-300'
                     }`}>
-                      <Users className="w-3 h-3 text-emerald-500" />
-                      <span className={`text-[10px] ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Split:</span>
+                      <Users className="w-3.5 h-3.5 text-emerald-500" />
+                      <span className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Split:</span>
                       <select
                         id="demo-roommate-count"
                         name="demoRoommateCount"
                         aria-label="Number of flatmates"
                         value={roommateCount}
                         onChange={(e) => setRoommateCount(Number(e.target.value))}
-                        className={`bg-transparent text-xs font-bold focus:outline-none cursor-pointer ${
+                        className={`bg-transparent text-xs font-semibold focus:outline-none cursor-pointer ${
                           isDark ? 'text-emerald-400' : 'text-emerald-800'
                         }`}
                       >
@@ -497,11 +497,11 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Roommate Cards with Colorful Avatars (Real Life Metaphor) */}
+              {/* Roommate Cards */}
               <div className="space-y-1.5">
-                <div className={`flex items-center justify-between text-[11px] ${isDark ? 'text-zinc-400' : 'text-slate-700'}`}>
+                <div className={`flex items-center justify-between text-xs ${isDark ? 'text-zinc-400' : 'text-slate-700'}`}>
                   <span>Tap any person to toggle settled status:</span>
-                  <span className={`font-mono text-xs ${isDark ? 'font-bold text-emerald-400' : 'font-extrabold text-emerald-800'}`}>
+                  <span className={`font-mono text-xs font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-800'}`}>
                     ₹{perPersonAmount} each
                   </span>
                 </div>
@@ -513,39 +513,39 @@ export default function LoginPage() {
                       type="button"
                       whileTap={{ scale: 0.96 }}
                       onClick={() => !rm.isSelf && toggleRoommateStatus(rm.id)}
-                      className={`p-2 rounded-2xl border transition-all text-left relative overflow-hidden flex flex-col justify-between ${
+                      className={`p-2.5 rounded-xl border transition-colors text-left flex flex-col justify-between ${
                         rm.status === 'paid'
                           ? isDark 
                             ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' 
                             : 'bg-emerald-50 border-emerald-300 text-emerald-950'
                           : isDark
-                            ? 'bg-zinc-950/60 border-amber-500/25 text-amber-200 hover:border-amber-400/40'
-                            : 'bg-amber-50/90 border-amber-300 text-amber-950 hover:border-amber-400'
+                            ? 'bg-zinc-950 border-amber-500/30 text-amber-200 hover:border-amber-400/50'
+                            : 'bg-amber-50 border-amber-300 text-amber-950 hover:border-amber-400'
                       } ${!rm.isSelf ? 'cursor-pointer' : 'cursor-default'}`}
                     >
                       <div className="flex items-center justify-between gap-1 w-full">
-                        <div className={`w-5 h-5 rounded-md flex items-center justify-center text-[9px] font-bold ${
+                        <div className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-semibold ${
                           rm.status === 'paid'
-                            ? isDark ? 'bg-emerald-500 text-zinc-950' : 'bg-emerald-600 text-white'
-                            : isDark ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-amber-600 text-white'
+                            ? isDark ? 'bg-emerald-600 text-white' : 'bg-emerald-700 text-white'
+                            : isDark ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-amber-700 text-white'
                         }`}>
-                          {rm.avatar}
+                          {rm.avatar.slice(0, 1)}
                         </div>
-                        <span className={`text-[9px] font-semibold flex items-center gap-0.5 ${
+                        <span className={`text-xs font-medium flex items-center gap-0.5 ${
                           rm.status === 'paid' 
-                            ? isDark ? 'text-emerald-400' : 'text-emerald-800 font-bold' 
-                            : isDark ? 'text-amber-400' : 'text-amber-800 font-bold'
+                            ? isDark ? 'text-emerald-400' : 'text-emerald-800 font-semibold' 
+                            : isDark ? 'text-amber-400' : 'text-amber-800 font-semibold'
                         }`}>
-                          {rm.status === 'paid' && <Check className="w-2.5 h-2.5" />}
+                          {rm.status === 'paid' && <Check className="w-3 h-3" />}
                           {rm.method}
                         </span>
                       </div>
 
                       <div className="mt-1.5">
-                        <div className={`text-[10px] font-medium truncate ${isDark ? 'text-zinc-300' : 'text-slate-800'}`}>
+                        <div className={`text-xs font-medium truncate ${isDark ? 'text-zinc-300' : 'text-slate-800'}`}>
                           {rm.name}
                         </div>
-                        <div className={`text-xs font-bold font-mono tracking-tight mt-0.5 ${isDark ? 'text-white' : 'text-slate-950'}`}>
+                        <div className={`text-xs font-semibold font-mono tracking-tight mt-0.5 ${isDark ? 'text-white' : 'text-slate-950'}`}>
                           ₹{perPersonAmount}
                         </div>
                       </div>
@@ -555,13 +555,13 @@ export default function LoginPage() {
               </div>
 
               {/* Monthly Safe Allowance Runway Gauge */}
-              <div className={`pt-2 border-t space-y-1.5 ${isDark ? 'border-white/5' : 'border-slate-200/80'}`}>
+              <div className={`pt-2 border-t space-y-1.5 ${isDark ? 'border-zinc-800' : 'border-slate-200'}`}>
                 <div className="flex items-center justify-between text-xs">
                   <span className={`font-medium ${isDark ? 'text-zinc-400' : 'text-slate-700'}`}>
                     Remaining Daily Allowance
                   </span>
-                  <span className={`font-mono text-xs ${isDark ? 'font-bold text-emerald-400' : 'font-extrabold text-emerald-800'}`}>
-                    ₹{safeDailyRunway} <span className={`font-normal text-[10px] ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>/ day safe</span>
+                  <span className={`font-mono text-xs font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-800'}`}>
+                    ₹{safeDailyRunway} <span className={`font-normal text-xs ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>/ day</span>
                   </span>
                 </div>
                 
@@ -1075,13 +1075,11 @@ export default function LoginPage() {
       {/* Password Reset Modal */}
       <Dialog open={showResetDialog} onOpenChange={setShowResetDialog}>
         <DialogContent
-          className={`max-w-sm rounded-3xl p-6 space-y-4 overflow-hidden ${
-            isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-slate-200'
+          className={`max-w-sm rounded-2xl p-6 space-y-4 ${
+            isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-slate-200'
           }`}
         >
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
-
-          <DialogHeader className={`pb-2 border-b text-left ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+          <DialogHeader className={`pb-2 border-b text-left ${isDark ? 'border-zinc-800' : 'border-slate-200'}`}>
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
                 <KeyRound className="w-4 h-4" />
@@ -1130,7 +1128,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isResetLoading}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 text-zinc-950 transition-all shadow-md disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isResetLoading ? 'Sending...' : 'Send Link'}
               </button>
@@ -1142,8 +1140,8 @@ export default function LoginPage() {
       {/* Legal & Privacy Modal */}
       <Dialog open={!!legalModal} onOpenChange={(open) => { if (!open) setLegalModal(null); }}>
         <DialogContent
-          className={`max-w-lg max-h-[80vh] overflow-y-auto rounded-3xl p-6 space-y-4 ${
-            isDark ? 'bg-zinc-900 border-white/10' : 'bg-white border-slate-200'
+          className={`max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl p-6 space-y-4 ${
+            isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-slate-200'
           }`}
         >
           <DialogHeader className={`pb-3 border-b text-left ${isDark ? 'border-white/10' : 'border-slate-200'}`}>

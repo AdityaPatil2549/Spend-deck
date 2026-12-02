@@ -128,7 +128,7 @@ export default function CalendarPage() {
             <Skeleton key={i} className="h-24 rounded-2xl" />
           ))}
         </div>
-        <Skeleton className="h-[480px] w-full rounded-3xl" />
+        <Skeleton className="h-[480px] w-full rounded-2xl" />
       </div>
     );
   }
@@ -226,7 +226,7 @@ export default function CalendarPage() {
         </div>
 
         {/* Intensity Legend Bar */}
-        <div className="glass-panel p-3 sm:p-4 rounded-2xl border border-theme-border/30 mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-theme-surface p-3 sm:p-4 rounded-2xl border border-theme-border mb-4 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
           <span className="font-semibold text-theme-secondary">Spending Intensity Index:</span>
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1.5 text-theme-secondary">

@@ -12,7 +12,7 @@ const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: { payl
   if (!active || !payload?.length) return null;
   const data = payload[0].payload;
   return (
-    <div className="bg-theme-surface/95 backdrop-blur-md rounded-2xl px-3.5 py-2.5 shadow-xl border border-theme-border flex flex-col gap-1 z-30">
+    <div className="bg-theme-surface rounded-2xl px-3.5 py-2.5 shadow-lg border border-theme-border flex flex-col gap-1 z-30">
       <div className="flex items-center gap-2">
         <CategoryIcon iconName={data.icon} size={14} className="text-theme-secondary" />
         <p className="text-sm font-semibold text-theme-primary">
@@ -60,7 +60,7 @@ export const DonutChart = () => {
         return {
           categoryId,
           categoryName: cat?.name ?? 'Misc',
-          emoji: cat?.emoji ?? '📦',
+          emoji: cat?.emoji ?? '',
           icon: cat?.icon ?? 'Package',
           color: cat?.color ?? '#6b7280',
           amount,
@@ -126,11 +126,11 @@ export const DonutChart = () => {
           <p className="text-xs text-theme-tertiary uppercase tracking-wider font-semibold mb-0.5 truncate max-w-[130px] text-center">
             {activeItem ? activeItem.categoryName : 'Total spent'}
           </p>
-          <p className="text-2xl font-extrabold text-theme-primary font-mono tabular-nums">
+          <p className="text-2xl font-bold text-theme-primary font-mono tabular-nums">
             {formatCurrency(activeItem ? activeItem.amount : totalSpent)}
           </p>
           {activeItem && (
-            <span className="text-[11px] font-mono text-theme-accent font-semibold mt-0.5 animate-in fade-in">
+            <span className="text-xs font-mono text-theme-accent font-semibold mt-0.5 animate-in fade-in">
               {activeItem.percentage.toFixed(1)}% of total
             </span>
           )}

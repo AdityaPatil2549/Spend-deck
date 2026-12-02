@@ -130,7 +130,7 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
         </div>
       </div>
 
-      {/* Metrics Split & Cashew-style Progress Bar with Vertical "Today" Pace Needle */}
+      {/* Metrics Split & Progress Bar with Vertical "Today" Pace Needle */}
       <div className="relative z-10 space-y-3 pt-4 border-t border-theme-border/30">
         <div className="flex justify-between text-xs tabular-nums gap-2 flex-wrap">
           <span className="text-theme-secondary flex items-center gap-1">
@@ -161,7 +161,7 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
             style={{ left: `${monthProgressPct}%` }}
             title={`Day ${currentDay} of ${daysInMonth} (${monthProgressPct}% through month)`}
           >
-            <span className="px-1.5 py-0.5 rounded bg-theme-primary text-theme-on-primary text-[9px] font-mono font-bold leading-none shadow-sm whitespace-nowrap">
+            <span className="px-1.5 py-0.5 rounded bg-theme-primary text-theme-on-primary text-xs font-mono font-semibold leading-none shadow-sm whitespace-nowrap">
               Today · D{currentDay}
             </span>
           </div>

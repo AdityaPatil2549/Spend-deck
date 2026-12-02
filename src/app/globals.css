@@ -1037,18 +1037,6 @@
     background: var(--gradient-hero-danger);
   }
 
-  .glass {
-    background: rgb(var(--theme-surface) / 0.94);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgb(var(--theme-border) / 0.6);
-  }
-
-  .glass-panel {
-    background: rgb(var(--theme-surface));
-    border: 1px solid rgb(var(--theme-border) / 0.6);
-  }
-
   .hover-elevate {
     transition: border-color 0.15s ease, background-color 0.15s ease;
   }

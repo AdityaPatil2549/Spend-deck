@@ -182,8 +182,8 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
         </div>
 
         <div className="pt-2 text-center">
-          <p className="text-[11px] text-theme-secondary">
-            Exports are compiled 100% on device for maximum student privacy.
+          <p className="text-xs text-theme-secondary">
+            Exports are generated locally on your device.
           </p>
         </div>
       </DialogContent>

@@ -90,19 +90,19 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
   };
 
   return (
-    <div className="w-full rounded-[28px] p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm space-y-5">
+    <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-5">
       {/* Header */}
-      <div className="flex justify-between items-center pb-3 border-b border-theme-border/30">
+      <div className="flex justify-between items-center pb-3 border-b border-theme-border/40">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">
-            <Target className="w-4 h-4 stroke-[2.2]" />
+            <Target className="w-4 h-4 stroke-[2]" />
           </div>
           <div>
-            <h3 className="font-sans text-base font-bold text-theme-primary tracking-tight">
-              Savings Targets & Milestones
+            <h3 className="font-sans text-base font-semibold text-theme-primary tracking-tight">
+              Savings Targets &amp; Milestones
             </h3>
             <p className="text-xs text-theme-secondary">
-              Gamified discipline for laptops, travel & emergency funds
+              Track progress toward laptops, travel, and emergency funds
             </p>
           </div>
         </div>
@@ -110,9 +110,9 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-primary text-theme-on-primary text-xs font-semibold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-primary text-theme-on-primary text-xs font-semibold hover:opacity-90 active:scale-95 transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+          <Plus className="w-3.5 h-3.5 stroke-[2]" />
           <span>New Target</span>
         </button>
       </div>
@@ -122,8 +122,8 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
         <div className="py-8 text-center text-xs text-theme-secondary space-y-2">
           <Trophy className="w-8 h-8 mx-auto text-theme-border" />
           <p className="font-semibold text-theme-primary">No savings milestones configured yet</p>
-          <p className="max-w-xs mx-auto text-[11px]">
-            Set target savings for semester fees, travel, or new gadgets to stay motivated.
+          <p className="max-w-xs mx-auto text-xs">
+            Set target savings for semester fees, travel, or gadgets.
           </p>
         </div>
       ) : (
@@ -135,31 +135,31 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
             return (
               <div
                 key={goal.id}
-                className="p-4 rounded-2xl bg-theme-base/70 border border-theme-border/40 space-y-3 flex flex-col justify-between"
+                className="p-4 rounded-xl bg-theme-base border border-theme-border/50 space-y-3 flex flex-col justify-between"
               >
                 <div className="flex justify-between items-start">
                   <div className="min-w-0">
-                    <span className="text-[10px] font-semibold text-theme-accent uppercase tracking-wider block">
+                    <span className="text-xs font-medium text-theme-accent block">
                       {goal.category || 'Target'}
                     </span>
-                    <h4 className="font-bold text-sm text-theme-primary truncate mt-0.5">
+                    <h4 className="font-semibold text-sm text-theme-primary truncate mt-0.5">
                       {goal.name}
                     </h4>
                   </div>
-                  <span className="text-xs font-bold text-theme-primary tabular-nums">
+                  <span className="text-xs font-semibold text-theme-primary tabular-nums">
                     {pct}%
                   </span>
                 </div>
 
                 {/* Progress Bar */}
                 <div className="space-y-1">
-                  <div className="w-full h-2 rounded-full bg-theme-elevated/70 overflow-hidden">
+                  <div className="w-full h-2 rounded-full bg-theme-elevated overflow-hidden">
                     <div
                       className="h-full rounded-full bg-theme-accent transition-all duration-500"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[11px] text-theme-secondary tabular-nums">
+                  <div className="flex justify-between text-xs text-theme-secondary tabular-nums">
                     <span>{formatCurrency(goal.currentAmount)}</span>
                     <span>Target: {formatCurrency(goal.targetAmount)}</span>
                   </div>

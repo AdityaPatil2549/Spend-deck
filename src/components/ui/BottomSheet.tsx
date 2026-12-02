@@ -156,7 +156,7 @@ export const BottomSheet = ({ isOpen, onClose, title, children }: BottomSheetPro
               aria-label={title ?? 'Transaction modal'}
             >
               <div
-                className="bg-theme-base rounded-t-[2rem] md:rounded-3xl shadow-2xl md:border md:border-theme-border/50 pb-safe md:pb-0 overflow-hidden flex flex-col"
+                className="bg-theme-base rounded-t-2xl md:rounded-2xl shadow-xl md:border md:border-theme-border/60 pb-safe md:pb-0 overflow-hidden flex flex-col"
                 style={{ maxHeight: viewportHeight ? `${viewportHeight * 0.9}px` : '90dvh' }}
               >
                 {/* Drag Handle (Mobile only — drag is bound strictly here so inputs stay selectable) */}

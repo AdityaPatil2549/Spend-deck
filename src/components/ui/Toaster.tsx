@@ -16,7 +16,7 @@ export const Toaster = () => {
       closeButton
       toastOptions={{
         className:
-          'rounded-2xl border border-theme-border/60 bg-theme-surface/95 text-theme-primary shadow-2xl backdrop-blur-md font-sans text-sm',
+          'rounded-2xl border border-theme-border bg-theme-surface text-theme-primary shadow-lg font-sans text-sm',
       }}
     />
   );

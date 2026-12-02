@@ -48,7 +48,7 @@ export const TransactionSkeletonGroup = ({ count = 4 }: { count?: number }) => (
 
 /** Skeleton preset for the budget hero card */
 export const BudgetHeroSkeleton = () => (
-  <div className="glass-panel rounded-3xl p-8 space-y-6 border border-theme-border/30">
+  <div className="bg-theme-surface rounded-2xl p-8 space-y-6 border border-theme-border">
     <div className="flex justify-between items-center">
       <Skeleton className="h-4 w-28 rounded-full" />
       <Skeleton className="h-6 w-20 rounded-full" />

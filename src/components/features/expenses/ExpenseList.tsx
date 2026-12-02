@@ -81,7 +81,7 @@ export const ExpenseList = ({
       {dayGroups.map((group) => (
         <div key={group.dateKey} className="space-y-2">
           {/* Sticky day header */}
-          <div className="flex items-center justify-between px-3 sm:px-4 py-1.5 sticky top-0 z-10 bg-theme-base/90 backdrop-blur-md">
+          <div className="flex items-center justify-between px-3 sm:px-4 py-1.5 sticky top-0 z-10 bg-theme-base/95">
             <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider">
               {group.label}
             </span>
@@ -91,7 +91,7 @@ export const ExpenseList = ({
           </div>
 
           {/* Unified Inset Group */}
-          <div className="rounded-2xl border border-theme-border/40 bg-theme-surface/70 backdrop-blur-sm overflow-hidden mx-1 sm:mx-4 divide-y divide-theme-border/25 shadow-sm">
+          <div className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden mx-1 sm:mx-4 divide-y divide-theme-border/40 shadow-sm">
             <AnimatePresence initial={false}>
               {group.expenses.map((expense) => (
                 <ExpenseListItem

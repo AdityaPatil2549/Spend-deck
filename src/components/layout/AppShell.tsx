@@ -21,7 +21,6 @@ interface AppShellProps {
 
 import { AppDownloadSheet } from '@/components/shared/AppDownloadSheet';
 import { OfflineIndicator } from '@/components/shared/OfflineIndicator';
-import { DynamicBackground } from '@/components/ui/motion/DynamicBackground';
 import { ExpenseItemSkeleton, BudgetHeroSkeleton } from '@/components/ui/Skeleton';
 import { Sidebar } from './Sidebar';
 import { TopAppBar } from './TopAppBar';
@@ -74,8 +73,7 @@ export const AppShell = ({ children }: AppShellProps) => {
 
   if (!isHydrated) {
     return (
-      <div className="min-h-[100dvh] flex flex-col w-full overflow-hidden relative">
-        <DynamicBackground />
+      <div className="min-h-[100dvh] flex flex-col w-full overflow-hidden relative bg-theme-base">
         <div className="flex-1 w-full max-w-5xl mx-auto p-4 md:p-8 pt-12 md:pt-16 flex flex-col gap-8 opacity-60">
           <BudgetHeroSkeleton />
           <div className="space-y-4">
@@ -91,8 +89,6 @@ export const AppShell = ({ children }: AppShellProps) => {
 
   return (
     <div className="h-[100dvh] min-h-[100dvh] flex w-full overflow-hidden relative bg-theme-base text-theme-primary">
-      <DynamicBackground />
-      
       {/* Desktop Sidebar (Persistent on md+ screens) */}
       <div className="hidden md:flex w-64 flex-shrink-0 h-full">
         <Sidebar className="w-full h-full" />

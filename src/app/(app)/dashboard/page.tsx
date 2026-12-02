@@ -133,7 +133,7 @@ export default function DashboardPage() {
             <Link
               key={acc.id}
               href="/accounts"
-              className="group glass-panel bg-theme-surface border border-theme-border hover:border-theme-accent/40 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 transition-all"
+              className="group bg-theme-surface border border-theme-border hover:border-theme-accent/40 rounded-2xl px-3.5 py-2.5 flex items-center gap-3 transition-all"
             >
               <div
                 className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
@@ -145,7 +145,7 @@ export default function DashboardPage() {
                 {isCash ? <Banknote className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
               </div>
               <div className="min-w-0">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-theme-secondary truncate">
+                <span className="block text-xs font-semibold text-theme-secondary truncate">
                   {acc.name}
                 </span>
                 <span className="block text-sm font-mono font-bold text-theme-primary tabular-nums truncate">
@@ -158,14 +158,14 @@ export default function DashboardPage() {
 
         <Link
           href="/accounts"
-          className="col-span-2 sm:col-span-1 group glass-panel bg-theme-elevated/50 border border-theme-border hover:border-theme-accent/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all"
+          className="col-span-2 sm:col-span-1 group bg-theme-elevated border border-theme-border hover:border-theme-accent/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-theme-primary/10 text-theme-primary flex items-center justify-center shrink-0">
               <Wallet className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-theme-secondary truncate">
+              <span className="block text-xs font-semibold text-theme-secondary truncate">
                 Total Savings
               </span>
               <span className="block text-sm font-mono font-bold text-theme-primary tabular-nums truncate">
@@ -205,7 +205,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Tile D: Recent Activity Ledger (Col-Span 8) */}
-        <div className="lg:col-span-8 flex flex-col justify-between rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm min-h-[350px]">
+        <div className="lg:col-span-8 flex flex-col justify-between rounded-2xl p-6 sm:p-7 bg-theme-surface border border-theme-border shadow-sm min-h-[350px]">
           <div>
             <div className="flex justify-between items-center mb-4 pb-3 border-b border-theme-border/30">
               <div>
@@ -236,7 +236,7 @@ export default function DashboardPage() {
                 onAction={() => openBottomSheet()}
               />
             ) : (
-              <div className="rounded-2xl border border-theme-border/40 bg-theme-base/50 backdrop-blur-sm overflow-hidden divide-y divide-theme-border/25 shadow-sm">
+              <div className="rounded-2xl border border-theme-border bg-theme-base overflow-hidden divide-y divide-theme-border/40 shadow-sm">
                 {recentExpenses.map((expense) => {
                   const { originalExpense, ...cardProps } = expense;
                   return (

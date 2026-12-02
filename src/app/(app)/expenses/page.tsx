@@ -193,10 +193,10 @@ export default function ExpensesPage() {
         {/* Page Header & Filters */}
         <div className="max-w-6xl mx-auto mb-8">
           <div className="mb-6">
-            <span className="text-[11px] font-sans font-semibold tracking-wider text-theme-accent uppercase px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20">
+            <span className="text-xs font-sans font-semibold text-theme-accent px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20">
               Monthly Ledger
             </span>
-            <h1 className="font-sans text-2xl sm:text-3xl font-extrabold text-theme-primary tracking-tight mt-1">
+            <h1 className="font-sans text-2xl sm:text-3xl font-bold text-theme-primary tracking-tight mt-1">
               Budget & Overview
             </h1>
             <p className="text-xs text-theme-secondary mt-0.5">
@@ -248,11 +248,11 @@ export default function ExpensesPage() {
  </div>
  </div>
 
- {/* Bento Grid Context / Summary */}
+ {/* Summary Grid */}
  <AnimatedGroup preset="scale" className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
- <div className="rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between relative overflow-hidden group">
- <span className="font-sans text-xs font-semibold text-theme-secondary uppercase tracking-wider mb-2">Total Spent</span>
- <span className="font-sans text-3xl sm:text-4xl font-extrabold text-theme-primary flex items-baseline tracking-tight tabular-nums">
+ <div className="rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
+ <span className="font-sans text-xs font-medium text-theme-secondary mb-2">Total Spent</span>
+ <span className="font-sans text-3xl sm:text-4xl font-semibold text-theme-primary flex items-baseline tracking-tight tabular-nums">
  {CURRENCY_SYMBOL}<AnimatedNumber value={Math.floor(totalSpent)} />{totalFrac && <span className="text-xl text-theme-tertiary">{totalFrac}</span>}
  </span>
  <div className="mt-4 flex items-center gap-1.5 text-xs text-theme-secondary">
@@ -261,9 +261,9 @@ export default function ExpensesPage() {
  </div>
  </div>
  
- <div className="rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between relative overflow-hidden group">
- <span className="font-sans text-xs font-semibold text-theme-secondary uppercase tracking-wider mb-2">Top Category</span>
- <span className="font-sans text-2xl font-bold text-theme-primary mb-1 truncate">{topCategory.name}</span>
+ <div className="rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
+ <span className="font-sans text-xs font-medium text-theme-secondary mb-2">Top Category</span>
+ <span className="font-sans text-2xl font-semibold text-theme-primary mb-1 truncate">{topCategory.name}</span>
  <span className="font-sans text-base font-semibold text-theme-accent flex items-baseline gap-0 tabular-nums font-mono">
  {CURRENCY_SYMBOL}<AnimatedNumber value={Math.floor(topCategory.amount)} />{topFrac}
  </span>
@@ -274,10 +274,10 @@ export default function ExpensesPage() {
  </div>
  </div>
  
- {/* Safe-Spend Odometer */}
- <div className="rounded-3xl p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm flex flex-col justify-between relative overflow-hidden group">
- <span className="font-sans text-xs font-semibold text-theme-secondary uppercase tracking-wider mb-2">Safe Daily Spend</span>
- <span className="font-sans text-3xl sm:text-4xl font-extrabold text-theme-primary flex items-baseline tracking-tight tabular-nums">
+ {/* Safe-Spend Limit */}
+ <div className="rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
+ <span className="font-sans text-xs font-medium text-theme-secondary mb-2">Safe Daily Spend</span>
+ <span className="font-sans text-3xl sm:text-4xl font-semibold text-theme-primary flex items-baseline tracking-tight tabular-nums">
  {formatCurrency(financialSummary.safeDailySpend)}
  </span>
  <div className="mt-auto pt-4 flex items-center justify-between">
@@ -288,7 +288,7 @@ export default function ExpensesPage() {
  </div>
  </AnimatedGroup>
 
- {/* Transactions List (Curated Editorial Style) */}
+ {/* Transactions List */}
  <div className="max-w-6xl mx-auto">
  <div className="flex items-center justify-between mb-8">
  <h3 className="font-headline text-2xl text-theme-primary">Activity</h3>
@@ -348,7 +348,7 @@ export default function ExpensesPage() {
                       </span>
                     </div>
 
-                    <div className="rounded-2xl border border-theme-border/40 bg-theme-surface/70 backdrop-blur-sm overflow-hidden divide-y divide-theme-border/25 shadow-sm">
+                    <div className="rounded-2xl border border-theme-border/60 bg-theme-surface overflow-hidden divide-y divide-theme-border/30 shadow-sm">
                       {dayExpenses.map((expense) => {
                         const cat = categoriesMap.get(expense.categoryId) || categoriesMap.get(DEFAULT_CATEGORY_ID);
                         return (

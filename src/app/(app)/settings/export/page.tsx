@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useAuthGuard } from '@/hooks/useAuth';
 import { useStore } from '@/store';
 import { ArrowLeft, Download, Calendar as CalendarIcon, FileSpreadsheet, FileDown } from 'lucide-react';
-import { TextEffect } from '@/components/ui/motion/text-effect';
 import { AnimatedGroup } from '@/components/ui/motion/animated-group';
 import { expenseRepository } from '@/lib/repositories';
 import { exportExpensesToCsv } from '@/lib/export/csvExport';
@@ -173,36 +172,36 @@ export default function ExportPage() {
   return (
     <div className="bg-theme-base min-h-screen text-theme-primary font-body pb-32">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-theme-base/80 backdrop-blur-xl border-b border-theme-border/30">
+      <header className="sticky top-0 z-20 bg-theme-base border-b border-theme-border/50">
         <div className="px-4 h-16 flex items-center justify-between max-w-2xl mx-auto w-full">
           <button 
             type="button"
             aria-label="Go back"
             onClick={() => router.back()}
-            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-theme-surface-hover active:scale-95 transition-all"
+            className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-theme-surface-hover active:scale-95 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5 text-theme-primary" />
           </button>
-          <h1 className="text-lg font-medium tracking-tight">Export Reports</h1>
+          <h1 className="text-lg font-semibold tracking-tight">Export Reports</h1>
           <div className="w-10" />
         </div>
       </header>
 
       <main className="px-6 pt-8 max-w-2xl mx-auto w-full">
-        <div className="mb-10 text-center flex flex-col items-center">
-          <div className="w-20 h-20 rounded-full bg-theme-accent/10 flex items-center justify-center mb-6 border border-theme-accent/20">
-            <FileSpreadsheet className="w-10 h-10 text-theme-accent" />
+        <div className="mb-8 text-center flex flex-col items-center">
+          <div className="w-14 h-14 rounded-2xl bg-theme-accent/10 flex items-center justify-center mb-4 border border-theme-accent/25">
+            <FileSpreadsheet className="w-7 h-7 text-theme-accent" />
           </div>
-          <TextEffect as="h2" preset="fade" className="font-display text-3xl font-medium text-theme-primary mb-3">
+          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-theme-primary mb-2">
             Download your data
-          </TextEffect>
-          <TextEffect as="p" preset="fade" delay={0.1} className="text-theme-secondary">
+          </h2>
+          <p className="text-sm text-theme-secondary max-w-md">
             Export your transaction history as a CSV spreadsheet or PDF statement for Excel, Google Sheets, or Numbers.
-          </TextEffect>
+          </p>
         </div>
 
         <div className="space-y-6">
-          <div className="bg-theme-surface border border-theme-border/50 rounded-3xl p-6">
+          <div className="bg-theme-surface border border-theme-border/60 rounded-2xl p-6 shadow-sm">
             <h3 className="font-medium text-theme-primary mb-4 flex items-center gap-2">
               <CalendarIcon className="w-5 h-5 text-theme-secondary" />
               Select Date Range

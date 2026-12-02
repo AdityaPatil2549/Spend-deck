@@ -57,14 +57,14 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
   return (
     <div className="space-y-6">
       {/* Chart 1: 30-Day Cumulative Trajectory */}
-      <div className="w-full rounded-[28px] p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm space-y-4">
+      <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-4">
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">
-              <Flame className="w-4 h-4 stroke-[2.2]" />
+              <Flame className="w-4 h-4 stroke-[2]" />
             </div>
             <div>
-              <h3 className="font-sans text-base font-bold text-theme-primary tracking-tight">
+              <h3 className="font-sans text-base font-semibold text-theme-primary tracking-tight">
                 Cumulative Burn Trajectory
               </h3>
               <p className="text-xs text-theme-secondary">
@@ -74,8 +74,8 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
           </div>
 
           <div className="text-right">
-            <span className="text-[11px] text-theme-secondary block">Projected Total</span>
-            <strong className="text-xs font-bold text-theme-primary tabular-nums">
+            <span className="text-xs text-theme-secondary block">Projected Total</span>
+            <strong className="text-xs font-semibold text-theme-primary tabular-nums">
               {formatCurrency(velocityStats.projectedMonthEnd)}
             </strong>
           </div>
@@ -125,7 +125,7 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
               <Line
                 type="monotone"
                 dataKey="projected"
-                stroke="#06b6d4"
+                stroke="rgb(var(--theme-accent))"
                 strokeWidth={2}
                 strokeDasharray="4 4"
                 dot={false}
@@ -136,21 +136,21 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
 
         {/* Trajectory Sub-Metrics */}
         <div className="grid grid-cols-3 gap-3 pt-3 border-t border-theme-border/30 text-xs">
-          <div className="p-2.5 rounded-xl bg-theme-base/60 border border-theme-border/30">
-            <span className="text-[10px] text-theme-secondary block">Daily Average</span>
-            <strong className="text-theme-primary font-bold tabular-nums">
+          <div className="p-2.5 rounded-xl bg-theme-base border border-theme-border/50">
+            <span className="text-xs text-theme-secondary block">Daily Average</span>
+            <strong className="text-theme-primary font-semibold tabular-nums">
               {formatCurrency(velocityStats.dailyBurn)}/day
             </strong>
           </div>
-          <div className="p-2.5 rounded-xl bg-theme-base/60 border border-theme-border/30">
-            <span className="text-[10px] text-theme-secondary block">Safe Allowance</span>
-            <strong className="text-theme-primary font-bold tabular-nums">
+          <div className="p-2.5 rounded-xl bg-theme-base border border-theme-border/50">
+            <span className="text-xs text-theme-secondary block">Safe Allowance</span>
+            <strong className="text-theme-primary font-semibold tabular-nums">
               {formatCurrency(velocityStats.safeDailyAllowance)}/day
             </strong>
           </div>
-          <div className="p-2.5 rounded-xl bg-theme-base/60 border border-theme-border/30">
-            <span className="text-[10px] text-theme-secondary block">Peak Spend Day</span>
-            <strong className="text-theme-primary font-bold">
+          <div className="p-2.5 rounded-xl bg-theme-base border border-theme-border/50">
+            <span className="text-xs text-theme-secondary block">Peak Spend Day</span>
+            <strong className="text-theme-primary font-semibold">
               {dayOfWeekStats.peakDay} ({formatCurrency(dayOfWeekStats.peakAmount)})
             </strong>
           </div>
@@ -158,7 +158,7 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
       </div>
 
       {/* Chart 2: 6-Month Multi-Month Historical Bar Chart */}
-      <div className="w-full rounded-[28px] p-6 sm:p-7 bg-theme-surface/70 border border-theme-border/60 shadow-sm space-y-4">
+      <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-4">
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">

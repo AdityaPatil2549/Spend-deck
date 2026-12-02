@@ -19,7 +19,7 @@ export const AnalyticsSkeleton: React.FC = () => {
       <div className="space-y-6">
         {/* Row 1: Health Gauge & Donut */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-6 rounded-[28px] p-7 bg-theme-surface/70 border border-theme-border/40 min-h-[300px] flex flex-col justify-between">
+          <div className="lg:col-span-6 rounded-2xl p-7 bg-theme-surface border border-theme-border min-h-[300px] flex flex-col justify-between">
             <div className="flex justify-between items-center">
               <Skeleton className="h-6 w-36 rounded-md" />
               <Skeleton className="h-6 w-20 rounded-full" />
@@ -28,7 +28,7 @@ export const AnalyticsSkeleton: React.FC = () => {
             <Skeleton className="h-10 w-full rounded-xl" />
           </div>
 
-          <div className="lg:col-span-6 rounded-[28px] p-7 bg-theme-surface/70 border border-theme-border/40 min-h-[300px] flex flex-col justify-between">
+          <div className="lg:col-span-6 rounded-2xl p-7 bg-theme-surface border border-theme-border min-h-[300px] flex flex-col justify-between">
             <div className="flex justify-between items-center">
               <Skeleton className="h-6 w-36 rounded-md" />
               <Skeleton className="h-5 w-24 rounded-md" />
@@ -39,13 +39,13 @@ export const AnalyticsSkeleton: React.FC = () => {
         </div>
 
         {/* Row 2: Burn Velocity Trajectory */}
-        <div className="rounded-[28px] p-7 bg-theme-surface/70 border border-theme-border/40 min-h-[280px] space-y-4">
+        <div className="rounded-2xl p-7 bg-theme-surface border border-theme-border min-h-[280px] space-y-4">
           <Skeleton className="h-6 w-48 rounded-md" />
           <Skeleton className="h-44 w-full rounded-2xl" />
         </div>
 
         {/* Row 3: Goals */}
-        <div className="rounded-[28px] p-7 bg-theme-surface/70 border border-theme-border/40 min-h-[220px] space-y-4">
+        <div className="rounded-2xl p-7 bg-theme-surface border border-theme-border min-h-[220px] space-y-4">
           <div className="flex justify-between items-center">
             <Skeleton className="h-6 w-40 rounded-md" />
             <Skeleton className="h-8 w-28 rounded-xl" />

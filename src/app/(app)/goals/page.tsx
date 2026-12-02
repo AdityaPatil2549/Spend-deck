@@ -8,6 +8,7 @@ import { calculateVelocityMetrics } from '@/lib/finance-math';
 import { useHydrated } from '@/hooks/useHydrated';
 import { GoalCardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import {
   Dialog,
   DialogContent,
@@ -34,7 +35,7 @@ import {
 } from 'lucide-react';
 import type { GoalDocument } from '@/types/firestore';
 
-const PRESET_ICONS = ['💻', '🏖️', '🎒', '📱', '🚲', '📚', '🍕', '🎮', '💡', '🛡️'];
+const PRESET_ICONS = ['Target', 'Laptop', 'Plane', 'ShoppingBag', 'Smartphone', 'Bike', 'BookOpen', 'Utensils', 'Gamepad2', 'ShieldCheck'];
 
 export default function GoalsPage() {
   const isHydrated = useHydrated();
@@ -62,7 +63,7 @@ export default function GoalsPage() {
   const [newTargetAmount, setNewTargetAmount] = useState('');
   const [newInitialAmount, setNewInitialAmount] = useState('');
   const [newTargetDate, setNewTargetDate] = useState('');
-  const [newIcon, setNewIcon] = useState('🎯');
+  const [newIcon, setNewIcon] = useState('Target');
   const [newColor] = useState('#6366f1');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -442,10 +443,9 @@ export default function GoalsPage() {
                       <div className="flex items-start justify-between gap-3 mb-4">
                         <div className="flex items-center gap-3">
                           <div 
-                            className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm"
-                            style={{ backgroundColor: `${goal.color || '#6366f1'}20` }}
+                            className="w-11 h-11 rounded-xl flex items-center justify-center bg-theme-accent/10 text-theme-accent"
                           >
-                            <span>{goal.icon || '🎯'}</span>
+                            <CategoryIcon iconName={goal.icon && /^[A-Za-z0-9]+$/.test(goal.icon) ? goal.icon : 'Target'} size={20} />
                           </div>
                           <div>
                             <h3 className="font-semibold text-theme-primary text-base leading-snug">
@@ -571,13 +571,13 @@ export default function GoalsPage() {
                       key={icon}
                       onClick={() => setNewIcon(icon)}
                       aria-label={`Select goal icon ${icon}`}
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg transition-transform ${
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
                         newIcon === icon
-                          ? 'bg-theme-accent text-white scale-110 shadow-sm'
-                          : 'bg-theme-surface hover:bg-theme-surface-hover'
+                          ? 'bg-theme-accent text-theme-on-accent'
+                          : 'bg-theme-elevated text-theme-secondary hover:text-theme-primary hover:bg-theme-surface-hover'
                       }`}
                     >
-                      {icon}
+                      <CategoryIcon iconName={icon} size={18} />
                     </button>
                   ))}
                 </div>

@@ -361,7 +361,7 @@ export default function ImportDataPage() {
 
         {/* Completion Banner */}
         {importSummary && (
-          <div className="rounded-3xl border border-theme-positive/40 bg-theme-positive-light p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-theme-positive/40 bg-theme-positive-light p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-5 h-5 text-theme-positive shrink-0 mt-0.5" />
               <div>
@@ -514,7 +514,7 @@ export default function ImportDataPage() {
             </section>
 
             {/* Summary Stats & Import Action */}
-            <section className="rounded-3xl bg-theme-surface/80 border border-theme-border/60 p-5 sm:p-6 space-y-4 shadow-sm">
+            <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-5 sm:p-6 space-y-4 shadow-sm">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2.5 text-xs">
                   <span className="px-3 py-1.5 rounded-xl bg-theme-positive-light text-theme-positive font-bold">

@@ -313,7 +313,7 @@ export function QuickCalcPanel() {
         </div>
 
         {/* Participants & Split Values */}
-        <div className="glass-panel p-5 sm:p-7 rounded-3xl border border-theme-border space-y-4">
+        <div className="bg-theme-elevated p-5 sm:p-7 rounded-2xl border border-theme-border space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-headline font-bold text-base text-theme-primary">
               Participants ({people.length})
@@ -388,12 +388,12 @@ export function QuickCalcPanel() {
 
       {/* Summary & Sharing */}
       <div className="lg:col-span-5 space-y-5">
-        <div className="glass-panel p-6 sm:p-7 rounded-3xl border border-theme-border relative overflow-hidden space-y-5">
+        <div className="bg-theme-elevated p-6 sm:p-7 rounded-2xl border border-theme-border relative overflow-hidden space-y-5">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-theme-secondary block mb-1">
               Your Share
             </span>
-            <div className="font-display text-4xl sm:text-5xl font-extrabold text-theme-primary font-mono tabular-nums">
+            <div className="font-display text-4xl sm:text-5xl font-semibold text-theme-primary font-mono tabular-nums">
               {formatPaise(mySharePaise, CURRENCY_SYMBOL)}
             </div>
             <p className="text-xs text-theme-secondary mt-1.5">

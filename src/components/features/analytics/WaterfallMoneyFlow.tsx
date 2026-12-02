@@ -197,25 +197,25 @@ export const WaterfallMoneyFlow: React.FC<WaterfallMoneyFlowProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 flex-shrink-0 font-mono font-bold tabular-nums text-right">
-                  {isPositive && <ArrowUpRight className="w-3.5 h-3.5 text-emerald-500" />}
-                  {isOutflow && <ArrowDownRight className="w-3.5 h-3.5 text-rose-500" />}
+                <div className="flex items-center gap-1.5 flex-shrink-0 font-mono font-semibold tabular-nums text-right">
+                  {isPositive && <ArrowUpRight className="w-3.5 h-3.5 text-theme-positive" />}
+                  {isOutflow && <ArrowDownRight className="w-3.5 h-3.5 text-theme-danger" />}
                   {isBalance && (
                     remainingBalance >= 0 ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-500" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-theme-accent" />
                     ) : (
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+                      <AlertTriangle className="w-3.5 h-3.5 text-theme-danger" />
                     )
                   )}
                   <span
                     className={
                       isPositive
-                        ? 'text-emerald-500'
+                        ? 'text-theme-positive'
                         : isOutflow
                         ? 'text-theme-primary'
                         : remainingBalance >= 0
-                        ? 'text-blue-500 font-extrabold'
-                        : 'text-rose-500 font-extrabold'
+                        ? 'text-theme-accent font-semibold'
+                        : 'text-theme-danger font-semibold'
                     }
                   >
                     {isPositive ? '+' : isOutflow ? '-' : remainingBalance >= 0 ? '+' : '-'}
@@ -241,7 +241,7 @@ export const WaterfallMoneyFlow: React.FC<WaterfallMoneyFlowProps> = ({
 
               {/* Running Balance Subtext */}
               {!isBalance && (
-                <div className="flex justify-between items-center text-[10px] text-theme-tertiary mt-1 px-1">
+                <div className="flex justify-between items-center text-xs text-theme-tertiary mt-1 px-1">
                   <span>Running Balance</span>
                   <span className="font-mono tabular-nums">
                     {CURRENCY_SYMBOL}

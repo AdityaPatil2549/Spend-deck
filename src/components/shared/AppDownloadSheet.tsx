@@ -170,25 +170,25 @@ export function AppDownloadSheet() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 100 }}
               transition={{ type: 'spring', damping: 25, stiffness: 280 }}
-              className="relative w-full max-w-lg bg-theme-surface rounded-t-[2rem] sm:rounded-3xl border border-theme-border/60 shadow-2xl p-6 overflow-hidden z-10 max-h-[90vh] overflow-y-auto"
+              className="relative w-full max-w-lg bg-theme-surface rounded-t-2xl sm:rounded-2xl border border-theme-border/60 shadow-xl p-6 overflow-hidden z-10 max-h-[90vh] overflow-y-auto"
             >
               {/* Header with App Icon */}
               <div className="flex items-start justify-between mb-5">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-13 h-13 rounded-2xl bg-theme-base border border-theme-border p-2.5 shadow-md flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-xl bg-theme-base border border-theme-border p-2.5 flex items-center justify-center">
                     <BrandLogo size="md" showText={false} />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-xl font-bold font-display text-theme-primary">
+                      <h2 className="text-xl font-semibold font-sans text-theme-primary">
                         SpendDeck App
                       </h2>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-theme-accent/15 text-theme-accent border border-theme-accent/20">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-theme-accent/10 text-theme-accent border border-theme-accent/25">
                         {isIOS ? 'iPhone' : 'Android'}
                       </span>
                     </div>
                     <p className="text-xs text-theme-secondary mt-0.5">
-                      Fast, standalone mobile app with 100% offline access
+                      Install to your home screen for offline access
                     </p>
                   </div>
                 </div>

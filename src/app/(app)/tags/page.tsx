@@ -66,7 +66,7 @@ export default function TagsPage() {
         </div>
 
         {tagsData.length === 0 ? (
-          <div className="text-center py-12 bg-theme-surface/70 border border-theme-border/60 rounded-3xl p-8 shadow-sm">
+          <div className="text-center py-12 bg-theme-surface border border-theme-border/60 rounded-2xl p-8 shadow-sm">
             <Hash className="w-10 h-10 text-theme-tertiary mx-auto mb-3" />
             <h3 className="text-base font-semibold text-theme-primary mb-1">No tags found</h3>
             <p className="text-theme-secondary text-xs max-w-sm mx-auto">

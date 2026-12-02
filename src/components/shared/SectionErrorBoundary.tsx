@@ -46,7 +46,7 @@ export class SectionErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div
-          className={`p-6 rounded-3xl bg-theme-surface/70 border border-theme-danger/30 text-center space-y-3 shadow-sm ${
+          className={`p-6 rounded-2xl bg-theme-surface border border-theme-danger/30 text-center space-y-3 shadow-sm ${
             this.props.className || ''
           }`}
           role="alert"

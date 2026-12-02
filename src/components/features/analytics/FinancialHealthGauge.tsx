@@ -88,7 +88,7 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
           <div className="my-5 flex flex-col gap-4">
             <div className="space-y-1">
               <div className="flex items-baseline gap-2">
-                <span className="font-sans text-5xl font-extrabold text-theme-primary tracking-tight tabular-nums">
+                <span className="font-sans text-5xl font-semibold text-theme-primary tracking-tight tabular-nums">
                   {score}
                 </span>
                 <span className="text-sm font-semibold text-theme-secondary">/ 100</span>
@@ -100,32 +100,32 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
 
             {/* 5-Variable Metric Score Pill Matrix (sum = score) */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-left">
-              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
+              <div className="px-3 py-2 rounded-xl bg-theme-base border border-theme-border/50 text-xs min-w-0">
+                <span className="text-xs text-theme-secondary block truncate">
                   Savings
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
                   {metrics?.savings?.score ?? 0}/{metrics?.savings?.maxScore ?? 25}
                 </strong>
               </div>
-              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
+              <div className="px-3 py-2 rounded-xl bg-theme-base border border-theme-border/50 text-xs min-w-0">
+                <span className="text-xs text-theme-secondary block truncate">
                   Velocity
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
                   {metrics?.burnRate?.score ?? 0}/{metrics?.burnRate?.maxScore ?? 25}
                 </strong>
               </div>
-              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
+              <div className="px-3 py-2 rounded-xl bg-theme-base border border-theme-border/50 text-xs min-w-0">
+                <span className="text-xs text-theme-secondary block truncate">
                   Stability
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
                   {metrics?.volatility?.score ?? 0}/{metrics?.volatility?.maxScore ?? 20}
                 </strong>
               </div>
-              <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs min-w-0">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
+              <div className="px-3 py-2 rounded-xl bg-theme-base border border-theme-border/50 text-xs min-w-0">
+                <span className="text-xs text-theme-secondary block truncate">
                   Essential
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">
@@ -133,7 +133,7 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
                 </strong>
               </div>
               <div className="px-3 py-2 rounded-xl bg-theme-base/60 border border-theme-border/30 text-xs col-span-2 sm:col-span-2 min-w-0">
-                <span className="text-[10px] text-theme-secondary block uppercase tracking-wider truncate">
+                <span className="text-xs text-theme-secondary block truncate">
                   MoM Momentum
                 </span>
                 <strong className="text-theme-primary font-bold tabular-nums">

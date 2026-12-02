@@ -81,7 +81,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Dedicated Theme Studio (Collapsed by Default) */}
-        <section className="rounded-3xl bg-theme-surface/80 border border-theme-border/60 p-4 sm:p-5 shadow-sm">
+        <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-4 sm:p-5 shadow-sm">
           <button
             type="button"
             aria-expanded={isThemesExpanded}
@@ -120,7 +120,7 @@ export default function SettingsPage() {
           <h2 className="text-xs font-bold text-theme-tertiary uppercase tracking-wider px-1">
             Preferences &amp; Controls
           </h2>
-          <div className="space-y-1.5 rounded-3xl bg-theme-surface/80 border border-theme-border/60 p-2 shadow-sm">
+          <div className="space-y-1.5 rounded-2xl bg-theme-surface border border-theme-border/60 p-2 shadow-sm">
             <button
               type="button"
               onClick={() => router.push('/settings/categories')}

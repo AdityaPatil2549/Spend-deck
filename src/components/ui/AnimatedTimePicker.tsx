@@ -92,20 +92,20 @@ export const AnimatedTimePicker = ({ value, onChange, label, error }: AnimatedTi
  <div className="flex flex-col items-center py-2">
  
  {/* Big Time Display Header */}
- <div className="flex items-center justify-center gap-2 mb-8 bg-theme-elevated/50 p-6 rounded-3xl w-full">
+ <div className="flex items-center justify-center gap-2 mb-8 bg-theme-elevated/60 p-6 rounded-2xl w-full">
  <div className="flex items-center gap-2">
  <button
  type="button"
  onClick={() => setMode('hour')}
- className={`text-6xl font-black tabular-nums transition-colors ${mode === 'hour' ? 'text-theme-accent' : 'text-theme-tertiary hover:text-theme-primary'}`}
+ className={`text-5xl font-semibold tabular-nums transition-colors ${mode === 'hour' ? 'text-theme-accent' : 'text-theme-tertiary hover:text-theme-primary'}`}
  >
  {displayHour}
  </button>
- <span className="text-5xl font-bold text-theme-tertiary pb-2">:</span>
+ <span className="text-4xl font-semibold text-theme-tertiary pb-2">:</span>
  <button
  type="button"
  onClick={() => setMode('minute')}
- className={`text-6xl font-black tabular-nums transition-colors ${mode === 'minute' ? 'text-theme-accent' : 'text-theme-tertiary hover:text-theme-primary'}`}
+ className={`text-5xl font-semibold tabular-nums transition-colors ${mode === 'minute' ? 'text-theme-accent' : 'text-theme-tertiary hover:text-theme-primary'}`}
  >
  {displayMinute}
  </button>

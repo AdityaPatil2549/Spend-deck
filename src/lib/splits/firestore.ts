@@ -84,7 +84,7 @@ export async function createSplitGroup(
 
   const docRef = await addDoc(splitGroupsColRef(householdId), {
     name: payload.name.trim(),
-    emoji: payload.emoji || (payload.isDirect ? '🤝' : '🏠'),
+    emoji: payload.emoji || (payload.isDirect ? 'Handshake' : 'Home'),
     isDirect: !!payload.isDirect,
     simplifyDebts: payload.simplifyDebts ?? true,
     members: sanitizedMembers,

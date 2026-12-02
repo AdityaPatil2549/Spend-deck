@@ -117,20 +117,20 @@ export default function DayViewPage() {
         {/* Day Summary */}
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-theme-surface border border-theme-border rounded-2xl p-3 flex flex-col items-center">
-            <div className="flex items-center gap-1 text-emerald-500 mb-1">
+            <div className="flex items-center gap-1 text-theme-positive mb-1">
               <TrendingUp className="w-4 h-4" />
-              <span className="text-xs font-semibold uppercase">Income</span>
+              <span className="text-xs font-medium">Income</span>
             </div>
-            <span className="font-bold text-theme-primary">
+            <span className="font-semibold text-theme-primary tabular-nums">
               {CURRENCY_SYMBOL} {income.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
             </span>
           </div>
           <div className="bg-theme-surface border border-theme-border rounded-2xl p-3 flex flex-col items-center">
-            <div className="flex items-center gap-1 text-rose-500 mb-1">
+            <div className="flex items-center gap-1 text-theme-danger mb-1">
               <TrendingDown className="w-4 h-4" />
-              <span className="text-xs font-semibold uppercase">Expense</span>
+              <span className="text-xs font-medium">Expense</span>
             </div>
-            <span className="font-bold text-theme-primary">
+            <span className="font-semibold text-theme-primary tabular-nums">
               {CURRENCY_SYMBOL} {expense.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
             </span>
           </div>

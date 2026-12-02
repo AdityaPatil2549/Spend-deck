@@ -37,7 +37,6 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
     storeCategories.find((c) => c.id === expense.categoryId) ??
     useStore.getState().categoriesMap.get(expense.categoryId) ?? {
       name: 'Misc',
-      emoji: '📦',
       icon: 'Package',
       color: '#6b7280',
     };
@@ -174,7 +173,6 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
             <div className="flex items-center justify-between px-4 py-2.5">
               <div className="flex items-center gap-2">
                 <Badge
-                  emoji={category.emoji}
                   icon={category.icon}
                   name={category.name}
                   color={category.color}

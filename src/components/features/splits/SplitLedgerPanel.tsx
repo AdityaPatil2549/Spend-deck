@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useStore } from '@/store';
+import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
 import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
@@ -53,7 +54,7 @@ interface SplitLedgerPanelProps {
   isLoading: boolean;
 }
 
-const EMOJI_OPTIONS = ['🏠', '✈️', '🍕', '🎉', '🚗', '🎓'];
+const ICON_OPTIONS = ['Home', 'Plane', 'Utensils', 'Users', 'Car', 'GraduationCap'];
 
 export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLedgerPanelProps) {
   const user = useStore((s) => s.user);
@@ -69,7 +70,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
 
   // Create Group / Friend state
   const [newName, setNewName] = useState('');
-  const [newEmoji, setNewEmoji] = useState('🏠');
+  const [newEmoji, setNewEmoji] = useState('Home');
   const [friendUpi, setFriendUpi] = useState('');
   const [draftMembers, setDraftMembers] = useState<Array<{ name: string; upiId?: string }>>([]);
   const [memberInputName, setMemberInputName] = useState('');
@@ -262,7 +263,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
     try {
       const createdId = await createSplitGroup(householdId, user.uid, {
         name: cleanName,
-        emoji: mode === 'friends' ? '🤝' : newEmoji,
+        emoji: mode === 'friends' ? 'Handshake' : newEmoji,
         isDirect: mode === 'friends',
         simplifyDebts: true,
         members,
@@ -394,7 +395,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
   const handleCopyGroupSummary = async () => {
     if (!activeGroup) return;
     const lines = [
-      `${activeGroup.emoji || '💸'} ${activeGroup.name} Balances:`,
+      `${activeGroup.name} Balances:`,
       ...activeGroup.members.map((m) => {
         const bal = netBalances[m.id] ?? 0;
         const status =
@@ -423,7 +424,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
 
   if (isLoading) {
     return (
-      <div className="glass-panel rounded-3xl p-8 text-center text-sm text-theme-secondary">
+      <div className="bg-theme-elevated rounded-2xl border border-theme-border p-8 text-center text-sm text-theme-secondary">
         Loading your shared ledgers...
       </div>
     );
@@ -449,9 +450,12 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
                   : 'bg-theme-surface border-theme-border text-theme-primary hover:bg-theme-elevated'
               }`}
             >
-              <span>{g.emoji || (mode === 'friends' ? '🤝' : '🏠')}</span>
+              <CategoryIcon
+                iconName={g.emoji && /^[A-Za-z0-9]+$/.test(g.emoji) ? g.emoji : mode === 'friends' ? 'Handshake' : 'Home'}
+                size={15}
+              />
               <span>{g.name}</span>
-              <span className="text-[11px] opacity-80">({g.members.length})</span>
+              <span className="text-xs opacity-80">({g.members.length})</span>
             </button>
           );
         })}
@@ -470,7 +474,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
       {showCreateForm && (
         <form
           onSubmit={handleCreateGroupOrFriend}
-          className="glass-panel p-5 sm:p-6 rounded-3xl border border-theme-accent/30 space-y-4 animate-in fade-in duration-150"
+          className="bg-theme-elevated p-5 sm:p-6 rounded-2xl border border-theme-accent/40 space-y-4 animate-in fade-in duration-150"
         >
           <div className="flex items-center justify-between">
             <h3 className="font-headline font-bold text-base text-theme-primary flex items-center gap-2">
@@ -519,18 +523,19 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
                   Icon Badge
                 </label>
                 <div className="flex items-center gap-1.5">
-                  {EMOJI_OPTIONS.map((em) => (
+                  {ICON_OPTIONS.map((iconName) => (
                     <button
-                      key={em}
+                      key={iconName}
                       type="button"
-                      onClick={() => setNewEmoji(em)}
-                      className={`w-10 h-10 rounded-xl border text-lg flex items-center justify-center transition-all ${
-                        newEmoji === em
+                      onClick={() => setNewEmoji(iconName)}
+                      aria-label={`Select group icon ${iconName}`}
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
+                        newEmoji === iconName
                           ? 'bg-theme-accent text-theme-on-accent border-theme-accent'
-                          : 'bg-theme-surface border-theme-border hover:bg-theme-elevated'
+                          : 'bg-theme-surface border-theme-border text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated'
                       }`}
                     >
-                      {em}
+                      <CategoryIcon iconName={iconName} size={18} />
                     </button>
                   ))}
                 </div>
@@ -607,7 +612,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
 
       {/* Empty State when no group/friend exists yet */}
       {!activeGroup && !showCreateForm && (
-        <div className="glass-panel p-8 sm:p-10 rounded-3xl border border-theme-border text-center space-y-3">
+        <div className="bg-theme-elevated p-8 sm:p-10 rounded-2xl border border-theme-border text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-theme-accent/15 text-theme-accent flex items-center justify-center mx-auto">
             {mode === 'friends' ? <Handshake className="w-6 h-6" /> : <Users className="w-6 h-6" />}
           </div>
@@ -636,7 +641,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
           {/* Left 7 Cols: Balances + Add Expense + Activity */}
           <div className="lg:col-span-7 space-y-5">
             {/* Diverging Net Balances Bar Card */}
-            <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-theme-border space-y-3.5">
+            <div className="bg-theme-elevated p-5 sm:p-6 rounded-2xl border border-theme-border space-y-3.5">
               <div className="flex items-center justify-between">
                 <h3 className="font-headline font-bold text-base text-theme-primary flex items-center gap-2">
                   <Scale className="w-4 h-4 text-theme-accent" />
@@ -699,7 +704,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
             {/* Log Shared Bill Form */}
             <form
               onSubmit={handleAddGroupExpense}
-              className="glass-panel p-5 sm:p-6 rounded-3xl border border-theme-border space-y-4"
+              className="bg-theme-elevated p-5 sm:p-6 rounded-2xl border border-theme-border space-y-4"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h3 className="font-headline font-bold text-base text-theme-primary flex items-center gap-2">
@@ -868,7 +873,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
             </form>
 
             {/* Activity Feed */}
-            <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-theme-border space-y-3">
+            <div className="bg-theme-elevated p-5 sm:p-6 rounded-2xl border border-theme-border space-y-3">
               <h3 className="font-headline font-bold text-base text-theme-primary">
                 Recent Activity ({groupExpenses.length})
               </h3>
@@ -889,7 +894,7 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
                             {exp.description}
                           </span>
                           {exp.isSettlement && (
-                            <span className="px-2 py-0.5 rounded-full bg-theme-positive/15 text-theme-positive text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-theme-positive/15 text-theme-positive text-xs font-semibold">
                               Settled
                             </span>
                           )}
@@ -920,13 +925,13 @@ export function SplitLedgerPanel({ mode, groups, expenses, isLoading }: SplitLed
 
           {/* Right 5 Cols: Debt Simplification + Settle Up + UPI Links */}
           <div className="lg:col-span-5 space-y-5">
-            <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-theme-border space-y-4">
+            <div className="bg-theme-elevated p-5 sm:p-6 rounded-2xl border border-theme-border space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="font-headline font-bold text-base text-theme-primary">
                     Suggested Settlements
                   </h3>
-                  <p className="text-[11px] text-theme-secondary">
+                  <p className="text-xs text-theme-secondary">
                     {activeGroup.simplifyDebts
                       ? 'Min-Cash-Flow Simplified (fewer transfers)'
                       : 'Raw Pairwise Transfers (unsimplified)'}

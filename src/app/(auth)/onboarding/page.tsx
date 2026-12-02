@@ -140,11 +140,11 @@ export default function OnboardingPage() {
       >
         {/* Brand Header */}
         <div className="mb-5 flex flex-col items-center text-center">
-          <div className="mb-3 p-2 rounded-2xl bg-theme-surface/80 border border-theme-border/60 shadow-sm backdrop-blur-md">
+          <div className="mb-3 p-2 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
             <BrandLogo size="lg" />
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-theme-primary tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-theme-primary tracking-tight">
             Set Your Monthly Budget
           </h1>
           <p className="text-xs sm:text-sm text-theme-secondary mt-1 max-w-xs text-balance">
@@ -152,21 +152,21 @@ export default function OnboardingPage() {
           </p>
         </div>
 
-        {/* Clean, Focused Onboarding Card */}
-        <div className="w-full rounded-3xl p-5 sm:p-6 bg-theme-surface/90 border border-theme-border/70 shadow-xl backdrop-blur-xl space-y-4">
+        {/* Onboarding Card */}
+        <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-4">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             
             {/* Input Field */}
             <div>
               <label
                 htmlFor="budget-amount"
-                className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5"
+                className="text-xs font-medium text-theme-secondary block mb-1.5"
               >
                 Monthly Allowance
               </label>
 
-              <div className="relative flex items-center rounded-2xl bg-theme-base/80 border border-theme-border/80 focus-within:border-theme-accent focus-within:ring-2 focus-within:ring-theme-accent/20 transition-all shadow-inner">
-                <span className="pl-4 text-3xl font-bold text-theme-secondary pointer-events-none select-none font-mono">
+              <div className="relative flex items-center rounded-xl bg-theme-base border border-theme-border focus-within:border-theme-accent focus-within:ring-2 focus-within:ring-theme-accent/20 transition-colors">
+                <span className="pl-4 text-3xl font-semibold text-theme-secondary pointer-events-none select-none font-mono">
                   {CURRENCY_SYMBOL}
                 </span>
                 <input
@@ -176,7 +176,7 @@ export default function OnboardingPage() {
                   step="500"
                   placeholder="8000"
                   autoFocus
-                  className="w-full pl-2.5 pr-4 py-3 text-3xl font-extrabold font-mono tracking-tight tabular-nums bg-transparent text-theme-primary placeholder:text-theme-tertiary focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-full pl-2.5 pr-4 py-3 text-3xl font-semibold font-mono tracking-tight tabular-nums bg-transparent text-theme-primary placeholder:text-theme-tertiary focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   {...register('budgetAmount', { valueAsNumber: true })}
                   aria-invalid={!!errors.budgetAmount}
                   aria-describedby={errors.budgetAmount ? 'budget-error' : undefined}
@@ -240,21 +240,21 @@ export default function OnboardingPage() {
                     <Zap className="w-4 h-4 fill-emerald-400/20" />
                   </div>
                   <div>
-                    <h3 className="text-xs sm:text-sm font-bold text-theme-primary tracking-tight leading-snug">
+                    <h3 className="text-xs sm:text-sm font-semibold text-theme-primary tracking-tight leading-snug">
                       Daily Safe Spend Limit
                     </h3>
-                    <p className="text-[11px] text-theme-secondary">
+                    <p className="text-xs text-theme-secondary">
                       Spend up to this daily to stay on track
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <div className="text-xl sm:text-2xl font-black font-mono tracking-tight text-theme-primary tabular-nums flex items-baseline justify-end">
+                  <div className="text-xl sm:text-2xl font-semibold font-mono tracking-tight text-theme-primary tabular-nums flex items-baseline justify-end">
                     <span className="text-theme-accent font-normal mr-0.5">{CURRENCY_SYMBOL}</span>
                     <AnimatedNumber value={calculations.safeDaily} />
                   </div>
-                  <span className="text-[10px] font-mono text-theme-tertiary block -mt-0.5">
+                  <span className="text-xs font-mono text-theme-tertiary block -mt-0.5">
                     / day
                   </span>
                 </div>

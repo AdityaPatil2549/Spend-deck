@@ -349,7 +349,7 @@ export default function ScheduledPage() {
         )}
 
         {filteredScheduled.length === 0 ? (
-          <div className="text-center py-16 bg-theme-surface border border-theme-border/50 rounded-3xl p-6">
+          <div className="text-center py-16 bg-theme-surface border border-theme-border/60 rounded-2xl p-6 shadow-sm">
             <RefreshCw className="w-12 h-12 text-theme-tertiary mx-auto mb-4 opacity-40" />
             <h3 className="text-lg font-semibold text-theme-primary mb-1">
               {activeTab === 'bills' ? 'No pending bills or friend dues' : activeTab === 'subscriptions' ? 'No active subscriptions' : 'No active commitments'}

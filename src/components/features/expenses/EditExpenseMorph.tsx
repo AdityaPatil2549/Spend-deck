@@ -33,7 +33,7 @@ export function EditExpenseMorph({ children, expense, className, ariaLabel }: Ed
       </MorphingDialogTrigger>
 
       <MorphingDialogContainer>
-        <MorphingDialogContent className="bg-theme-surface rounded-3xl p-6 shadow-2xl w-full max-w-md border border-theme-border/60">
+        <MorphingDialogContent className="bg-theme-surface rounded-2xl p-6 shadow-xl w-full max-w-md border border-theme-border">
           <div className="flex justify-between items-center mb-6">
             <MorphingDialogTitle className="text-2xl font-display font-medium text-theme-primary">
               Edit Transaction

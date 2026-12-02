@@ -23,7 +23,7 @@ const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       align={align}
       className={cn(
-        'z-[70] min-w-[12rem] overflow-hidden rounded-2xl border border-theme-border/60 bg-theme-surface/95 p-1.5 text-theme-primary shadow-xl backdrop-blur-md',
+        'z-[70] min-w-[12rem] overflow-hidden rounded-2xl border border-theme-border bg-theme-surface p-1.5 text-theme-primary shadow-xl',
         'data-[state=open]:animate-in data-[state=closed]:animate-out',
         'data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
         'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',

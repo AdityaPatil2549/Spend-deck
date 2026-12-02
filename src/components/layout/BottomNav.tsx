@@ -44,7 +44,7 @@ export const BottomNav = () => {
         aria-label="Main navigation"
       >
         <div
-          className="mx-3 mb-2 sm:mx-5 sm:mb-3 rounded-2xl bg-theme-surface/95 backdrop-blur-md border border-theme-border/60 shadow-lg px-2 py-1.5 pointer-events-auto"
+          className="mx-3 mb-2 sm:mx-5 sm:mb-3 rounded-2xl bg-theme-surface border border-theme-border shadow-lg px-2 py-1.5 pointer-events-auto"
           style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }}
         >
           <ul className="grid grid-cols-4 items-center gap-1">
