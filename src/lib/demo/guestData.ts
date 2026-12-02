@@ -6,6 +6,7 @@ import type {
   BudgetDocument,
   CategoryDocument,
   GoalDocument,
+  QuickAddPreset,
   ScheduledTransactionDocument,
 } from '@/types/firestore';
 
@@ -89,6 +90,7 @@ interface GuestWorkspaceSnapshot {
   goals: SerializedGoal[];
   scheduledTransactions: SerializedScheduled[];
   categories?: SerializedCategory[];
+  quickAddPresets?: QuickAddPreset[] | null;
 }
 
 function getCurrentMonthKey(): string {
@@ -145,6 +147,7 @@ export function saveGuestWorkspaceSnapshot(partial: Partial<{
   goals: GoalDocument[];
   scheduledTransactions: ScheduledTransactionDocument[];
   categories: CategoryDocument[];
+  quickAddPresets: QuickAddPreset[] | null;
 }>): void {
   if (typeof window === 'undefined') return;
   try {
@@ -234,6 +237,10 @@ export function saveGuestWorkspaceSnapshot(partial: Partial<{
       }));
     }
 
+    if (partial.quickAddPresets !== undefined) {
+      existing.quickAddPresets = partial.quickAddPresets;
+    }
+
     localStorage.setItem(GUEST_WORKSPACE_STORAGE_KEY, JSON.stringify(existing));
   } catch {
     // LocalStorage may be unavailable in restricted contexts
@@ -246,6 +253,7 @@ export function loadGuestWorkspaceSnapshot(): {
   goals: GoalDocument[];
   scheduledTransactions: ScheduledTransactionDocument[];
   categories: CategoryDocument[] | null;
+  quickAddPresets: QuickAddPreset[] | null;
 } {
   const currentMonth = getCurrentMonthKey();
   if (typeof window === 'undefined') {
@@ -255,6 +263,7 @@ export function loadGuestWorkspaceSnapshot(): {
       goals: [],
       scheduledTransactions: [],
       categories: null,
+      quickAddPresets: null,
     };
   }
 
@@ -267,6 +276,7 @@ export function loadGuestWorkspaceSnapshot(): {
         goals: [],
         scheduledTransactions: [],
         categories: null,
+        quickAddPresets: null,
       };
     }
 
@@ -352,7 +362,11 @@ export function loadGuestWorkspaceSnapshot(): {
         }))
       : null;
 
-    return { budget, accounts, goals, scheduledTransactions, categories };
+    const quickAddPresets: QuickAddPreset[] | null = Array.isArray(parsed.quickAddPresets)
+      ? parsed.quickAddPresets
+      : null;
+
+    return { budget, accounts, goals, scheduledTransactions, categories, quickAddPresets };
   } catch {
     return {
       budget: createDefaultGuestBudget(currentMonth),
@@ -360,6 +374,7 @@ export function loadGuestWorkspaceSnapshot(): {
       goals: [],
       scheduledTransactions: [],
       categories: null,
+      quickAddPresets: null,
     };
   }
 }
@@ -410,6 +425,7 @@ export const activateGuestDemo = (store: AppStore): void => {
   store.setBudget(snapshot.budget);
   store.setBudgetLoading(false);
   store.setAccounts(snapshot.accounts);
+  store.setQuickAddPresets(snapshot.quickAddPresets ?? null);
   store.setSelectedMonth(currentMonth);
 
   if (typeof window !== 'undefined') {
@@ -441,4 +457,5 @@ export const exitGuestDemo = (store: AppStore): void => {
   store.setBudget(null);
   store.setExpenses([]);
   store.setAccounts([]);
+  store.setQuickAddPresets(null);
 };

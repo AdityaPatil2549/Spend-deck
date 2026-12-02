@@ -313,4 +313,37 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('listbox', { name: 'Select category' }).getByRole('option').first()).toContainText('Gym Club');
   });
+
+  test('Quick Log lets users add custom options and logs transactions persistently', async ({ page }) => {
+    await enterGuestDemo(page);
+
+    const manageBtn = page.getByRole('button', { name: 'Add Quick Log option' });
+    await expect(manageBtn).toBeVisible();
+    await manageBtn.click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Add Option' }).click();
+
+    await dialog.getByLabel('Label').fill('Auto Ride');
+    await dialog.getByLabel(/Amount/i).fill('45');
+    await dialog.getByRole('option', { name: /Transport/i }).click();
+    await dialog.getByRole('button', { name: 'Save Option' }).click();
+
+    await expect(dialog.getByText('Auto Ride')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    const autoBtn = page.getByRole('button', { name: /Auto Ride/i }).first();
+    await expect(autoBtn).toBeVisible();
+    await autoBtn.click();
+
+    await expect(page.locator('body')).toContainText('Auto Ride');
+    await expect(page.locator('body')).toContainText('45');
+
+    await page.reload();
+    await page.waitForLoadState('domcontentloaded');
+    await expect(page.getByRole('button', { name: /Auto Ride/i }).first()).toBeVisible();
+    await expect(page.locator('body')).toContainText('45');
+  });
 });

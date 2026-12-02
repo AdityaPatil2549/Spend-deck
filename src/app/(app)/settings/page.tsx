@@ -16,8 +16,10 @@ import {
   ChevronRight,
   Tags,
   Compass,
+  Zap,
 } from 'lucide-react';
 import { ThemeSelector } from '@/components/shared/ThemeSelector';
+import { QuickAddManager } from '@/components/features/settings/QuickAddManager';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { resetBeginnerGuide } from '@/components/features/dashboard/BeginnerGuideCard';
 
@@ -26,6 +28,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const addToast = useStore((s) => s.addToast);
   const [isThemesExpanded, setIsThemesExpanded] = useState(false);
+  const [isQuickLogExpanded, setIsQuickLogExpanded] = useState(false);
 
   const handleSignOut = async () => {
     try {
@@ -111,6 +114,41 @@ export default function SettingsPage() {
           {isThemesExpanded && (
             <div className="mt-5 pt-4 border-t border-theme-border/40 animate-in fade-in duration-150">
               <ThemeSelector />
+            </div>
+          )}
+        </section>
+
+        {/* Quick Log Presets Configuration (Collapsed by Default) */}
+        <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-4 sm:p-5 shadow-sm">
+          <button
+            type="button"
+            aria-expanded={isQuickLogExpanded}
+            onClick={() => setIsQuickLogExpanded((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-3 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent rounded-2xl"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-theme-accent/15 text-theme-accent flex items-center justify-center">
+                <Zap className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="font-display font-bold text-base sm:text-lg text-theme-primary">
+                  Quick Log Presets
+                </h2>
+                <p className="text-xs text-theme-secondary">
+                  Add, edit, or remove 1-tap expense options shown on your Dashboard
+                </p>
+              </div>
+            </div>
+            <ChevronRight
+              className={`w-5 h-5 text-theme-secondary transition-transform duration-200 ${
+                isQuickLogExpanded ? 'rotate-90' : ''
+              }`}
+            />
+          </button>
+
+          {isQuickLogExpanded && (
+            <div className="mt-5 pt-4 border-t border-theme-border/40 animate-in fade-in duration-150">
+              <QuickAddManager />
             </div>
           )}
         </section>

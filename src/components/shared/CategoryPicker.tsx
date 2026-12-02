@@ -19,7 +19,7 @@ export const CategoryPicker = ({ selectedId, onSelect, type = 'expense' }: Categ
 
   return (
     <div
-      className="flex gap-2 overflow-x-auto scrollbar-none py-1 -mx-4 px-4"
+      className="flex gap-2 overflow-x-auto scrollbar-none py-1 px-1"
       role="listbox"
       aria-label="Select category"
     >
@@ -69,7 +69,7 @@ const CategoryChip = ({ category, isSelected, onSelect }: CategoryChipProps) => 
     </div>
     <span
       className={clsx(
-        'text-[10px] font-medium leading-tight text-center font-body truncate max-w-[70px]',
+        'text-xs font-medium leading-tight text-center font-body truncate max-w-[70px]',
         !isSelected && 'text-theme-secondary'
       )}
       style={{ color: isSelected ? category.color : undefined }}
