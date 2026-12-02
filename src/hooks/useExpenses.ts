@@ -118,17 +118,35 @@ export const useExpensesListener = (householdId: string | null, months: string[]
             .filter((r) => uniqueMonths.includes(r.month))
             .toArray();
 
+          // With memoryLocalCache, an offline startup emits an empty fromCache snapshot;
+          // never delete cached Dexie expenses until an authoritative server snapshot arrives.
+          if (snap.metadata.fromCache && remoteExpenses.length === 0 && existingLocal.length > 0) {
+            const preserved = existingLocal
+              .filter((r) => r.isDeleted === 0)
+              .map(toExpenseDocument)
+              .sort((a, b) => b.date.toMillis() - a.date.toMillis())
+              .slice(0, EXPENSES_PAGE_SIZE * uniqueMonths.length);
+            if (!cancelled) {
+              queryClient.setQueryData(queryKey, preserved);
+              setExpenses(preserved);
+              setExpensesLoading(false);
+            }
+            return;
+          }
+
           const pendingMap = new Map(
             existingLocal.filter((r) => r.syncStatus === 'pending').map((r) => [r.id, r])
           );
           const remoteIds = new Set(remoteExpenses.map((e) => e.id));
 
-          // Remove synced local items that were remotely deleted/soft-deleted
-          const staleSyncedIds = existingLocal
-            .filter((r) => r.syncStatus === 'synced' && !remoteIds.has(r.id))
-            .map((r) => r.id);
-          if (staleSyncedIds.length > 0) {
-            await localDb.expenses.bulkDelete(staleSyncedIds);
+          // Remove synced local items only when confirmed by an authoritative server snapshot
+          if (!snap.metadata.fromCache) {
+            const staleSyncedIds = existingLocal
+              .filter((r) => r.syncStatus === 'synced' && !remoteIds.has(r.id))
+              .map((r) => r.id);
+            if (staleSyncedIds.length > 0) {
+              await localDb.expenses.bulkDelete(staleSyncedIds);
+            }
           }
 
           // Only persist remote docs that do not have a pending local mutation

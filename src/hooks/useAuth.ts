@@ -10,11 +10,13 @@ import { useStore } from '@/store';
 import type { UserDocument } from '@/types/firestore';
 import { updateProfile, type User } from 'firebase/auth';
 import { activateGuestDemo } from '@/lib/demo/guestData';
+import { readCachedUserProfile, writeCachedUserProfile } from '@/lib/user/index';
 
 /**
  * useAuth — Global auth state listener.
  * Must be called ONCE at the top-level AppShell or layout.
- * Syncs Firebase auth state to Zustand and reads onboardingComplete from Firestore.
+ * Syncs Firebase auth state to Zustand and reads onboardingComplete from Firestore,
+ * backed by per-UID localStorage cache so user data & presets survive offline launches and updates.
  */
 export const useAuthListener = (): void => {
   const { setUser, setAuthLoading, setOnboardingComplete, setHouseholdId, setQuickAddPresets } = useStore();
@@ -35,9 +37,10 @@ export const useAuthListener = (): void => {
           }
         }
 
+        const cachedProfile = readCachedUserProfile(user.uid);
         const cachedOnboardingKey = `spendwise_onboarded_${user.uid}`;
-        let cachedOnboarded = false;
-        if (typeof window !== 'undefined') {
+        let cachedOnboarded = Boolean(cachedProfile?.onboardingComplete);
+        if (!cachedOnboarded && typeof window !== 'undefined') {
           try {
             cachedOnboarded = localStorage.getItem(cachedOnboardingKey) === 'true';
           } catch {
@@ -45,9 +48,13 @@ export const useAuthListener = (): void => {
           }
         }
 
-        const immediatePhoto = resolveGooglePhotoUrl(user);
+        const cachedHouseholdId = cachedProfile?.householdId || user.uid;
+        const immediatePhoto = resolveGooglePhotoUrl(user, cachedProfile?.photoURL);
         setUser(withResolvedPhotoUrl(user, immediatePhoto));
-        setHouseholdId(user.uid);
+        setHouseholdId(cachedHouseholdId);
+        if (cachedProfile?.quickAddPresets !== undefined) {
+          setQuickAddPresets(cachedProfile.quickAddPresets);
+        }
         if (cachedOnboarded) {
           setOnboardingComplete(true);
           setAuthLoading(false);
@@ -63,9 +70,11 @@ export const useAuthListener = (): void => {
             if (snap.exists()) {
               const data = snap.data() as UserDocument;
               const onboarded = data.onboardingComplete ?? false;
+              const resolvedHouseholdId = data.householdId ?? user.uid;
+              const resolvedPresets = data.quickAddPresets ?? null;
               setOnboardingComplete(onboarded);
-              setHouseholdId(data.householdId ?? user.uid);
-              setQuickAddPresets(data.quickAddPresets ?? null);
+              setHouseholdId(resolvedHouseholdId);
+              setQuickAddPresets(resolvedPresets);
 
               const syncedPhoto = resolveGooglePhotoUrl(user, data.photoURL);
               if (syncedPhoto && syncedPhoto !== immediatePhoto) {
@@ -78,6 +87,13 @@ export const useAuthListener = (): void => {
                 void updateDoc(userDocRef(user.uid), { photoURL: syncedPhoto }).catch(() => {});
               }
 
+              writeCachedUserProfile(user.uid, {
+                onboardingComplete: onboarded,
+                householdId: resolvedHouseholdId,
+                quickAddPresets: resolvedPresets,
+                photoURL: syncedPhoto || data.photoURL || null,
+              });
+
               if (typeof window !== 'undefined') {
                 try {
                   localStorage.setItem(cachedOnboardingKey, onboarded ? 'true' : 'false');
@@ -86,16 +102,14 @@ export const useAuthListener = (): void => {
                 }
               }
             } else {
-              setOnboardingComplete(false);
-              setHouseholdId(user.uid);
-              setQuickAddPresets(null);
+              setOnboardingComplete(cachedOnboarded);
+              setHouseholdId(cachedHouseholdId);
             }
           })
           .catch(() => {
             if (sessionId !== activeSessionId) return;
             setOnboardingComplete(cachedOnboarded);
-            setHouseholdId(user.uid);
-            setQuickAddPresets(null);
+            setHouseholdId(cachedHouseholdId);
           })
           .finally(() => {
             if (sessionId === activeSessionId) {

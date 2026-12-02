@@ -15,6 +15,7 @@ import { useDeleteExpenseMutation, useRestoreExpenseMutation } from '@/hooks/mut
 import { formatCurrency } from '@/lib/utils/format';
 import { formatTime } from '@/lib/utils/date';
 import { UNDO_TOAST_DURATION_MS } from '@/config/constants';
+import { GUEST_HOUSEHOLD_ID } from '@/lib/demo/guestData';
 import type { ExpenseDocument } from '@/types/firestore';
 import { useHaptic } from '@/hooks/useHaptic';
 
@@ -33,7 +34,7 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
   const controls = useAnimation();
   const haptic = useHaptic();
   
-  const { user, householdId, addToast, adjustTotalSpentOptimistic } = useStore();
+  const { user, householdId, addToast, adjustTotalSpentOptimistic, updateAccountInStore } = useStore();
   const deleteExpenseMutation = useDeleteExpenseMutation();
   const restoreExpenseMutation = useRestoreExpenseMutation();
 
@@ -62,6 +63,9 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
     if (!isIncome) {
       adjustTotalSpentOptimistic(-expense.amount);
     }
+    if (householdId === GUEST_HOUSEHOLD_ID) {
+      updateAccountInStore(expense.accountId || 'bank', isIncome ? -expense.amount : expense.amount);
+    }
 
     addToast({
       type: 'warning',
@@ -76,6 +80,9 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
         });
         if (!isIncome) {
           adjustTotalSpentOptimistic(expense.amount);
+        }
+        if (householdId === GUEST_HOUSEHOLD_ID) {
+          updateAccountInStore(expense.accountId || 'bank', isIncome ? expense.amount : -expense.amount);
         }
       },
     });

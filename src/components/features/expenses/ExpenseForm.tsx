@@ -38,6 +38,7 @@ import {
 } from '@/config/constants';
 import { normalizeAccounts } from '@/lib/accounts/normalize';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
+import { GUEST_HOUSEHOLD_ID } from '@/lib/demo/guestData';
 import type { ExpenseDocument } from '@/types/firestore';
 
 const expenseSchema = z.object({
@@ -71,6 +72,7 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
   const categoriesMap = useStore((s) => s.categoriesMap);
   const addToast = useStore((s) => s.addToast);
   const adjustTotalSpentOptimistic = useStore((s) => s.adjustTotalSpentOptimistic);
+  const updateAccountInStore = useStore((s) => s.updateAccountInStore);
 
   const addExpenseMutation = useAddExpenseMutation();
   const updateExpenseMutation = useUpdateExpenseMutation();
@@ -222,20 +224,38 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
           adjustTotalSpentOptimistic(data.amount);
         }
 
+        if (householdId === GUEST_HOUSEHOLD_ID) {
+          const prevAccId = editingExpense.accountId || resolvedDefaultAccountId;
+          const nextAccId = data.accountId || resolvedDefaultAccountId;
+          const prevSigned = editingExpense.type === 'income' ? editingExpense.amount : -editingExpense.amount;
+          const nextSigned = data.type === 'income' ? data.amount : -data.amount;
+          if (prevAccId === nextAccId) {
+            updateAccountInStore(nextAccId, nextSigned - prevSigned);
+          } else {
+            updateAccountInStore(prevAccId, -prevSigned);
+            updateAccountInStore(nextAccId, nextSigned);
+          }
+        }
+
         haptic.medium();
         addToast({ type: 'success', message: 'Transaction updated!' });
       } else {
+        const chosenAccountId = data.accountId || resolvedDefaultAccountId;
         await addExpenseMutation.mutateAsync({
           householdId: householdId || user.uid,
           userId: user.uid,
           input: {
             ...data,
-            accountId: data.accountId || resolvedDefaultAccountId,
+            accountId: chosenAccountId,
           },
         });
 
         if (data.type === 'expense' && expenseMonth === currentMonth) {
           adjustTotalSpentOptimistic(data.amount);
+        }
+
+        if (householdId === GUEST_HOUSEHOLD_ID) {
+          updateAccountInStore(chosenAccountId, data.type === 'income' ? data.amount : -data.amount);
         }
 
         haptic.success();
@@ -288,6 +308,14 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
         householdId,
         expense: editingExpense,
       });
+
+      if (householdId === GUEST_HOUSEHOLD_ID) {
+        const accId = editingExpense.accountId || resolvedDefaultAccountId;
+        updateAccountInStore(
+          accId,
+          editingExpense.type === 'income' ? -editingExpense.amount : editingExpense.amount
+        );
+      }
 
       addToast({ type: 'success', message: 'Transaction deleted' });
       onSuccess();

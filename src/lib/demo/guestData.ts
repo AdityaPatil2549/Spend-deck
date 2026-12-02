@@ -8,6 +8,8 @@ import type {
   GoalDocument,
   QuickAddPreset,
   ScheduledTransactionDocument,
+  SplitExpenseDocument,
+  SplitGroupDocument,
 } from '@/types/firestore';
 
 export const GUEST_USER_ID = 'guest_demo_user';
@@ -84,13 +86,45 @@ interface SerializedCategory {
   createdAtMs: number;
 }
 
+interface SerializedSplitGroup {
+  id: string;
+  name: string;
+  emoji?: string;
+  isDirect?: boolean;
+  simplifyDebts: boolean;
+  members: SplitGroupDocument['members'];
+  createdBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+interface SerializedSplitExpense {
+  id: string;
+  groupId: string;
+  description: string;
+  totalPaise: number;
+  paidById: string;
+  paidByName: string;
+  mode: SplitExpenseDocument['mode'];
+  allocations: SplitExpenseDocument['allocations'];
+  categoryId?: string;
+  isSettlement?: boolean;
+  isDeleted?: boolean;
+  createdBy: string;
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
 interface GuestWorkspaceSnapshot {
   budget: SerializedBudget | null;
+  budgetsByMonth?: Record<string, SerializedBudget>;
   accounts: SerializedAccount[];
   goals: SerializedGoal[];
   scheduledTransactions: SerializedScheduled[];
   categories?: SerializedCategory[];
   quickAddPresets?: QuickAddPreset[] | null;
+  splitGroups?: SerializedSplitGroup[];
+  splitExpenses?: SerializedSplitExpense[];
 }
 
 function getCurrentMonthKey(): string {
@@ -157,20 +191,27 @@ export function saveGuestWorkspaceSnapshot(partial: Partial<{
       : { budget: null, accounts: [], goals: [], scheduledTransactions: [], categories: [] };
 
     if (partial.budget !== undefined) {
-      existing.budget = partial.budget
-        ? {
-            id: partial.budget.id,
-            budgetAmount: partial.budget.budgetAmount,
-            budgetAmountPaise: partial.budget.budgetAmountPaise,
-            totalSpent: partial.budget.totalSpent,
-            totalSpentPaise: partial.budget.totalSpentPaise,
-            totalIncome: partial.budget.totalIncome,
-            totalIncomePaise: partial.budget.totalIncomePaise,
-            categoryBudgets: partial.budget.categoryBudgets || {},
-            createdAtMs: toMillisSafe(partial.budget.createdAt),
-            updatedAtMs: toMillisSafe(partial.budget.updatedAt),
-          }
-        : null;
+      if (partial.budget) {
+        const serializedBudget: SerializedBudget = {
+          id: partial.budget.id,
+          budgetAmount: partial.budget.budgetAmount,
+          budgetAmountPaise: partial.budget.budgetAmountPaise,
+          totalSpent: partial.budget.totalSpent,
+          totalSpentPaise: partial.budget.totalSpentPaise,
+          totalIncome: partial.budget.totalIncome,
+          totalIncomePaise: partial.budget.totalIncomePaise,
+          categoryBudgets: partial.budget.categoryBudgets || {},
+          createdAtMs: toMillisSafe(partial.budget.createdAt),
+          updatedAtMs: toMillisSafe(partial.budget.updatedAt),
+        };
+        existing.budget = serializedBudget;
+        existing.budgetsByMonth = {
+          ...(existing.budgetsByMonth || {}),
+          [partial.budget.id]: serializedBudget,
+        };
+      } else {
+        existing.budget = null;
+      }
     }
 
     if (partial.accounts !== undefined) {
@@ -281,21 +322,41 @@ export function loadGuestWorkspaceSnapshot(): {
     }
 
     const parsed = JSON.parse(raw) as Partial<GuestWorkspaceSnapshot>;
-    const budget: BudgetDocument =
-      parsed.budget && parsed.budget.id === currentMonth
-        ? {
-            id: parsed.budget.id,
-            budgetAmount: parsed.budget.budgetAmount ?? 0,
-            budgetAmountPaise: parsed.budget.budgetAmountPaise ?? 0,
-            totalSpent: parsed.budget.totalSpent ?? 0,
-            totalSpentPaise: parsed.budget.totalSpentPaise ?? 0,
-            totalIncome: parsed.budget.totalIncome ?? 0,
-            totalIncomePaise: parsed.budget.totalIncomePaise ?? 0,
-            categoryBudgets: parsed.budget.categoryBudgets ?? {},
-            createdAt: Timestamp.fromMillis(parsed.budget.createdAtMs || Date.now()),
-            updatedAt: Timestamp.fromMillis(parsed.budget.updatedAtMs || Date.now()),
-          }
-        : createDefaultGuestBudget(currentMonth);
+    const savedMonthBudget =
+      (parsed.budgetsByMonth && parsed.budgetsByMonth[currentMonth]) ||
+      (parsed.budget && parsed.budget.id === currentMonth ? parsed.budget : null);
+
+    let budget: BudgetDocument;
+    if (savedMonthBudget) {
+      budget = {
+        id: savedMonthBudget.id,
+        budgetAmount: savedMonthBudget.budgetAmount ?? 0,
+        budgetAmountPaise: savedMonthBudget.budgetAmountPaise ?? 0,
+        totalSpent: savedMonthBudget.totalSpent ?? 0,
+        totalSpentPaise: savedMonthBudget.totalSpentPaise ?? 0,
+        totalIncome: savedMonthBudget.totalIncome ?? 0,
+        totalIncomePaise: savedMonthBudget.totalIncomePaise ?? 0,
+        categoryBudgets: savedMonthBudget.categoryBudgets ?? {},
+        createdAt: Timestamp.fromMillis(savedMonthBudget.createdAtMs || Date.now()),
+        updatedAt: Timestamp.fromMillis(savedMonthBudget.updatedAtMs || Date.now()),
+      };
+    } else {
+      // Carry forward monthly budget target & category caps cleanly on month rollover
+      const carrySource = parsed.budget || null;
+      const now = Timestamp.now();
+      budget = {
+        ...createDefaultGuestBudget(currentMonth),
+        ...(carrySource
+          ? {
+              budgetAmount: carrySource.budgetAmount ?? 0,
+              budgetAmountPaise: carrySource.budgetAmountPaise ?? 0,
+              categoryBudgets: carrySource.categoryBudgets ?? {},
+              createdAt: now,
+              updatedAt: now,
+            }
+          : {}),
+      };
+    }
 
     const accounts: AccountDocument[] =
       Array.isArray(parsed.accounts) && parsed.accounts.length > 0
@@ -459,3 +520,104 @@ export const exitGuestDemo = (store: AppStore): void => {
   store.setAccounts([]);
   store.setQuickAddPresets(null);
 };
+
+export function loadGuestSplitData(): {
+  splitGroups: SplitGroupDocument[];
+  splitExpenses: SplitExpenseDocument[];
+} {
+  if (typeof window === 'undefined') {
+    return { splitGroups: [], splitExpenses: [] };
+  }
+  try {
+    const raw = localStorage.getItem(GUEST_WORKSPACE_STORAGE_KEY);
+    if (!raw) return { splitGroups: [], splitExpenses: [] };
+    const parsed = JSON.parse(raw) as Partial<GuestWorkspaceSnapshot>;
+
+    const splitGroups: SplitGroupDocument[] = Array.isArray(parsed.splitGroups)
+      ? parsed.splitGroups.map((g) => ({
+          id: g.id,
+          name: g.name,
+          ...(g.emoji ? { emoji: g.emoji } : {}),
+          ...(g.isDirect !== undefined ? { isDirect: g.isDirect } : {}),
+          simplifyDebts: g.simplifyDebts ?? true,
+          members: g.members || [],
+          createdBy: g.createdBy || GUEST_USER_ID,
+          createdAt: Timestamp.fromMillis(g.createdAtMs || Date.now()),
+          updatedAt: Timestamp.fromMillis(g.updatedAtMs || Date.now()),
+        }))
+      : [];
+
+    const splitExpenses: SplitExpenseDocument[] = Array.isArray(parsed.splitExpenses)
+      ? parsed.splitExpenses.map((e) => ({
+          id: e.id,
+          groupId: e.groupId,
+          description: e.description,
+          totalPaise: e.totalPaise,
+          paidById: e.paidById,
+          paidByName: e.paidByName,
+          mode: e.mode,
+          allocations: e.allocations || [],
+          ...(e.categoryId ? { categoryId: e.categoryId } : {}),
+          isSettlement: !!e.isSettlement,
+          isDeleted: !!e.isDeleted,
+          createdBy: e.createdBy || GUEST_USER_ID,
+          createdAt: Timestamp.fromMillis(e.createdAtMs || Date.now()),
+          updatedAt: Timestamp.fromMillis(e.updatedAtMs || Date.now()),
+        }))
+      : [];
+
+    return { splitGroups, splitExpenses };
+  } catch {
+    return { splitGroups: [], splitExpenses: [] };
+  }
+}
+
+export function saveGuestSplitData(partial: {
+  splitGroups?: SplitGroupDocument[];
+  splitExpenses?: SplitExpenseDocument[];
+}): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const existingRaw = localStorage.getItem(GUEST_WORKSPACE_STORAGE_KEY);
+    const existing: GuestWorkspaceSnapshot = existingRaw
+      ? (JSON.parse(existingRaw) as GuestWorkspaceSnapshot)
+      : { budget: null, accounts: [], goals: [], scheduledTransactions: [] };
+
+    if (partial.splitGroups !== undefined) {
+      existing.splitGroups = partial.splitGroups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        ...(g.emoji ? { emoji: g.emoji } : {}),
+        ...(g.isDirect !== undefined ? { isDirect: g.isDirect } : {}),
+        simplifyDebts: g.simplifyDebts,
+        members: g.members,
+        createdBy: g.createdBy,
+        createdAtMs: toMillisSafe(g.createdAt),
+        updatedAtMs: toMillisSafe(g.updatedAt),
+      }));
+    }
+
+    if (partial.splitExpenses !== undefined) {
+      existing.splitExpenses = partial.splitExpenses.map((e) => ({
+        id: e.id,
+        groupId: e.groupId,
+        description: e.description,
+        totalPaise: e.totalPaise,
+        paidById: e.paidById,
+        paidByName: e.paidByName,
+        mode: e.mode,
+        allocations: e.allocations,
+        ...(e.categoryId ? { categoryId: e.categoryId } : {}),
+        ...(e.isSettlement !== undefined ? { isSettlement: e.isSettlement } : {}),
+        ...(e.isDeleted !== undefined ? { isDeleted: e.isDeleted } : {}),
+        createdBy: e.createdBy,
+        createdAtMs: toMillisSafe(e.createdAt),
+        updatedAtMs: toMillisSafe(e.updatedAt),
+      }));
+    }
+
+    localStorage.setItem(GUEST_WORKSPACE_STORAGE_KEY, JSON.stringify(existing));
+  } catch {
+    // ignore storage errors
+  }
+}
