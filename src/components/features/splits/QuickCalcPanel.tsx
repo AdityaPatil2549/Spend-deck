@@ -8,7 +8,7 @@ import {
   Plus,
   Receipt,
   Wallet,
-} from 'lucide-react';
+} from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';

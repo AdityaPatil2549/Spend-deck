@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { formatCurrency } from '@/lib/utils';
 import { triggerHaptic } from '@/lib/haptics';
-import { Target, Plus, Trophy, X } from 'lucide-react';
+import { Target, Plus, Trophy, X } from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 import { logger } from '@/lib/telemetry/logger';
 import {

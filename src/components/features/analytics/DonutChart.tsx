@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { PieChart as PieChartIcon } from 'lucide-react';
+import { ChartPieSlice as PieChartIcon } from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 import { formatCurrency } from '@/lib/utils/format';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';

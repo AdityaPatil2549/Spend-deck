@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { Clock } from 'lucide-react';
+import { Clock } from '@phosphor-icons/react/dist/ssr';
 
 interface AnimatedTimePickerProps {
  value: string; // "HH:mm" format (24h)

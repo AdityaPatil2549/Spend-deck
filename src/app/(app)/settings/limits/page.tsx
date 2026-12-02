@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { CURRENCY_SYMBOL } from '@/config/constants';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@phosphor-icons/react/dist/ssr';
 import { useHydrated } from '@/hooks/useHydrated';
 
 export default function CategoryLimitsPage() {

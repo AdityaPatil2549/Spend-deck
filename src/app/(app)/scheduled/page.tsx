@@ -2,7 +2,13 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { useStore } from '@/store';
-import { Plus, ChevronDown, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
+import {
+  Plus,
+  CaretDown as ChevronDown,
+  ArrowsClockwise as RefreshCw,
+  ShieldCheck,
+  Lightning as Zap,
+} from '@phosphor-icons/react/dist/ssr';
 import { useHydrated } from '@/hooks/useHydrated';
 import { CURRENCY_SYMBOL, MAX_BUDGET_AMOUNT } from '@/config/constants';
 import { Skeleton } from '@/components/ui/Skeleton';

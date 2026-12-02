@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { User as UserIcon } from 'lucide-react';
+import { User as UserIcon } from '@phosphor-icons/react/dist/ssr';
 import type { User } from 'firebase/auth';
 import { resolveGooglePhotoUrl } from '@/lib/firebase/photo';
 

@@ -7,17 +7,17 @@ import { signOut } from '@/lib/firebase/auth';
 import { exitGuestDemo } from '@/lib/demo/guestData';
 import { useRouter } from 'next/navigation';
 import {
-  LogOut,
-  Download,
-  Upload,
+  SignOut as LogOut,
+  DownloadSimple as Download,
+  UploadSimple as Upload,
   Palette,
-  FolderKanban,
+  SquaresFour as FolderKanban,
   SlidersHorizontal,
-  ChevronRight,
-  Tags,
+  CaretRight as ChevronRight,
+  Tag as Tags,
   Compass,
-  Zap,
-} from 'lucide-react';
+  Lightning as Zap,
+} from '@phosphor-icons/react/dist/ssr';
 import { ThemeSelector } from '@/components/shared/ThemeSelector';
 import { QuickAddManager } from '@/components/features/settings/QuickAddManager';
 import { UserAvatar } from '@/components/shared/UserAvatar';

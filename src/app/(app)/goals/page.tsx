@@ -21,18 +21,18 @@ import { motion } from 'motion/react';
 import {
   Target,
   Plus,
-  Flame,
-  Calendar,
-  CheckCircle2,
-  Trash2,
-  TrendingUp,
-  AlertTriangle,
+  Fire as Flame,
+  CalendarDots as Calendar,
+  CheckCircle as CheckCircle2,
+  Trash as Trash2,
+  TrendUp as TrendingUp,
+  Warning as AlertTriangle,
   ShieldCheck,
   Sliders,
-  Wallet,
+  PiggyBank as Wallet,
   Clock,
   Compass,
-} from 'lucide-react';
+} from '@phosphor-icons/react/dist/ssr';
 import type { GoalDocument } from '@/types/firestore';
 
 const PRESET_ICONS = ['Target', 'Laptop', 'Plane', 'ShoppingBag', 'Smartphone', 'Bike', 'BookOpen', 'Utensils', 'Gamepad2', 'ShieldCheck'];

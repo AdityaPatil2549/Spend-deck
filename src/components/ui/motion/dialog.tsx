@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { useId } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { X } from '@phosphor-icons/react/dist/ssr';
 import { usePreventScroll } from '@/hooks/usePreventScroll';
 
 const DialogContext = createContext<{

@@ -2,7 +2,13 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { WifiOff, LayoutGrid, ReceiptText, PiggyBank, RefreshCw } from 'lucide-react';
+import {
+  WifiSlash as WifiOff,
+  House as LayoutGrid,
+  Receipt as ReceiptText,
+  PiggyBank,
+  ArrowsClockwise as RefreshCw,
+} from '@phosphor-icons/react/dist/ssr';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 export default function OfflineFallbackPage() {

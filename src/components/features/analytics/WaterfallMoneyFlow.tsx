@@ -2,7 +2,13 @@
 
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
-import { ArrowDownRight, ArrowUpRight, CheckCircle2, AlertTriangle, Layers } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CheckCircle as CheckCircle2,
+  Warning as AlertTriangle,
+  Stack as Layers,
+} from '@phosphor-icons/react/dist/ssr';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import type { ExpenseDocument } from '@/types/firestore';
 

@@ -2,20 +2,20 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { 
-  PiggyBank, 
-  Calendar, 
-  Repeat, 
-  SlidersHorizontal, 
-  Hash, 
-  Download, 
-  CalendarRange, 
-  Palette, 
+import {
+  PiggyBank,
+  CalendarDots as Calendar,
+  ArrowsClockwise as Repeat,
+  SlidersHorizontal,
+  Hash,
+  DownloadSimple as Download,
+  CalendarBlank as CalendarRange,
+  Palette,
   ArrowRight,
   Target,
-  Users,
-  Smartphone
-} from 'lucide-react';
+  UsersThree as Users,
+  DeviceMobile as Smartphone,
+} from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 import { formatCurrency } from '@/lib/utils';
 import { useMobileInstall } from '@/hooks/useMobileInstall';
@@ -47,7 +47,7 @@ const ToolCard = ({
   >
     <div className="flex items-start justify-between mb-4">
       <div className={`w-11 h-11 rounded-xl ${iconBg} ${iconColor} flex items-center justify-center`}>
-        <Icon className="w-5 h-5 stroke-[1.75]" />
+        <Icon weight="duotone" className="w-5 h-5" />
       </div>
       {badge && (
         <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-theme-elevated text-theme-secondary border border-theme-border/60">

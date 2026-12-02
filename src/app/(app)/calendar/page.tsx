@@ -14,13 +14,13 @@ import {
   getDaysInMonth,
   isAfter
 } from 'date-fns';
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  Calendar as CalendarIcon, 
-  Flame, 
-  Plus
-} from 'lucide-react';
+import {
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  CalendarDots as CalendarIcon,
+  Fire as Flame,
+  Plus,
+} from '@phosphor-icons/react/dist/ssr';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ExpenseList } from '@/components/features/expenses/ExpenseList';
 import { useHydrated } from '@/hooks/useHydrated';

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useDragControls } from 'motion/react';
-import { X } from 'lucide-react';
+import { X } from '@phosphor-icons/react/dist/ssr';
 import { useViewport } from '@/hooks/useViewport';
 import { useHaptic } from '@/hooks/useHaptic';
 import { acquireBodyScrollLock } from '@/lib/utils/scrollLock';

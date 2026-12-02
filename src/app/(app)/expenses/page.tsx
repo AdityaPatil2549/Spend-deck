@@ -18,7 +18,10 @@ import { sumRupees } from '@/lib/money';
 import { useHydrated } from '@/hooks/useHydrated';
 import type { ExpenseDocument } from '@/types/firestore';
 import { CURRENCY_SYMBOL } from '@/config/constants';
-import { Search, TrendingUp } from 'lucide-react';
+import {
+  MagnifyingGlass as Search,
+  TrendUp as TrendingUp,
+} from '@phosphor-icons/react/dist/ssr';
 
 const safeToDate = (rawDate: unknown): Date => {
   if (!rawDate) return new Date();

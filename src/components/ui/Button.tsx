@@ -2,7 +2,7 @@
 
 import { type ButtonHTMLAttributes, forwardRef } from 'react';
 import { clsx } from 'clsx';
-import { Loader2 } from 'lucide-react';
+import { SpinnerGap as Loader2 } from '@phosphor-icons/react/dist/ssr';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, RefreshCw, Loader2, Bot } from 'lucide-react';
+import { ArrowRight, ArrowsClockwise, SpinnerGap, ChartLineUp } from '@phosphor-icons/react/dist/ssr';
 import { Button } from '@/components/ui/Button';
 import { useStore } from '@/store';
 import { Card } from '@/components/ui/Card';
@@ -69,7 +69,7 @@ export const AIPredictionCard = () => {
  <Card padding="md" className="mb-4">
  <div className="flex items-center gap-3 mb-4">
  <div className="w-10 h-10 rounded-xl bg-theme-accent flex items-center justify-center shrink-0">
- <Bot className="w-5 h-5 text-theme-on-accent" />
+ <ChartLineUp weight="duotone" className="w-5 h-5 text-theme-on-accent" />
  </div>
  <div>
  <h3 className="font-semibold text-theme-primary">Spending Summary</h3>
@@ -112,7 +112,7 @@ export const AIPredictionCard = () => {
  exit={{ opacity: 0, scale: 0.95 }}
  className="flex flex-col items-center justify-center py-6 text-theme-secondary"
  >
- <Loader2 className="w-7 h-7 animate-spin mb-3 text-theme-accent" />
+ <SpinnerGap className="w-7 h-7 animate-spin mb-3 text-theme-accent" />
  <p className="text-sm font-medium">Reviewing your transactions...</p>
  </motion.div>
  )}
@@ -133,7 +133,7 @@ export const AIPredictionCard = () => {
  size="sm"
  className="text-xs py-1 h-auto"
  >
- <RefreshCw className="w-3 h-3 mr-1.5" />
+ <ArrowsClockwise className="w-3 h-3 mr-1.5" />
  Refresh
  </Button>
  </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { WifiOff } from 'lucide-react';
+import { WifiSlash as WifiOff } from '@phosphor-icons/react/dist/ssr';
 
 /**
  * PwaServiceWorker registers the Serwist service worker (/sw.js)

@@ -4,7 +4,11 @@ import React, { useMemo } from 'react';
 import { getDaysInMonth, getDate } from 'date-fns';
 import { formatCurrency } from '@/lib/utils';
 import { calculateVelocityMetrics } from '@/lib/finance-math';
-import { TrendingDown, TrendingUp, Activity } from 'lucide-react';
+import {
+  TrendDown as TrendingDown,
+  TrendUp as TrendingUp,
+  ChartLineUp as Activity,
+} from '@phosphor-icons/react/dist/ssr';
 import type { ExpenseDocument } from '@/types/firestore';
 
 interface BentoVelocitySparklineProps {

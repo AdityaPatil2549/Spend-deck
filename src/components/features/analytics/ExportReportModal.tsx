@@ -5,7 +5,11 @@ import { generateMonthlyPDFReport } from '@/lib/export/pdfReport';
 import { downloadCsvFile } from '@/lib/export/csvExport';
 import { format } from 'date-fns';
 import { triggerHaptic } from '@/lib/haptics';
-import { FileDown, FileText, Table } from 'lucide-react';
+import {
+  DownloadSimple as FileDown,
+  FilePdf as FileText,
+  FileCsv as Table,
+} from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 import { logger } from '@/lib/telemetry/logger';
 import {

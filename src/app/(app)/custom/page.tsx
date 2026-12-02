@@ -3,7 +3,12 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { isWithinInterval, startOfDay, endOfDay, format } from 'date-fns';
-import { ArrowLeft, CalendarIcon, TrendingUp, TrendingDown } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarDots as CalendarIcon,
+  TrendUp as TrendingUp,
+  TrendDown as TrendingDown,
+} from '@phosphor-icons/react/dist/ssr';
 
 import { useStore } from '@/store';
 import { useHydrated } from '@/hooks/useHydrated';

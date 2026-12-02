@@ -3,7 +3,14 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { format, addDays, subDays, isToday, isSameDay } from 'date-fns';
-import { ArrowLeft, ChevronLeft, ChevronRight, CalendarDays, TrendingDown, TrendingUp } from 'lucide-react';
+import {
+  ArrowLeft,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  CalendarDots as CalendarDays,
+  TrendDown as TrendingDown,
+  TrendUp as TrendingUp,
+} from '@phosphor-icons/react/dist/ssr';
 
 import { useStore } from '@/store';
 import { useHydrated } from '@/hooks/useHydrated';

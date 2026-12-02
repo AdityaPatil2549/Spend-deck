@@ -7,7 +7,14 @@ import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { CategoryForm } from './CategoryForm';
 import { MAX_CUSTOM_CATEGORIES } from '@/config/constants';
 import { PRESET_CATEGORIES } from '@/config/categories';
-import { ArrowDown, ArrowUp, ArrowUpToLine, Edit2, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowLineUp as ArrowUpToLine,
+  PencilSimple as Edit2,
+  ArrowsClockwise as RotateCcw,
+  Trash as Trash2,
+} from '@phosphor-icons/react/dist/ssr';
 import type { CategoryDocument } from '@/types/firestore';
 import { deleteCustomCategory, saveCategoryOrder } from '@/lib/categories/index';
 

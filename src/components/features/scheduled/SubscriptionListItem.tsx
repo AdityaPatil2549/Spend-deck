@@ -1,7 +1,11 @@
 'use client';
 
 import { motion, useAnimation, PanInfo } from 'motion/react';
-import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+  Trash as Trash2,
+  CheckCircle as CheckCircle2,
+  WarningCircle as AlertCircle,
+} from '@phosphor-icons/react/dist/ssr';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { CURRENCY_SYMBOL } from '@/config/constants';

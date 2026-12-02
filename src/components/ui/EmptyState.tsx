@@ -1,11 +1,11 @@
 'use client';
 
-import { type ReactNode } from 'react';
-import { ReceiptText, type LucideIcon } from 'lucide-react';
+import { type ComponentType, type ReactNode } from 'react';
+import { Receipt } from '@phosphor-icons/react/dist/ssr';
 import { cn } from '@/lib/utils';
 
 interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: ComponentType<{ className?: string }>;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -18,7 +18,7 @@ interface EmptyStateProps {
  * Clean, theme-aware EmptyState surface without decorative glow orbs or emojis.
  */
 export const EmptyState = ({
-  icon: Icon = ReceiptText,
+  icon: Icon = Receipt,
   title,
   description,
   action,
@@ -34,8 +34,8 @@ export const EmptyState = ({
       )}
     >
       <div className="flex flex-col items-center max-w-sm">
-        <div className="w-12 h-12 rounded-xl bg-theme-elevated text-theme-secondary flex items-center justify-center mb-4 border border-theme-border/50">
-          <Icon className="w-6 h-6 stroke-[1.75]" aria-hidden="true" />
+        <div className="w-12 h-12 rounded-xl bg-theme-elevated text-theme-accent flex items-center justify-center mb-4 border border-theme-border/50">
+          <Icon className="w-6 h-6" aria-hidden="true" />
         </div>
 
         <h3 className="font-sans font-semibold text-lg text-theme-primary mb-1.5">{title}</h3>

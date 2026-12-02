@@ -4,15 +4,15 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  BookOpen,
-  CheckCircle2,
+  BookOpenText as BookOpen,
+  CheckCircle as CheckCircle2,
   Compass,
   SlidersHorizontal,
-  Upload,
-  Users,
+  UploadSimple as Upload,
+  UsersThree as Users,
   X,
-  Zap,
-} from 'lucide-react';
+  Lightning as Zap,
+} from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 
 const GUIDE_STORAGE_PREFIX = 'spenddeck_beginner_guide_dismissed_';

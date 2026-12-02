@@ -9,7 +9,7 @@ import { getLocalMonthString } from '@/lib/date-sharding';
 import { normalizeAccounts } from '@/lib/accounts/normalize';
 import { GUEST_HOUSEHOLD_ID } from '@/lib/demo/guestData';
 import { DEFAULT_QUICK_ADD_PRESETS } from '@/lib/user/index';
-import { Plus, Zap, Loader2, SlidersHorizontal } from 'lucide-react';
+import { Plus, Lightning, SpinnerGap, SlidersHorizontal } from '@phosphor-icons/react/dist/ssr';
 import { AddExpenseMorph } from '@/components/features/expenses/AddExpenseMorph';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { QuickAddManager } from '@/components/features/settings/QuickAddManager';
@@ -133,7 +133,7 @@ export const BentoFastLogBar: React.FC = () => {
         <div className="flex items-center justify-between w-full lg:w-auto gap-3 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-theme-accent text-theme-on-accent flex items-center justify-center">
-              <Zap className="w-4 h-4 stroke-[2]" />
+              <Lightning weight="duotone" className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-theme-primary tracking-tight leading-none">
@@ -151,7 +151,7 @@ export const BentoFastLogBar: React.FC = () => {
             aria-label="Add or edit Quick Log options"
             className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-base hover:bg-theme-elevated border border-theme-border text-xs font-semibold text-theme-primary transition-colors cursor-pointer shrink-0"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-theme-accent" aria-hidden="true" />
+            <SlidersHorizontal weight="duotone" className="w-3.5 h-3.5 text-theme-accent" aria-hidden="true" />
             <span>Options</span>
           </button>
         </div>
@@ -173,7 +173,7 @@ export const BentoFastLogBar: React.FC = () => {
               >
                 <span className="w-6 h-6 rounded-lg bg-theme-accent/10 text-theme-accent flex items-center justify-center flex-shrink-0">
                   {isBusy ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    <SpinnerGap className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                   ) : (
                     <CategoryIcon iconName={iconName} size={14} />
                   )}
@@ -195,13 +195,13 @@ export const BentoFastLogBar: React.FC = () => {
             aria-label="Add Quick Log option"
             className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-theme-base hover:bg-theme-elevated border border-dashed border-theme-border hover:border-theme-accent/50 text-theme-primary transition-colors font-semibold text-xs active:scale-95 cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-theme-accent" aria-hidden="true" />
+            <SlidersHorizontal weight="duotone" className="w-3.5 h-3.5 text-theme-accent" aria-hidden="true" />
             <span>Add / Edit Options</span>
           </button>
 
           {/* Custom One-Off Expense Trigger */}
           <AddExpenseMorph className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-theme-primary hover:opacity-90 text-theme-on-primary transition-colors font-semibold text-xs active:scale-95 cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
-            <Plus className="w-3.5 h-3.5 stroke-[2]" />
+            <Plus weight="bold" className="w-3.5 h-3.5" />
             <span>Custom</span>
           </AddExpenseMorph>
         </div>

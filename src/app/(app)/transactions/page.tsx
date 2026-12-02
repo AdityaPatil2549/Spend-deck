@@ -5,7 +5,12 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useStore } from '@/store';
 import { ExpenseList } from '@/components/features/expenses/ExpenseList';
 import { AnimatedSelect } from '@/components/ui/AnimatedSelect';
-import { Search, Filter, Loader2, Download } from 'lucide-react';
+import {
+  MagnifyingGlass as Search,
+  Funnel as Filter,
+  SpinnerGap as Loader2,
+  DownloadSimple as Download,
+} from '@phosphor-icons/react/dist/ssr';
 import { useHydrated } from '@/hooks/useHydrated';
 import { format, subMonths, parse } from 'date-fns';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';

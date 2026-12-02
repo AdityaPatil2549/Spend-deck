@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useStore } from '@/store';
-import { Hash } from 'lucide-react';
+import { Hash } from '@phosphor-icons/react/dist/ssr';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ExpenseList } from '@/components/features/expenses/ExpenseList';
 import { useHydrated } from '@/hooks/useHydrated';

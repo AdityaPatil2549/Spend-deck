@@ -14,7 +14,12 @@ import {
   CartesianGrid,
 } from 'recharts';
 import { formatCurrency } from '@/lib/utils';
-import { Flame, TrendingUp, TrendingDown, Calendar } from 'lucide-react';
+import {
+  Fire as Flame,
+  TrendUp as TrendingUp,
+  TrendDown as TrendingDown,
+  CalendarDots as Calendar,
+} from '@phosphor-icons/react/dist/ssr';
 
 export interface AreaChartPoint {
   date: string;

@@ -8,20 +8,20 @@ import { CURRENCY_SYMBOL } from '@/config/constants';
 import { signOut } from '@/lib/firebase/auth';
 import { exitGuestDemo } from '@/lib/demo/guestData';
 import { useRouter } from 'next/navigation';
-import { 
-  Bell, 
-  Settings, 
-  LogOut, 
-  AlertTriangle, 
-  PieChart, 
-  Zap, 
-  CalendarClock, 
-  Check, 
-  X, 
-  TrendingDown, 
+import {
+  Bell,
+  GearSix,
+  SignOut,
+  Warning,
+  ChartPieSlice,
+  Lightning,
+  CalendarCheck,
+  Check,
+  X,
+  TrendDown,
   ArrowRight,
-  Download 
-} from 'lucide-react';
+  DownloadSimple,
+} from '@phosphor-icons/react/dist/ssr';
 import { useMobileInstall } from '@/hooks/useMobileInstall';
 import { differenceInCalendarDays, getDaysInMonth, getDate } from 'date-fns';
 import { formatCurrency } from '@/lib/utils';
@@ -333,7 +333,7 @@ export function TopAppBar() {
             aria-label="Download Smartphone App"
             title="Download SpendDeck App"
           >
-            <Download className="w-3.5 h-3.5 stroke-[2.4]" />
+            <DownloadSimple weight="bold" className="w-3.5 h-3.5" />
             <span>App</span>
           </button>
         )}
@@ -345,7 +345,7 @@ export function TopAppBar() {
             className="text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer flex items-center justify-center w-9 h-9 rounded-full hover:bg-theme-surface-hover/80 active:scale-95 relative"
             aria-label={`View notifications (${unreadCount} unread)`}
           >
-            <Bell className="w-4 h-4 stroke-[2]" />
+            <Bell weight={unreadCount > 0 ? 'duotone' : 'regular'} className="w-[18px] h-[18px]" />
             {unreadCount > 0 && (
               <span className="absolute -top-1 -right-1 px-1.5 py-0.5 min-w-[18px] h-[18px] rounded-full bg-theme-danger text-white font-mono text-xs font-semibold flex items-center justify-center">
                 {unreadCount > 9 ? '9+' : unreadCount}
@@ -437,15 +437,15 @@ export function TopAppBar() {
                         >
                           <div className={`w-8 h-8 rounded-xl ${alert.color} flex items-center justify-center shrink-0 mt-0.5`}>
                             {alert.icon === 'warning' ? (
-                              <AlertTriangle className="w-4 h-4" />
+                              <Warning weight="duotone" className="w-4 h-4" />
                             ) : alert.icon === 'pie_chart' ? (
-                              <PieChart className="w-4 h-4" />
+                              <ChartPieSlice weight="duotone" className="w-4 h-4" />
                             ) : alert.icon === 'calendar' ? (
-                              <CalendarClock className="w-4 h-4" />
+                              <CalendarCheck weight="duotone" className="w-4 h-4" />
                             ) : alert.icon === 'runway' ? (
-                              <TrendingDown className="w-4 h-4" />
+                              <TrendDown weight="duotone" className="w-4 h-4" />
                             ) : (
-                              <Zap className="w-4 h-4" />
+                              <Lightning weight="duotone" className="w-4 h-4" />
                             )}
                           </div>
                           
@@ -584,7 +584,7 @@ export function TopAppBar() {
                     onClick={() => setIsProfileOpen(false)}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-theme-surface-hover/80 text-theme-primary transition-colors text-xs font-semibold"
                   >
-                    <Settings className="w-4 h-4 text-theme-secondary" />
+                    <GearSix weight="duotone" className="w-4 h-4 text-theme-secondary" />
                     Account Settings
                   </Link>
                   <button
@@ -607,7 +607,7 @@ export function TopAppBar() {
                     }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-rose-500/10 text-rose-500 transition-colors text-xs font-semibold"
                   >
-                    <LogOut className="w-4 h-4" />
+                    <SignOut weight="regular" className="w-4 h-4" />
                     Sign Out
                   </button>
                 </div>

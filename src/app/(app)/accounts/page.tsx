@@ -4,7 +4,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useStore } from '@/store';
 import { Card } from '@/components/ui/Card';
-import { Wallet, Landmark, ArrowUpCircle, ArrowDownCircle, ArrowRight, ArrowLeftRight } from 'lucide-react';
+import {
+  PiggyBank as Wallet,
+  Bank as Landmark,
+  ArrowCircleUp as ArrowUpCircle,
+  ArrowCircleDown as ArrowDownCircle,
+  ArrowRight,
+  ArrowsLeftRight as ArrowLeftRight,
+} from '@phosphor-icons/react/dist/ssr';
 import { Button } from '@/components/ui/Button';
 import { useHydrated } from '@/hooks/useHydrated';
 import { CURRENCY_SYMBOL } from '@/config/constants';

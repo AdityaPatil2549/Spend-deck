@@ -2,11 +2,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Tag,
-  Trash2,
-  Banknote,
-  Smartphone,
+  Trash as Trash2,
+  Money as Banknote,
+  DeviceMobile as Smartphone,
   CreditCard,
-} from 'lucide-react';
+} from '@phosphor-icons/react/dist/ssr';
 import { useHaptic } from '@/hooks/useHaptic';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';

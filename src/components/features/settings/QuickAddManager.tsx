@@ -3,7 +3,12 @@
 import React, { useState } from 'react';
 import { useStore } from '@/store';
 import { DEFAULT_QUICK_ADD_PRESETS, updateQuickAddPresets } from '@/lib/user/index';
-import { Pencil, Plus, RotateCcw, X } from 'lucide-react';
+import {
+  PencilSimple as Pencil,
+  Plus,
+  ArrowsClockwise as RotateCcw,
+  X,
+} from '@phosphor-icons/react/dist/ssr';
 import { CategoryPicker } from '@/components/shared/CategoryPicker';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import type { QuickAddPreset } from '@/types/firestore';

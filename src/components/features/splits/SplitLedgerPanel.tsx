@@ -4,17 +4,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
-  CheckCircle2,
+  CheckCircle as CheckCircle2,
   Copy,
   Handshake,
   Plus,
   Receipt,
-  Scale,
-  Smartphone,
-  Trash2,
+  Scales as Scale,
+  DeviceMobile as Smartphone,
+  Trash as Trash2,
   UserPlus,
-  Users,
-} from 'lucide-react';
+  UsersThree as Users,
+} from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { CURRENCY_SYMBOL } from '@/config/constants';

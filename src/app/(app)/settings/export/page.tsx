@@ -4,7 +4,13 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthGuard } from '@/hooks/useAuth';
 import { useStore } from '@/store';
-import { ArrowLeft, Download, Calendar as CalendarIcon, FileSpreadsheet, FileDown } from 'lucide-react';
+import {
+  ArrowLeft,
+  DownloadSimple as Download,
+  CalendarDots as CalendarIcon,
+  FileXls as FileSpreadsheet,
+  FilePdf as FileDown,
+} from '@phosphor-icons/react/dist/ssr';
 import { AnimatedGroup } from '@/components/ui/motion/animated-group';
 import { expenseRepository } from '@/lib/repositories';
 import { exportExpensesToCsv } from '@/lib/export/csvExport';

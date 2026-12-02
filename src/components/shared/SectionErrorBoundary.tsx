@@ -1,7 +1,10 @@
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import {
+  WarningCircle as AlertCircle,
+  ArrowsClockwise as RefreshCw,
+} from '@phosphor-icons/react/dist/ssr';
 import { logger } from '@/lib/telemetry/logger';
 
 interface Props {

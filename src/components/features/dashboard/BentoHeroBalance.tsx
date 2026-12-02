@@ -5,7 +5,13 @@ import { AnimatedNumber } from '@/components/ui/motion/animated-number';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/Tooltip';
-import { AlertTriangle, CheckCircle2, MoreHorizontal, AlertCircle, Gauge } from 'lucide-react';
+import {
+  Warning as AlertTriangle,
+  CheckCircle as CheckCircle2,
+  DotsThree as MoreHorizontal,
+  WarningCircle as AlertCircle,
+  Gauge,
+} from '@phosphor-icons/react/dist/ssr';
 import { formatCurrency } from '@/lib/utils';
 import { calculateVelocityMetrics } from '@/lib/finance-math';
 import { CURRENCY_SYMBOL } from '@/config/constants';

@@ -3,16 +3,16 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutGrid, Plus, Wallet, ReceiptText, MoreHorizontal } from 'lucide-react';
+import { House, Plus, Wallet, Receipt, SquaresFour } from '@phosphor-icons/react/dist/ssr';
 import { clsx } from 'clsx';
 import { useStore } from '@/store';
 import { useHaptic } from '@/hooks/useHaptic';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Home', href: '/dashboard', Icon: LayoutGrid },
-  { id: 'transactions', label: 'Activity', href: '/transactions', Icon: ReceiptText },
+  { id: 'dashboard', label: 'Home', href: '/dashboard', Icon: House },
+  { id: 'transactions', label: 'Activity', href: '/transactions', Icon: Receipt },
   { id: 'expenses', label: 'Budget', href: '/expenses', Icon: Wallet },
-  { id: 'more', label: 'More', href: '/more', Icon: MoreHorizontal },
+  { id: 'more', label: 'More', href: '/more', Icon: SquaresFour },
 ];
 
 /**
@@ -35,7 +35,7 @@ export const BottomNav = () => {
         className="md:hidden fixed right-4 bottom-24 z-[var(--z-fab)] w-14 h-14 rounded-2xl flex items-center justify-center bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent border border-theme-border/40 shadow-md active:scale-95 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent focus-visible:ring-offset-2"
         aria-label="Add Expense"
       >
-        <Plus className="w-6 h-6 stroke-[2]" aria-hidden="true" />
+        <Plus weight="bold" className="w-6 h-6" aria-hidden="true" />
       </button>
 
       {/* Symmetrical 4-Tab Bottom Dock */}
@@ -70,10 +70,8 @@ export const BottomNav = () => {
                     aria-current={isActive ? 'page' : undefined}
                   >
                     <Icon
-                      className={clsx(
-                        'w-5 h-5',
-                        isActive ? 'stroke-[2]' : 'stroke-[1.75]'
-                      )}
+                      weight={isActive ? 'fill' : 'regular'}
+                      className="w-5 h-5"
                       aria-hidden="true"
                     />
                     <span

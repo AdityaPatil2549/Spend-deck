@@ -4,15 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { acquireBodyScrollLock } from '@/lib/utils/scrollLock';
 import {
-  Download,
-  Share,
+  DownloadSimple as Download,
+  Export as Share,
   PlusSquare,
-  WifiOff,
-  Zap,
-  RefreshCw,
-  CheckCircle2,
+  WifiSlash as WifiOff,
+  Lightning as Zap,
+  ArrowsClockwise as RefreshCw,
+  CheckCircle as CheckCircle2,
   X,
-} from 'lucide-react';
+} from '@phosphor-icons/react/dist/ssr';
 import { useMobileInstall } from '@/hooks/useMobileInstall';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 

@@ -3,36 +3,37 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutGrid,
+  House,
   Wallet,
-  ReceiptText,
-  LineChart,
-  MoreHorizontal,
-  Settings,
+  Receipt,
+  ChartLineUp,
+  SquaresFour,
+  GearSix,
   Plus,
-  Users,
+  UsersThree,
   Target,
   PiggyBank,
-  Calendar,
-  Repeat,
-} from 'lucide-react';
+  CalendarDots,
+  ArrowsClockwise,
+} from '@phosphor-icons/react/dist/ssr';
+import type { IconWeight } from '@phosphor-icons/react';
 import { clsx } from 'clsx';
 import { useStore } from '@/store';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 const CORE_NAV_ITEMS = [
-  { id: 'dashboard', label: 'Home', href: '/dashboard', Icon: LayoutGrid },
-  { id: 'transactions', label: 'Activity', href: '/transactions', Icon: ReceiptText },
+  { id: 'dashboard', label: 'Home', href: '/dashboard', Icon: House },
+  { id: 'transactions', label: 'Activity', href: '/transactions', Icon: Receipt },
   { id: 'expenses', label: 'Budgets', href: '/expenses', Icon: Wallet },
   { id: 'accounts', label: 'Savings', href: '/accounts', Icon: PiggyBank },
   { id: 'goals', label: 'Goals', href: '/goals', Icon: Target },
-  { id: 'split', label: 'Split Bills', href: '/split', Icon: Users },
+  { id: 'split', label: 'Split Bills', href: '/split', Icon: UsersThree },
 ];
 
 const PLANNING_NAV_ITEMS = [
-  { id: 'analytics', label: 'Analytics', href: '/analytics', Icon: LineChart },
-  { id: 'calendar', label: 'Calendar', href: '/calendar', Icon: Calendar },
-  { id: 'scheduled', label: 'Recurring', href: '/scheduled', Icon: Repeat },
+  { id: 'analytics', label: 'Analytics', href: '/analytics', Icon: ChartLineUp },
+  { id: 'calendar', label: 'Calendar', href: '/calendar', Icon: CalendarDots },
+  { id: 'scheduled', label: 'Recurring', href: '/scheduled', Icon: ArrowsClockwise },
 ];
 
 interface SidebarProps {
@@ -52,7 +53,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
     id: string;
     label: string;
     href: string;
-    Icon: React.ComponentType<{ className?: string }>;
+    Icon: React.ComponentType<{ className?: string; weight?: IconWeight }>;
   }) => {
     const isActive =
       pathname === href || (href !== '/dashboard' && pathname.startsWith(href + '/'));
@@ -68,9 +69,10 @@ export const Sidebar = ({ className }: SidebarProps) => {
         )}
       >
         <Icon
+          weight={isActive ? 'duotone' : 'regular'}
           className={clsx(
-            'w-4 h-4 shrink-0 transition-transform duration-150',
-            isActive ? 'stroke-[2] text-theme-accent' : 'stroke-[1.75]'
+            'w-[18px] h-[18px] shrink-0 transition-transform duration-150',
+            isActive && 'text-theme-accent'
           )}
         />
         <span className="truncate flex-1">{label}</span>
@@ -119,10 +121,10 @@ export const Sidebar = ({ className }: SidebarProps) => {
           title="New Expense (Shortcut: N)"
         >
           <span className="flex items-center gap-2">
-            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <Plus weight="bold" className="w-4 h-4" />
             New Expense
           </span>
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono font-medium rounded bg-black/15 text-theme-on-accent border border-current/20">
+          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-xs font-mono font-medium rounded bg-black/15 text-theme-on-accent border border-current/20">
             N
           </kbd>
         </button>
@@ -137,7 +139,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
                 : 'text-theme-secondary hover:text-theme-primary hover:bg-theme-surface-hover/60'
             )}
           >
-            <MoreHorizontal className="w-3.5 h-3.5 stroke-[2]" />
+            <SquaresFour weight={pathname.startsWith('/more') ? 'duotone' : 'regular'} className="w-4 h-4" />
             <span>Tools</span>
           </Link>
 
@@ -150,7 +152,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
                 : 'text-theme-secondary hover:text-theme-primary hover:bg-theme-surface-hover/60'
             )}
           >
-            <Settings className="w-3.5 h-3.5 stroke-[1.75]" />
+            <GearSix weight={pathname.startsWith('/settings') ? 'duotone' : 'regular'} className="w-4 h-4" />
             <span>Settings</span>
           </Link>
         </div>

@@ -18,7 +18,7 @@ import {
 } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { XIcon } from 'lucide-react';
+import { X as XIcon } from '@phosphor-icons/react/dist/ssr';
 import useClickOutside from '@/hooks/useClickOutside';
 import { acquireBodyScrollLock } from '@/lib/utils/scrollLock';
 

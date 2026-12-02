@@ -12,24 +12,24 @@ import {
   DialogDescription,
 } from '@/components/ui/Dialog';
 import { 
-  Eye, 
-  EyeOff, 
-  Mail, 
-  Lock, 
-  User, 
-  ArrowRight, 
-  Zap, 
-  Users, 
-  ShieldCheck, 
-  AlertCircle, 
-  CheckCircle2, 
-  KeyRound, 
-  Sun, 
-  Moon, 
+  Eye,
+  EyeSlash as EyeOff,
+  EnvelopeSimple as Mail,
+  Lock,
+  User,
+  ArrowRight,
+  Lightning as Zap,
+  UsersThree as Users,
+  ShieldCheck,
+  WarningCircle as AlertCircle,
+  CheckCircle as CheckCircle2,
+  Key as KeyRound,
+  Sun,
+  MoonStars as Moon,
   Check,
-  WifiOff,
-  Smartphone
-} from 'lucide-react';
+  WifiSlash as WifiOff,
+  DeviceMobile as Smartphone,
+} from '@phosphor-icons/react/dist/ssr';
 import { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, setAuthPersistence } from '@/lib/firebase/auth';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useStore } from '@/store';

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Calculator, Handshake, Users } from 'lucide-react';
+import { Calculator, Handshake, UsersThree as Users } from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { QuickCalcPanel } from '@/components/features/splits/QuickCalcPanel';

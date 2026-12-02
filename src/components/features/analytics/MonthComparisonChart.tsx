@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
-import { BarChart3 } from 'lucide-react';
+import { ChartBar as BarChart3 } from '@phosphor-icons/react/dist/ssr';
 import { getMultipleBudgets } from '@/lib/budget';
 import { useStore } from '@/store';
 import { getRecentMonths } from '@/lib/utils/date';

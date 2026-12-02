@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { motion, useAnimation, PanInfo } from 'motion/react';
-import { Edit2, Trash2, ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import {
+  PencilSimple as Edit2,
+  Trash as Trash2,
+  ArrowDownRight,
+  ArrowUpRight,
+} from '@phosphor-icons/react/dist/ssr';
 import { Badge } from '@/components/ui/Badge';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { useStore } from '@/store';

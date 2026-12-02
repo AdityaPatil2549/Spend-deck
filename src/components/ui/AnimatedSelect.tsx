@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useId } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { CaretDown as ChevronDown, Check } from '@phosphor-icons/react/dist/ssr';
 import { cn } from '@/lib/utils';
 
 export interface SelectOption {

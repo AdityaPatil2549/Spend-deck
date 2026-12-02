@@ -6,13 +6,13 @@ import { format } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
-  CheckCircle2,
-  FileSpreadsheet,
+  CheckCircle as CheckCircle2,
+  FileXls as FileSpreadsheet,
   SlidersHorizontal,
-  Upload,
-  AlertTriangle,
-  RefreshCw,
-} from 'lucide-react';
+  UploadSimple as Upload,
+  Warning as AlertTriangle,
+  ArrowsClockwise as RefreshCw,
+} from '@phosphor-icons/react/dist/ssr';
 import { useAuthGuard } from '@/hooks/useAuth';
 import { useStore } from '@/store';
 import { Button } from '@/components/ui/Button';

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { formatCurrency } from '@/lib/utils';
-import { PieChart as PieIcon, Layers } from 'lucide-react';
+import { ChartPieSlice as PieIcon, Stack as Layers } from '@phosphor-icons/react/dist/ssr';
 import type { CategoryDocument } from '@/types/firestore';
 
 export interface CategoryPieItem {

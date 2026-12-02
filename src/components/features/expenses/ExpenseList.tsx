@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Receipt } from 'lucide-react';
+import { Receipt } from '@phosphor-icons/react/dist/ssr';
 import { ExpenseListItem } from './ExpenseListItem';
 import { ExpenseItemSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';

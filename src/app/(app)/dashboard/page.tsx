@@ -12,7 +12,12 @@ import { EditExpenseMorph } from '@/components/features/expenses/EditExpenseMorp
 import { TransactionRow } from '@/components/features/ledger/TransactionRow';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ArrowRight, Banknote, Smartphone, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  Money as Banknote,
+  DeviceMobile as Smartphone,
+  PiggyBank as Wallet,
+} from '@phosphor-icons/react/dist/ssr';
 
 // Bento Components
 import { DashboardSkeleton } from '@/components/features/dashboard/DashboardSkeleton';
@@ -142,7 +147,7 @@ export default function DashboardPage() {
                     : 'bg-theme-accent/15 text-theme-accent'
                 }`}
               >
-                {isCash ? <Banknote className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
+                {isCash ? <Banknote weight="duotone" className="w-4 h-4" /> : <Smartphone weight="duotone" className="w-4 h-4" />}
               </div>
               <div className="min-w-0">
                 <span className="block text-xs font-semibold text-theme-secondary truncate">
@@ -162,7 +167,7 @@ export default function DashboardPage() {
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-theme-primary/10 text-theme-primary flex items-center justify-center shrink-0">
-              <Wallet className="w-4 h-4" />
+              <Wallet weight="duotone" className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <span className="block text-xs font-semibold text-theme-secondary truncate">

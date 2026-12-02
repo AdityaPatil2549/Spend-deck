@@ -18,7 +18,7 @@ import { budgetDocRef } from '@/lib/firebase/firestore';
 import { calculateFinancialHealth } from '@/lib/algorithms/financialHealth';
 import { calculateVelocityMetrics } from '@/lib/finance-math';
 import { logger } from '@/lib/telemetry/logger';
-import { FileDown } from 'lucide-react';
+import { DownloadSimple as FileDown } from '@phosphor-icons/react/dist/ssr';
 
 // Analytics Domain Components
 import { AnalyticsSkeleton } from '@/components/features/analytics/AnalyticsSkeleton';

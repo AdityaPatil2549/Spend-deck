@@ -4,7 +4,12 @@ import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { SlidersHorizontal, BarChart3, Download, ArrowUpRight } from 'lucide-react';
+import {
+  SlidersHorizontal,
+  ChartBar as BarChart3,
+  DownloadSimple as Download,
+  ArrowUpRight,
+} from '@phosphor-icons/react/dist/ssr';
 
 const DropdownMenuRoot = DropdownMenuPrimitive.Root;
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;

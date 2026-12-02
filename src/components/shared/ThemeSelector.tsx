@@ -1,28 +1,29 @@
 'use client';
 
 import {
-  Moon,
+  MoonStars,
   Sun,
   Waves,
-  TreePine,
-  Zap,
+  TreeEvergreen,
+  Lightning,
   Snowflake,
   Star,
-  Sunset,
+  SunHorizon,
   Hexagon,
   Leaf,
-  Flower2,
-  Flame,
+  FlowerLotus,
+  Fire,
   Compass,
-  Gem,
-  ScrollText,
+  Diamond,
+  Scroll,
   Crown,
-  Terminal,
+  TerminalWindow,
   Anchor,
-  FlaskConical,
+  Flask,
   Cpu,
   Check,
-} from 'lucide-react';
+} from '@phosphor-icons/react/dist/ssr';
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useHaptic } from '@/hooks/useHaptic';
@@ -32,26 +33,26 @@ import {
   getThemeDefinition,
 } from '@/lib/themes/catalog';
 
-const ICONS: Record<ThemeDefinition['iconKey'], React.ComponentType<{ className?: string }>> = {
+const ICONS: Record<ThemeDefinition['iconKey'], PhosphorIcon> = {
   star: Star,
-  moon: Moon,
-  scroll: ScrollText,
+  moon: MoonStars,
+  scroll: Scroll,
   crown: Crown,
-  terminal: Terminal,
-  zap: Zap,
+  terminal: TerminalWindow,
+  zap: Lightning,
   anchor: Anchor,
-  flask: FlaskConical,
+  flask: Flask,
   sun: Sun,
   leaf: Leaf,
-  flower: Flower2,
-  flame: Flame,
+  flower: FlowerLotus,
+  flame: Fire,
   compass: Compass,
   waves: Waves,
-  tree: TreePine,
+  tree: TreeEvergreen,
   cpu: Cpu,
   snowflake: Snowflake,
-  gem: Gem,
-  sunset: Sunset,
+  gem: Diamond,
+  sunset: SunHorizon,
   hexagon: Hexagon,
 };
 
@@ -210,7 +211,7 @@ export const ThemeSelector = () => {
               }`}
             >
               <div className="p-2.5 rounded-xl bg-theme-accent/15 text-theme-accent border border-theme-accent/25 flex-shrink-0 mt-0.5">
-                <Icon className="w-4 h-4" />
+                <Icon weight="duotone" className="w-4 h-4" />
               </div>
 
               <div className="flex-1 min-w-0 space-y-1.5">

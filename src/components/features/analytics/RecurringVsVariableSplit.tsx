@@ -2,7 +2,13 @@
 
 import React, { useMemo } from 'react';
 import { motion } from 'motion/react';
-import { RefreshCw, ShoppingBag, ShieldAlert, TrendingUp, Check } from 'lucide-react';
+import {
+  ArrowsClockwise as RefreshCw,
+  ShoppingBag,
+  ShieldWarning as ShieldAlert,
+  TrendUp as TrendingUp,
+  Check,
+} from '@phosphor-icons/react/dist/ssr';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import type { ExpenseDocument } from '@/types/firestore';
 

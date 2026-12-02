@@ -8,12 +8,12 @@ import { triggerHaptic } from '@/lib/haptics';
 import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
 import { differenceInCalendarDays } from 'date-fns';
 import {
-  CalendarClock,
+  CalendarCheck as CalendarClock,
   Check,
-  Users,
-  Share2,
+  UsersThree as Users,
+  ShareNetwork as Share2,
   ArrowRight,
-} from 'lucide-react';
+} from '@phosphor-icons/react/dist/ssr';
 import type { ScheduledTransactionDocument } from '@/types/firestore';
 import { computeNextDueDate, updateScheduledTransaction } from '@/lib/scheduled';
 import { Timestamp } from 'firebase/firestore';

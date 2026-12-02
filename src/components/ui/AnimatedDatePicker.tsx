@@ -3,7 +3,11 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  CalendarDots as CalendarIcon,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+} from '@phosphor-icons/react/dist/ssr';
 import { 
  format, 
  addMonths, 

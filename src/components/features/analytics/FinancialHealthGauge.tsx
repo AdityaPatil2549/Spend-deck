@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShieldCheck, Info, ChevronRight } from 'lucide-react';
+import { ShieldCheck, Info, CaretRight as ChevronRight } from '@phosphor-icons/react/dist/ssr';
 import {
   Dialog,
   DialogContent,
