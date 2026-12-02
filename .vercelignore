@@ -1,0 +1,13 @@
+.git
+.next
+out
+node_modules
+.firebase
+.vercel
+.env.local
+coverage
+test-results
+playwright-report
+Screenshots
+tools
+*.tsbuildinfo
