@@ -96,7 +96,7 @@
 
   /* =========================================================================
      THEME 3: WARM PAPER (Japanese Washi & Kinfolk Editorial — Light)
-     60% Linen Paper (#F6F0E4) • 30% Sumi Charcoal (#1C1917) • 10% Vermilion (#C44116)
+     60% Linen Paper (#F6F0E4) • 30% Sumi Charcoal (#1C1917) • 10% Vermilion (#A22E0A)
      ========================================================================= */
   .atelier-paper {
     --theme-base: 246 240 228;
@@ -119,18 +119,18 @@
 
     --theme-primary: 28 25 23;
     --theme-secondary: 87 78 69;
-    --theme-tertiary: 117 106 94;
-    --theme-accent: 196 65 22;
-    --theme-accent-hover: 168 53 16;
+    --theme-tertiary: 104 93 82;
+    --theme-accent: 162 46 10;
+    --theme-accent-hover: 138 38 8;
     --theme-accent-light: 249 232 224;
     --theme-on-accent: 255 255 255;
     --theme-on-primary: 250 247 242;
 
-    --theme-positive: 21 128 61;
+    --theme-positive: 18 108 52;
     --theme-positive-light: 220 252 231;
-    --theme-warning: 180 83 9;
+    --theme-warning: 148 66 5;
     --theme-warning-light: 254 243 199;
-    --theme-danger: 185 28 28;
+    --theme-danger: 168 22 22;
     --theme-danger-light: 254 226 226;
 
     --theme-white: 252 249 242;

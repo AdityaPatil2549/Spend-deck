@@ -56,12 +56,12 @@ export default function LoginPage() {
     setMounted(true);
   }, []);
 
-  // True theme state across all 20 registered themes
-  const isLight = mounted && isLightTheme(resolvedTheme || theme);
+  // True theme state across all 20 registered themes (default: Warm Paper light)
+  const isLight = mounted ? isLightTheme(resolvedTheme || theme) : true;
   const isDark = !isLight;
 
   const toggleTheme = () => {
-    setTheme(isDark ? 'light' : 'dark');
+    setTheme(isDark ? 'atelier-paper' : 'forest');
   };
   
   // Element Refs
@@ -575,7 +575,7 @@ export default function LoginPage() {
                   />
                 </div>
 
-                <div className={`flex items-center justify-between text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                <div className={`flex items-center justify-between text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                   <span>{spentPercent}% monthly cap used</span>
                   <span>18 days remaining</span>
                 </div>
@@ -633,7 +633,7 @@ export default function LoginPage() {
                     <span className="font-normal">Spend</span>
                     <span className="font-semibold">Deck</span>
                   </h2>
-                  <p className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-500'}`}>
+                  <p className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
                     Sign in to manage budgets and shared bills.
                   </p>
                 </div>
@@ -655,7 +655,7 @@ export default function LoginPage() {
                   className={`py-2 text-xs font-semibold rounded-lg transition-colors relative z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                     mode === 'signin' 
                       ? isDark ? 'text-white' : 'text-slate-900' 
-                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
+                      : isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {mode === 'signin' && (
@@ -678,7 +678,7 @@ export default function LoginPage() {
                   className={`py-2 text-xs font-semibold rounded-lg transition-colors relative z-10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                     mode === 'signup' 
                       ? isDark ? 'text-white' : 'text-slate-900' 
-                      : isDark ? 'text-zinc-400 hover:text-zinc-200' : 'text-slate-500 hover:text-slate-800'
+                      : isDark ? 'text-zinc-400 hover:text-zinc-200' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {mode === 'signup' && (
@@ -1025,7 +1025,7 @@ export default function LoginPage() {
               </p>
 
               {/* Legal Footnote */}
-              <div className={`pt-1 text-center text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <div className={`pt-1 text-center text-xs leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 <span>By continuing, you agree to our </span>
                 <button
                   type="button"
@@ -1065,7 +1065,7 @@ export default function LoginPage() {
             <span>Expense tracking &amp; shared bill ledger</span>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-slate-500 dark:text-zinc-400">
+            <span className={isDark ? 'text-zinc-400' : 'text-slate-600'}>
               Local offline storage enabled
             </span>
           </div>

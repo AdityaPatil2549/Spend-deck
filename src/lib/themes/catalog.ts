@@ -77,9 +77,9 @@ export const THEME_CATALOG: ThemeDefinition[] = [
     radiusLabel: '14px Book',
     ideology: 'Japanese hand-laid washi stationery paired with artisan vermilion ink seals.',
     psychology: 'Warm cream slows knee-jerk reactions and encourages thoughtful reflection on spending.',
-    swatches: { base: '#F6F0E4', surface: '#FCF9F2', primary: '#1C1917', accent: '#C44116' },
+    swatches: { base: '#F6F0E4', surface: '#FCF9F2', primary: '#1C1917', accent: '#A22E0A' },
     iconKey: 'scroll',
-    pillClass: 'bg-[#C44116]/15 text-[#C44116]',
+    pillClass: 'bg-[#A22E0A]/15 text-[#A22E0A]',
   },
   {
     id: 'savile-rebel',
@@ -335,5 +335,9 @@ export function isLightTheme(themeId?: string): boolean {
 }
 
 export function getThemeDefinition(themeId?: string): ThemeDefinition {
-  return THEME_CATALOG.find((t) => t.id === themeId) ?? THEME_CATALOG[1];
+  return (
+    THEME_CATALOG.find((t) => t.id === themeId) ??
+    THEME_CATALOG.find((t) => t.id === 'atelier-paper') ??
+    THEME_CATALOG[2]
+  );
 }

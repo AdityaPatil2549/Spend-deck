@@ -9,11 +9,11 @@ const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito', display: 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit', display: 'swap' });
 
-const workSans = Work_Sans({ subsets: ['latin'], variable: '--font-work-sans', display: 'swap', preload: false });
+const workSans = Work_Sans({ subsets: ['latin'], variable: '--font-work-sans', display: 'swap' });
 const comfortaa = Comfortaa({ subsets: ['latin'], variable: '--font-comfortaa', display: 'swap', preload: false });
 
 const merriweather = Merriweather({ weight: ['300', '400', '700', '900'], subsets: ['latin'], variable: '--font-merriweather', display: 'swap', preload: false });
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap', preload: false });
+const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces', display: 'swap' });
 
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono', display: 'swap' });
 const orbitron = Orbitron({ subsets: ['latin'], variable: '--font-orbitron', display: 'swap', preload: false });
@@ -68,8 +68,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#faf5ee' },
-    { media: '(prefers-color-scheme: dark)', color: '#091124' },
+    { media: '(prefers-color-scheme: light)', color: '#f6f0e4' },
+    { media: '(prefers-color-scheme: dark)', color: '#121d18' },
   ],
 };
 
@@ -83,8 +83,8 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <ThemeProvider 
           attribute="class" 
-          defaultTheme="dark" 
-          enableSystem={true}
+          defaultTheme="atelier-paper" 
+          enableSystem={false}
           themes={[
             'light', 
             'dark', 

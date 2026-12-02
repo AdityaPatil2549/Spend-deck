@@ -186,9 +186,14 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     expect(colors[1]).toBe('rgb(246, 240, 228)');
     expect(colors[2]).toBe('rgb(0, 0, 0)');
 
-    await warmPaperCard.hover();
+    await expect(page.locator('html')).toHaveClass(/atelier-paper/);
+
+    await pitchBlackCard.hover();
     await expect(page.getByText('Preview', { exact: true })).toBeVisible();
-    await expect(page.getByText('Japanese hand-laid washi stationery', { exact: false })).toBeVisible();
+    await expect(page.getByText('Zero-emission AMOLED carbon pixels', { exact: false })).toBeVisible();
+
+    await pitchBlackCard.click();
+    await expect(page.locator('html')).toHaveClass(/oled-pro/);
 
     await warmPaperCard.click();
     await expect(page.locator('html')).toHaveClass(/atelier-paper/);
