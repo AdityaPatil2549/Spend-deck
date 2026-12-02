@@ -2,14 +2,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { format, getDaysInMonth, parseISO } from 'date-fns';
 import { useStore } from '@/store';
-import { setCategoryBudget } from '@/lib/budget';
+import { setBudgetAmount, setCategoryBudget } from '@/lib/budget';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { CURRENCY_SYMBOL } from '@/config/constants';
-import { ArrowLeft } from '@phosphor-icons/react/dist/ssr';
+import { formatCurrency } from '@/lib/utils';
+import { ArrowLeft, Target, WarningCircle } from '@phosphor-icons/react/dist/ssr';
 import { useHydrated } from '@/hooks/useHydrated';
+
+const MONTHLY_BUDGET_PRESETS = [5000, 10000, 15000, 25000];
 
 export default function CategoryLimitsPage() {
   const router = useRouter();
@@ -18,11 +22,23 @@ export default function CategoryLimitsPage() {
   const householdId = useStore((s) => s.householdId);
   const categories = useStore((s) => s.categories);
   const budget = useStore((s) => s.budget);
+  const setBudgetAmountOptimistic = useStore((s) => s.setBudgetAmountOptimistic);
   const setCategoryBudgetOptimistic = useStore((s) => s.setCategoryBudgetOptimistic);
   const selectedMonth = useStore((s) => s.selectedMonth);
   const addToast = useStore((s) => s.addToast);
 
+  const [overallBudget, setOverallBudget] = useState<string>('');
+  const [overallError, setOverallError] = useState<string>('');
   const [budgets, setBudgets] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setOverallBudget(
+      budget?.budgetAmount !== undefined && budget?.budgetAmount !== null
+        ? String(budget.budgetAmount)
+        : '0'
+    );
+    setOverallError('');
+  }, [budget?.budgetAmount, selectedMonth]);
 
   useEffect(() => {
     const initial: Record<string, string> = {};
@@ -39,42 +55,102 @@ export default function CategoryLimitsPage() {
     [categories]
   );
 
+  const { monthLabel, daysInMonth } = useMemo(() => {
+    const parsed = selectedMonth ? parseISO(`${selectedMonth}-01`) : new Date();
+    const safeDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+    return {
+      monthLabel: format(safeDate, 'MMMM yyyy'),
+      daysInMonth: Math.max(getDaysInMonth(safeDate), 1),
+    };
+  }, [selectedMonth]);
+
+  const parsedOverallAmount = useMemo(() => {
+    const num = Number(overallBudget);
+    if (!overallBudget.trim() || Number.isNaN(num) || num < 0 || !Number.isFinite(num)) {
+      return 0;
+    }
+    return Math.round(num * 100) / 100;
+  }, [overallBudget]);
+
+  const totalCategoryCaps = useMemo(() => {
+    return expenseCategories.reduce((sum, cat) => {
+      const val = budgets[cat.id];
+      if (!val || Number.isNaN(Number(val))) return sum;
+      return sum + Math.max(0, Math.round(Number(val) * 100) / 100);
+    }, 0);
+  }, [expenseCategories, budgets]);
+
+  const dailyAverageLimit = useMemo(
+    () => Math.floor(parsedOverallAmount / daysInMonth),
+    [parsedOverallAmount, daysInMonth]
+  );
+
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
     if (!user) return;
+    const trimmedOverall = overallBudget.trim();
+    const parsedOverall = Number(trimmedOverall);
+    if (
+      trimmedOverall === '' ||
+      Number.isNaN(parsedOverall) ||
+      parsedOverall < 0 ||
+      !Number.isFinite(parsedOverall)
+    ) {
+      setOverallError('Enter a valid monthly budget (0 or more).');
+      return;
+    }
+
+    const nextOverallAmount = Math.round(parsedOverall * 100) / 100;
+    const overallChanged =
+      !budget || Number(budget.budgetAmount ?? 0) !== nextOverallAmount;
+
     const targetHousehold = householdId || user.uid;
     const isGuestDemo = targetHousehold === 'guest_demo_household';
     setIsSaving(true);
     try {
-      const updates: Array<{ catId: string; amount: number }> = [];
+      const categoryUpdates: Array<{ catId: string; amount: number }> = [];
       for (const cat of expenseCategories) {
         const val = budgets[cat.id];
-        if (val && !isNaN(Number(val))) {
-          const amount = Math.max(0, Number(val));
+        if (val && !Number.isNaN(Number(val))) {
+          const amount = Math.max(0, Math.round(Number(val) * 100) / 100);
           if (budget?.categoryBudgets?.[cat.id] !== amount) {
-            updates.push({ catId: cat.id, amount });
+            categoryUpdates.push({ catId: cat.id, amount });
           }
         } else if (val === '' && budget?.categoryBudgets?.[cat.id] !== undefined) {
-          updates.push({ catId: cat.id, amount: 0 });
+          categoryUpdates.push({ catId: cat.id, amount: 0 });
         }
       }
 
-      if (!isGuestDemo && updates.length > 0) {
-        await Promise.all(
-          updates.map(({ catId, amount }) =>
-            setCategoryBudget(targetHousehold, catId, amount, selectedMonth)
-          )
-        );
+      if (!isGuestDemo) {
+        const tasks: Array<Promise<void>> = [];
+        if (overallChanged) {
+          tasks.push(setBudgetAmount(targetHousehold, nextOverallAmount, selectedMonth));
+        }
+        for (const { catId, amount } of categoryUpdates) {
+          tasks.push(setCategoryBudget(targetHousehold, catId, amount, selectedMonth));
+        }
+        if (tasks.length > 0) {
+          await Promise.all(tasks);
+        }
       }
-      for (const { catId, amount } of updates) {
+
+      if (overallChanged) {
+        setBudgetAmountOptimistic(nextOverallAmount, selectedMonth);
+      }
+      for (const { catId, amount } of categoryUpdates) {
         setCategoryBudgetOptimistic(catId, amount);
       }
 
-      addToast({ type: 'success', message: 'Category budgets updated!' });
+      addToast({
+        type: 'success',
+        message: overallChanged && categoryUpdates.length === 0
+          ? 'Monthly budget updated!'
+          : 'Budget & category limits updated!',
+      });
       router.back();
     } catch {
-      addToast({ type: 'error', message: 'Failed to update category budgets' });
+      addToast({ type: 'error', message: 'Failed to update budget limits' });
     } finally {
       setIsSaving(false);
     }
@@ -83,50 +159,181 @@ export default function CategoryLimitsPage() {
   if (!isHydrated) return null;
 
   return (
-    <div className="bg-theme-base text-theme-primary flex flex-col min-h-screen font-body w-full pb-32">
-      <div className="px-5 md:px-8 pt-12 md:max-w-3xl md:mx-auto w-full flex-1 flex flex-col h-full">
-        
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-6">
-          <button 
+    <div className="text-theme-primary flex flex-col font-body w-full max-w-3xl mx-auto pt-1 md:pt-4 pb-6">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 mb-5">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
             type="button"
-            onClick={() => router.back()} 
+            onClick={() => router.back()}
             aria-label="Go back"
-            className="p-3 -ml-3 rounded-full hover:bg-theme-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
+            className="p-2.5 -ml-2.5 rounded-full hover:bg-theme-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent shrink-0"
           >
-            <ArrowLeft className="w-6 h-6 text-theme-primary" />
+            <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6 text-theme-primary" />
           </button>
-          <h1 className="text-2xl font-bold tracking-tight text-theme-primary">Adjust Category Limits</h1>
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-theme-primary truncate">
+              Budget & Category Limits
+            </h1>
+            <p className="text-xs sm:text-sm text-theme-secondary">
+              {monthLabel}
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          onClick={handleSave}
+          isLoading={isSaving}
+          className="shrink-0 sm:hidden"
+        >
+          Save
+        </Button>
+      </div>
+
+        {/* Overall Monthly Budget Card */}
+        <section
+          aria-labelledby="overall-monthly-budget-heading"
+          className="bg-theme-surface p-4 sm:p-5 rounded-2xl border border-theme-border shadow-sm mb-6 space-y-4"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center shrink-0">
+                <Target className="w-5 h-5" />
+              </div>
+              <div>
+                <h2
+                  id="overall-monthly-budget-heading"
+                  className="text-base font-bold text-theme-primary"
+                >
+                  Overall Monthly Budget
+                </h2>
+                <p className="text-xs text-theme-secondary">
+                  Total spending allowance across all categories for {monthLabel}.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <Input
+            type="number"
+            min="0"
+            step="any"
+            inputMode="decimal"
+            prefix={CURRENCY_SYMBOL}
+            placeholder="0"
+            aria-label="Overall monthly budget"
+            error={overallError || undefined}
+            value={overallBudget}
+            onChange={(e) => {
+              setOverallBudget(e.target.value);
+              if (overallError) setOverallError('');
+            }}
+            className="!text-right text-lg font-bold tabular-nums"
+          />
+
+          <div className="flex flex-wrap items-center gap-2">
+            {MONTHLY_BUDGET_PRESETS.map((preset) => {
+              const isSelected = parsedOverallAmount === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setOverallBudget(String(preset));
+                    setOverallError('');
+                  }}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-theme-accent text-white border-theme-accent'
+                      : 'bg-theme-base text-theme-secondary border-theme-border hover:border-theme-accent/60 hover:text-theme-primary'
+                  }`}
+                >
+                  {formatCurrency(preset)}
+                </button>
+              );
+            })}
+
+            {totalCategoryCaps > 0 && totalCategoryCaps !== parsedOverallAmount && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOverallBudget(String(totalCategoryCaps));
+                  setOverallError('');
+                }}
+                className="px-3 py-1.5 rounded-full text-xs font-semibold border border-theme-accent/30 bg-theme-accent/10 text-theme-accent hover:bg-theme-accent/15 transition-colors cursor-pointer"
+              >
+                Match category caps ({formatCurrency(totalCategoryCaps)})
+              </button>
+            )}
+          </div>
+
+          <div className="pt-3 border-t border-theme-border/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-theme-secondary">
+              {parsedOverallAmount > 0 ? (
+                <>
+                  Daily target: <strong className="text-theme-primary">{formatCurrency(dailyAverageLimit)}/day</strong> ({daysInMonth} days)
+                </>
+              ) : (
+                'Set above 0 to activate daily safe-spend tracking.'
+              )}
+            </span>
+
+            {totalCategoryCaps > 0 && parsedOverallAmount > 0 && (
+              totalCategoryCaps > parsedOverallAmount ? (
+                <span className="inline-flex items-center gap-1 font-medium text-theme-warning">
+                  <WarningCircle className="w-3.5 h-3.5 shrink-0" />
+                  Category caps exceed overall by {formatCurrency(totalCategoryCaps - parsedOverallAmount)}
+                </span>
+              ) : (
+                <span className="text-theme-secondary">
+                  {formatCurrency(parsedOverallAmount - totalCategoryCaps)} unallocated buffer
+                </span>
+              )
+            )}
+          </div>
+        </section>
+
+        {/* Category Limits Header */}
+        <div className="flex items-baseline justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-base font-bold text-theme-primary">Category Limits</h2>
+            <p className="text-xs sm:text-sm text-theme-secondary">
+              Set specific monthly allowances per category. Leave blank for no limit.
+            </p>
+          </div>
+          {totalCategoryCaps > 0 && (
+            <span className="text-xs font-semibold text-theme-secondary tabular-nums shrink-0">
+              {formatCurrency(totalCategoryCaps)} total
+            </span>
+          )}
         </div>
 
-        <p className="text-sm text-theme-secondary mb-8">
-          Set specific monthly allowances for your categories. Leave blank for no limit.
-        </p>
-
         {/* Categories List */}
-        <div className="flex-1 space-y-3">
+        <div className="flex-1 space-y-2.5 sm:space-y-3">
           {expenseCategories.map((cat) => (
-            <div key={cat.id} className="flex items-center gap-3 bg-theme-surface p-4 rounded-2xl border border-theme-border shadow-sm">
-              <div 
-                className="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
+            <div key={cat.id} className="flex items-center gap-3 bg-theme-surface p-3.5 sm:p-4 rounded-2xl border border-theme-border shadow-sm">
+              <div
+                className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center shrink-0"
                 style={{ backgroundColor: `${cat.color}22`, color: cat.color }}
               >
-                <CategoryIcon iconName={cat.icon || 'Package'} size={24} />
+                <CategoryIcon iconName={cat.icon || 'Package'} size={22} />
               </div>
-              <div className="flex-1">
-                <p className="text-[16px] font-semibold text-theme-primary">{cat.name}</p>
+              <div className="flex-1 min-w-0">
+                <p className="text-[15px] sm:text-[16px] font-semibold text-theme-primary truncate">{cat.name}</p>
               </div>
               <div className="w-28 shrink-0">
                 <Input
                   type="number"
                   min="0"
-                  inputMode="numeric"
+                  step="any"
+                  inputMode="decimal"
                   prefix={CURRENCY_SYMBOL}
                   placeholder="0"
                   aria-label={`Monthly limit for ${cat.name}`}
                   value={budgets[cat.id] || ''}
                   onChange={(e) => setBudgets((prev) => ({ ...prev, [cat.id]: e.target.value }))}
-                  className="!text-right text-[16px] font-medium"
+                  className="!text-right text-[15px] sm:text-[16px] font-medium"
                 />
               </div>
             </div>
@@ -134,13 +341,11 @@ export default function CategoryLimitsPage() {
         </div>
 
         {/* Save Button */}
-        <div className="mt-8 pt-6 border-t border-theme-border sticky bottom-4 md:static">
+        <div className="mt-6 pt-5 border-t border-theme-border">
           <Button fullWidth onClick={handleSave} isLoading={isSaving} size="lg">
-            Save Limits
+            Save Budget Limits
           </Button>
         </div>
-
-      </div>
     </div>
   );
 }

@@ -184,7 +184,7 @@ export default function SettingsPage() {
               <div className="flex items-center gap-3.5 text-theme-primary">
                 <SlidersHorizontal className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
                 <div className="text-left">
-                  <span className="font-semibold text-sm block">Adjust Category Limits</span>
+                  <span className="font-semibold text-sm block">Budget & Category Limits</span>
                   <span className="text-xs text-theme-secondary">
                     Tune monthly allowance and per-category caps
                   </span>

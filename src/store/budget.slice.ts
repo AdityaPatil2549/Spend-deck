@@ -1,3 +1,4 @@
+import { Timestamp } from 'firebase/firestore';
 import type { StateCreator } from 'zustand';
 import type { AppStore } from './index';
 import type { BudgetDocument } from '@/types/firestore';
@@ -13,6 +14,8 @@ export interface BudgetSlice {
  setBudgetLoading: (loading: boolean) => void;
  /** Optimistically adjust totalSpent (before Firestore batch confirms) */
  adjustTotalSpentOptimistic: (delta: number) => void;
+ /** Optimistically set the overall monthly budget amount */
+ setBudgetAmountOptimistic: (budgetAmount: number, month?: string) => void;
  /** Optimistically set a category budget */
  setCategoryBudgetOptimistic: (categoryId: string, amount: number) => void;
  /** Derived: remaining budget in INR */
@@ -50,18 +53,56 @@ export const createBudgetSlice: StateCreator<AppStore, [], [], BudgetSlice> = (s
  return { budget: nextBudget };
  }),
  
- setCategoryBudgetOptimistic: (categoryId, amount) =>
+ setBudgetAmountOptimistic: (budgetAmount, month) =>
  set((state) => {
- if (!state.budget) return {};
- const nextBudget = {
+ const targetMonth = state.budget?.id || month || get().selectedMonth;
+ const nowTs = Timestamp.now();
+ const nextBudget: BudgetDocument = state.budget
+ ? {
  ...state.budget,
- categoryBudgets: {
- ...state.budget.categoryBudgets,
- [categoryId]: amount,
- },
+ budgetAmount,
+ budgetAmountPaise: toPaise(budgetAmount),
+ updatedAt: nowTs,
+ }
+ : {
+ id: targetMonth,
+ budgetAmount,
+ budgetAmountPaise: toPaise(budgetAmount),
+ totalSpent: 0,
+ totalSpentPaise: 0,
+ categoryBudgets: {},
+ createdAt: nowTs,
+ updatedAt: nowTs,
  };
  if (state.householdId === GUEST_HOUSEHOLD_ID) {
-  saveGuestWorkspaceSnapshot({ budget: nextBudget });
+ saveGuestWorkspaceSnapshot({ budget: nextBudget });
+ }
+ return { budget: nextBudget };
+ }),
+
+ setCategoryBudgetOptimistic: (categoryId, amount) =>
+ set((state) => {
+ const nowTs = Timestamp.now();
+ const baseBudget: BudgetDocument = state.budget ?? {
+ id: get().selectedMonth,
+ budgetAmount: 0,
+ budgetAmountPaise: 0,
+ totalSpent: 0,
+ totalSpentPaise: 0,
+ categoryBudgets: {},
+ createdAt: nowTs,
+ updatedAt: nowTs,
+ };
+ const nextBudget: BudgetDocument = {
+ ...baseBudget,
+ categoryBudgets: {
+ ...baseBudget.categoryBudgets,
+ [categoryId]: amount,
+ },
+ updatedAt: nowTs,
+ };
+ if (state.householdId === GUEST_HOUSEHOLD_ID) {
+ saveGuestWorkspaceSnapshot({ budget: nextBudget });
  }
  return { budget: nextBudget };
  }),

@@ -144,7 +144,7 @@ export default function MoreToolsPage() {
     },
     {
       title: 'Budget Limits',
-      description: 'Set and adjust monthly spend caps for specific categories like Food and Shopping.',
+      description: 'Set your overall monthly budget and per-category spend caps.',
       href: '/settings/limits',
       icon: SlidersHorizontal,
       badge: 'Limits',

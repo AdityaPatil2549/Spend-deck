@@ -45,9 +45,9 @@ const GUIDE_STEPS: GuideStep[] = [
     title: 'Set your monthly target & daily safe limit',
     description:
       'SpendDeck divides your remaining monthly budget by the days left in the month so you always know how much headroom you have today.',
-    tip: 'Go to Onboarding or Category Limits anytime to set or adjust your monthly allowance.',
+    tip: 'Open Budget Limits anytime to adjust your overall monthly allowance or category caps.',
     ctaLabel: 'Set Monthly Budget',
-    href: '/onboarding',
+    href: '/settings/limits',
     icon: 'budget',
   },
   {
