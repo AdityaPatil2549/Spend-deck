@@ -13,6 +13,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { AnimatedDatePicker } from '@/components/ui/AnimatedDatePicker';
+import { AnimatedTimePicker } from '@/components/ui/AnimatedTimePicker';
 import { AnimatedSelect } from '@/components/ui/AnimatedSelect';
 import { CategoryPicker } from '@/components/shared/CategoryPicker';
 import { useStore } from '@/store';
@@ -480,25 +482,23 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
         maxLength={MAX_NOTE_LENGTH}
       />
 
-      {/* Normal Date & Time Inputs */}
+      {/* Date & Time Pickers */}
       <div className="grid grid-cols-2 gap-3">
-        <Input
-          type="date"
+        <AnimatedDatePicker
           label="Date"
           value={datePart}
-          onChange={(e) => {
-            if (e.target.value) {
-              setValue('date', `${e.target.value}T${timePart || '12:00'}`, { shouldValidate: true });
+          onChange={(newDate) => {
+            if (newDate) {
+              setValue('date', `${newDate}T${timePart || '12:00'}`, { shouldValidate: true });
             }
           }}
         />
-        <Input
-          type="time"
+        <AnimatedTimePicker
           label="Time"
           value={timePart}
-          onChange={(e) => {
-            if (e.target.value) {
-              setValue('date', `${datePart}T${e.target.value}`, { shouldValidate: true });
+          onChange={(newTime) => {
+            if (newTime) {
+              setValue('date', `${datePart || dateToInputValue().split('T')[0]}T${newTime}`, { shouldValidate: true });
             }
           }}
         />

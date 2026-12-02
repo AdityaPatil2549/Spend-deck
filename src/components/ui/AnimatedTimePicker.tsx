@@ -78,17 +78,17 @@ export const AnimatedTimePicker = ({ value, onChange, label, error }: AnimatedTi
  setMode('hour');
  setIsOpen(true);
  }}
- className={`flex items-center justify-between w-full px-4 py-4 text-lg font-bold rounded-2xl border-2 transition-all duration-200
- ${error ? 'border-red-400 bg-red-50' : 'bg-theme-elevated border-transparent hover:border-theme-accent text-theme-primary'}`}
+ className={`flex items-center justify-between gap-2 w-full px-3.5 py-3 min-h-[46px] text-sm sm:text-base font-semibold rounded-xl border transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent/30 active:scale-[0.99]
+ ${error ? 'border-theme-danger bg-theme-danger/10 text-theme-primary' : 'bg-theme-elevated border-theme-border/60 hover:border-theme-accent text-theme-primary'}`}
  >
  <span>{formatDisplayTime()}</span>
- <Clock className="w-5 h-5 text-theme-accent" />
+ <Clock className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-theme-accent" />
  </button>
- {error && <span className="text-xs text-red-500 mt-1">{error}</span>}
+ {error && <span className="text-xs text-theme-danger mt-1">{error}</span>}
  </div>
 
  {/* Bottom Sheet Picker */}
- <BottomSheet isOpen={isOpen} onClose={() => setIsOpen(false)}>
+ <BottomSheet isOpen={isOpen} onClose={() => setIsOpen(false)} title="Select Time" elevated>
  <div className="flex flex-col items-center py-2">
  
  {/* Big Time Display Header */}

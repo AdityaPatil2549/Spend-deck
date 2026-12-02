@@ -157,6 +157,11 @@ function MorphingDialogContent({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
+      const openDialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (openDialogs.length > 0 && openDialogs[openDialogs.length - 1] !== containerRef.current) {
+        return;
+      }
+
       if (event.key === 'Escape') {
         setIsOpen(false);
       }
@@ -207,6 +212,10 @@ function MorphingDialogContent({
 
   useClickOutside(containerRef, () => {
     if (isOpen) {
+      const openDialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (openDialogs.length > 0 && openDialogs[openDialogs.length - 1] !== containerRef.current) {
+        return;
+      }
       setIsOpen(false);
     }
   });

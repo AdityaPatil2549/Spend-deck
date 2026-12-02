@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { X } from '@phosphor-icons/react/dist/ssr';
 import { useViewport } from '@/hooks/useViewport';
@@ -11,6 +12,8 @@ interface BottomSheetProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  /** Raise stacking above parent dialogs/modals (e.g. nested date/time pickers) */
+  elevated?: boolean;
   children: React.ReactNode;
 }
 
@@ -20,11 +23,16 @@ interface BottomSheetProps {
  * - Desktop: Centered modal dialog with backdrop blur, focus handling, and Escape key dismissal.
  * - WCAG 2.1 AA Compliant: Comprehensive Focus Trap & Keyboard Navigation loop.
  */
-export const BottomSheet = ({ isOpen, onClose, title, children }: BottomSheetProps) => {
+export const BottomSheet = ({ isOpen, onClose, title, elevated = false, children }: BottomSheetProps) => {
+  const [mounted, setMounted] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const dragControls = useDragControls();
   const { viewportHeight } = useViewport();
@@ -62,6 +70,12 @@ export const BottomSheet = ({ isOpen, onClose, title, children }: BottomSheetPro
     }, 50);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Only the topmost stacked dialog should handle Escape and Tab focus trapping
+      const openDialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      if (openDialogs.length > 0 && openDialogs[openDialogs.length - 1] !== sheetNode) {
+        return;
+      }
+
       if (e.key === 'Escape') {
         e.preventDefault();
         onCloseRef.current();
@@ -110,7 +124,12 @@ export const BottomSheet = ({ isOpen, onClose, title, children }: BottomSheetPro
     return acquireBodyScrollLock();
   }, [isOpen, haptic]);
 
-  return (
+  if (!mounted) return null;
+
+  const overlayZClass = elevated ? 'z-[70]' : 'z-[var(--z-overlay)]';
+  const sheetZClass = elevated ? 'z-[75]' : 'z-[var(--z-sheet)]';
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <>
@@ -121,13 +140,13 @@ export const BottomSheet = ({ isOpen, onClose, title, children }: BottomSheetPro
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[var(--z-overlay)] bg-black/60 backdrop-blur-sm"
+            className={`fixed inset-0 ${overlayZClass} bg-black/60 backdrop-blur-sm`}
             onClick={() => onCloseRef.current()}
             aria-hidden="true"
           />
 
           {/* Sheet / Desktop Modal Dialog */}
-          <div className="fixed inset-0 z-[var(--z-sheet)] flex items-end md:items-center justify-center p-0 md:p-6 pointer-events-none">
+          <div className={`fixed inset-0 ${sheetZClass} flex items-end md:items-center justify-center p-0 md:p-6 pointer-events-none`}>
             <motion.div
               key="sheet"
               ref={sheetRef}
@@ -189,6 +208,7 @@ export const BottomSheet = ({ isOpen, onClose, title, children }: BottomSheetPro
           </div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
