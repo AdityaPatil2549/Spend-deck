@@ -62,7 +62,7 @@ export function TopAppBar() {
   const notificationsRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const { isStandalone, openDownloadSheet } = useMobileInstall();
+  const { isInstalled, openDownloadSheet } = useMobileInstall();
 
   useEffect(() => {
     try {
@@ -324,8 +324,8 @@ export function TopAppBar() {
       </div>
 
       <div className="flex items-center gap-2.5 sm:gap-4 md:gap-5">
-        {/* Mobile Smartphone App Download Pill (Hidden on desktop & standalone) */}
-        {!isStandalone && (
+        {/* Mobile Smartphone App Download Pill (Hidden on desktop & once installed) */}
+        {!isInstalled && (
           <button
             type="button"
             onClick={openDownloadSheet}

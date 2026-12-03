@@ -63,7 +63,7 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
     if (!isIncome) {
       adjustTotalSpentOptimistic(-expense.amount);
     }
-    if (householdId === GUEST_HOUSEHOLD_ID) {
+    if (householdId === GUEST_HOUSEHOLD_ID && expense.affectAccountBalance) {
       updateAccountInStore(expense.accountId || 'bank', isIncome ? -expense.amount : expense.amount);
     }
 
@@ -81,7 +81,7 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
         if (!isIncome) {
           adjustTotalSpentOptimistic(expense.amount);
         }
-        if (householdId === GUEST_HOUSEHOLD_ID) {
+        if (householdId === GUEST_HOUSEHOLD_ID && expense.affectAccountBalance) {
           updateAccountInStore(expense.accountId || 'bank', isIncome ? expense.amount : -expense.amount);
         }
       },

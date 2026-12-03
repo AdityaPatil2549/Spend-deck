@@ -3,19 +3,40 @@
 import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useStore } from '@/store';
-import { ExpenseList } from '@/components/features/expenses/ExpenseList';
+import { ExpenseList, type ExpenseSortOrder } from '@/components/features/expenses/ExpenseList';
 import { AnimatedSelect } from '@/components/ui/AnimatedSelect';
 import {
   MagnifyingGlass as Search,
   Funnel as Filter,
   SpinnerGap as Loader2,
   DownloadSimple as Download,
+  ArrowsClockwise as RotateCcw,
 } from '@phosphor-icons/react/dist/ssr';
 import { useHydrated } from '@/hooks/useHydrated';
-import { format, subMonths, parse } from 'date-fns';
+import {
+  format,
+  subMonths,
+  parse,
+  startOfDay,
+  endOfDay,
+  startOfWeek,
+  startOfMonth,
+  endOfMonth,
+} from 'date-fns';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
 import { formatCurrency } from '@/lib/utils';
 import { downloadCsvFile } from '@/lib/export/csvExport';
+import { normalizeAccounts } from '@/lib/accounts/normalize';
+import { CURRENCY_SYMBOL } from '@/config/constants';
+
+type TransactionTypeFilter = 'all' | 'expense' | 'income';
+type DateRangePreset = 'all' | 'today' | 'week' | 'month' | 'lastMonth' | 'custom';
+
+function extractHashtags(note: string | null | undefined): string[] {
+  if (!note) return [];
+  const matches = note.match(/#[a-zA-Z0-9_-]+/g);
+  return matches ? matches.map((tag) => tag.toLowerCase()) : [];
+}
 
 function TransactionsContent() {
   const isHydrated = useHydrated();
@@ -35,6 +56,26 @@ function TransactionsContent() {
   const initialSearch = searchParams.get('q') || '';
   const initialCategory = searchParams.get('cat') || 'all';
   const initialMode = searchParams.get('mode') || 'all';
+  const rawType = searchParams.get('type');
+  const initialType: TransactionTypeFilter =
+    rawType === 'expense' || rawType === 'income' ? rawType : 'all';
+  const rawDatePreset = searchParams.get('date');
+  const initialDatePreset: DateRangePreset =
+    rawDatePreset === 'today' ||
+    rawDatePreset === 'week' ||
+    rawDatePreset === 'month' ||
+    rawDatePreset === 'lastMonth' ||
+    rawDatePreset === 'custom'
+      ? rawDatePreset
+      : 'all';
+  const initialFromDate = searchParams.get('from') || '';
+  const initialToDate = searchParams.get('to') || '';
+  const initialMinAmount = searchParams.get('min') || '';
+  const initialMaxAmount = searchParams.get('max') || '';
+  const initialTag = searchParams.get('tag') || 'all';
+  const rawSort = searchParams.get('sort');
+  const initialSort: ExpenseSortOrder =
+    rawSort === 'oldest' || rawSort === 'highest' || rawSort === 'lowest' ? rawSort : 'newest';
   const rawQuick = searchParams.get('quick');
   const initialQuick: 'all' | 'upi' | 'cash' | 'high' =
     rawQuick === 'upi' || rawQuick === 'cash' || rawQuick === 'high' ? rawQuick : 'all';
@@ -42,19 +83,43 @@ function TransactionsContent() {
   const [search, setSearch] = useState(initialSearch);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedMode, setSelectedMode] = useState(initialMode);
+  const [txType, setTxType] = useState<TransactionTypeFilter>(initialType);
+  const [datePreset, setDatePreset] = useState<DateRangePreset>(initialDatePreset);
+  const [fromDate, setFromDate] = useState(initialFromDate);
+  const [toDate, setToDate] = useState(initialToDate);
+  const [minAmount, setMinAmount] = useState(initialMinAmount);
+  const [maxAmount, setMaxAmount] = useState(initialMaxAmount);
+  const [selectedTag, setSelectedTag] = useState(initialTag);
+  const [sortBy, setSortBy] = useState<ExpenseSortOrder>(initialSort);
   const [quickFilter, setQuickFilter] = useState<'all' | 'upi' | 'cash' | 'high'>(initialQuick);
-  const [showFilters, setShowFilters] = useState(
-    initialCategory !== 'all' || initialMode !== 'all'
-  );
+
+  const activeAdvancedCount =
+    (selectedCategory !== 'all' ? 1 : 0) +
+    (selectedMode !== 'all' ? 1 : 0) +
+    (txType !== 'all' ? 1 : 0) +
+    (datePreset !== 'all' ? 1 : 0) +
+    (minAmount.trim() || maxAmount.trim() ? 1 : 0) +
+    (selectedTag !== 'all' ? 1 : 0) +
+    (sortBy !== 'newest' ? 1 : 0);
+
+  const [showFilters, setShowFilters] = useState(activeAdvancedCount > 0);
 
   const isFiltered = Boolean(
-    search.trim() || selectedCategory !== 'all' || selectedMode !== 'all' || quickFilter !== 'all'
+    search.trim() || quickFilter !== 'all' || activeAdvancedCount > 0
   );
 
   const handleClearFilters = () => {
     setSearch('');
     setSelectedCategory('all');
     setSelectedMode('all');
+    setTxType('all');
+    setDatePreset('all');
+    setFromDate('');
+    setToDate('');
+    setMinAmount('');
+    setMaxAmount('');
+    setSelectedTag('all');
+    setSortBy('newest');
     setQuickFilter('all');
   };
 
@@ -67,6 +132,14 @@ function TransactionsContent() {
       if (search.trim()) params.set('q', search.trim());
       if (selectedCategory !== 'all') params.set('cat', selectedCategory);
       if (selectedMode !== 'all') params.set('mode', selectedMode);
+      if (txType !== 'all') params.set('type', txType);
+      if (datePreset !== 'all') params.set('date', datePreset);
+      if (datePreset === 'custom' && fromDate) params.set('from', fromDate);
+      if (datePreset === 'custom' && toDate) params.set('to', toDate);
+      if (minAmount.trim()) params.set('min', minAmount.trim());
+      if (maxAmount.trim()) params.set('max', maxAmount.trim());
+      if (selectedTag !== 'all') params.set('tag', selectedTag);
+      if (sortBy !== 'newest') params.set('sort', sortBy);
       if (quickFilter !== 'all') params.set('quick', quickFilter);
 
       const queryString = params.toString();
@@ -75,7 +148,22 @@ function TransactionsContent() {
     }, 220);
 
     return () => clearTimeout(timer);
-  }, [search, selectedCategory, selectedMode, quickFilter, pathname, router]);
+  }, [
+    search,
+    selectedCategory,
+    selectedMode,
+    txType,
+    datePreset,
+    fromDate,
+    toDate,
+    minAmount,
+    maxAmount,
+    selectedTag,
+    sortBy,
+    quickFilter,
+    pathname,
+    router,
+  ]);
 
   // Find the oldest loaded month to know what to load next
   const oldestLoadedMonth = useMemo(() => {
@@ -111,14 +199,52 @@ function TransactionsContent() {
     };
   }, [oldestLoadedMonth, hasMoreMonths, isExpensesLoading, addLoadedMonth]);
 
+  const normalizedAccounts = useMemo(() => normalizeAccounts(accounts), [accounts]);
+
+  const availableTags = useMemo(() => {
+    const tagSet = new Set<string>();
+    for (const e of expenses) {
+      if (e.isDeleted) continue;
+      for (const t of extractHashtags(e.note)) {
+        tagSet.add(t);
+      }
+    }
+    return Array.from(tagSet).sort();
+  }, [expenses]);
+
   const accountTypeMap = useMemo(() => {
     const map = new Map<string, string>();
-    accounts.forEach((a) => map.set(a.id, a.type));
+    normalizedAccounts.forEach((a) => map.set(a.id, a.type));
     return map;
-  }, [accounts]);
+  }, [normalizedAccounts]);
 
   const filteredExpenses = useMemo(() => {
-    return expenses.filter((e) => {
+    const now = new Date();
+    const minVal = minAmount.trim() !== '' ? Number(minAmount) : null;
+    const maxVal = maxAmount.trim() !== '' ? Number(maxAmount) : null;
+
+    let rangeStart: Date | null = null;
+    let rangeEnd: Date | null = null;
+
+    if (datePreset === 'today') {
+      rangeStart = startOfDay(now);
+      rangeEnd = endOfDay(now);
+    } else if (datePreset === 'week') {
+      rangeStart = startOfWeek(now, { weekStartsOn: 1 });
+      rangeEnd = endOfDay(now);
+    } else if (datePreset === 'month') {
+      rangeStart = startOfMonth(now);
+      rangeEnd = endOfDay(now);
+    } else if (datePreset === 'lastMonth') {
+      const last = subMonths(now, 1);
+      rangeStart = startOfMonth(last);
+      rangeEnd = endOfMonth(last);
+    } else if (datePreset === 'custom') {
+      if (fromDate) rangeStart = startOfDay(parse(fromDate, 'yyyy-MM-dd', new Date()));
+      if (toDate) rangeEnd = endOfDay(parse(toDate, 'yyyy-MM-dd', new Date()));
+    }
+
+    const filtered = expenses.filter((e) => {
       if (e.isDeleted) return false;
 
       // 1. Text Search (note or amount)
@@ -129,15 +255,38 @@ function TransactionsContent() {
       ) {
         return false;
       }
-      // 2. Category Filter
+      // 2. Transaction Type Filter
+      if (txType !== 'all') {
+        const entryType = e.type || 'expense';
+        if (entryType !== txType) return false;
+      }
+      // 3. Category Filter
       if (selectedCategory !== 'all' && e.categoryId !== selectedCategory) {
         return false;
       }
-      // 3. Payment Mode (Account) Filter
+      // 4. Payment Mode / Account Filter
       if (selectedMode !== 'all' && e.accountId !== selectedMode) {
         return false;
       }
-      // 4. Quick Filter Rail (matches both canonical 'bank'/'cash' and dynamic IDs like 'acc_upi'/'acc_sbi'/'acc_cash')
+      // 5. Date Range Filter
+      if (rangeStart || rangeEnd) {
+        const txDate = e.date.toDate();
+        if (rangeStart && txDate < rangeStart) return false;
+        if (rangeEnd && txDate > rangeEnd) return false;
+      }
+      // 6. Amount Range Filter
+      if (minVal !== null && Number.isFinite(minVal) && e.amount < minVal) {
+        return false;
+      }
+      if (maxVal !== null && Number.isFinite(maxVal) && e.amount > maxVal) {
+        return false;
+      }
+      // 7. Hashtag Filter
+      if (selectedTag !== 'all') {
+        const tags = extractHashtags(e.note);
+        if (!tags.includes(selectedTag.toLowerCase())) return false;
+      }
+      // 8. Quick Filter Rail
       const resolvedType = e.accountId ? accountTypeMap.get(e.accountId) : undefined;
       if (quickFilter === 'upi') {
         const isDigital =
@@ -157,17 +306,47 @@ function TransactionsContent() {
 
       return true;
     });
-  }, [expenses, search, selectedCategory, selectedMode, quickFilter, accountTypeMap]);
+
+    if (sortBy === 'oldest') {
+      return [...filtered].sort((a, b) => a.date.toMillis() - b.date.toMillis());
+    }
+    if (sortBy === 'highest') {
+      return [...filtered].sort((a, b) => b.amount - a.amount);
+    }
+    if (sortBy === 'lowest') {
+      return [...filtered].sort((a, b) => a.amount - b.amount);
+    }
+    return [...filtered].sort((a, b) => b.date.toMillis() - a.date.toMillis());
+  }, [
+    expenses,
+    search,
+    txType,
+    selectedCategory,
+    selectedMode,
+    datePreset,
+    fromDate,
+    toDate,
+    minAmount,
+    maxAmount,
+    selectedTag,
+    quickFilter,
+    sortBy,
+    accountTypeMap,
+  ]);
 
   const filteredTotal = useMemo(() => {
     let paise = 0;
     for (const e of filteredExpenses) {
-      if (e.type !== 'income') {
+      if (txType === 'income') {
+        if (e.type === 'income') {
+          paise += Math.round(e.amount * 100);
+        }
+      } else if (e.type !== 'income') {
         paise += Math.round(e.amount * 100);
       }
     }
     return paise / 100;
-  }, [filteredExpenses]);
+  }, [filteredExpenses, txType]);
 
   const handleExportFilteredCSV = () => {
     if (filteredExpenses.length === 0) return;
@@ -204,15 +383,15 @@ function TransactionsContent() {
   }
 
   return (
-    <div className="w-full pb-36 animate-in fade-in duration-300">
+    <div className="w-full pb-4 md:pb-36 animate-in fade-in duration-300">
       {/* Controls & Search */}
-      <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+      <div className="mb-4 md:mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 md:gap-4 mb-3 md:mb-4">
           <div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-theme-primary tracking-tight font-sans">
+            <h1 className="text-xl md:text-3xl font-semibold text-theme-primary tracking-tight font-sans">
               Transactions
             </h1>
-            <p className="text-sm text-theme-secondary mt-0.5">
+            <p className="hidden md:block text-sm text-theme-secondary mt-0.5">
               All recorded expenses, income entries, categories, and payment accounts.
             </p>
           </div>
@@ -245,7 +424,7 @@ function TransactionsContent() {
               aria-label="Search transactions by amount, note, or merchant"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-theme-surface border border-theme-border/60 rounded-2xl pl-10 pr-9 py-3 text-sm text-theme-primary placeholder:text-theme-secondary focus:outline-none focus:border-theme-accent transition-colors shadow-sm"
+              className="w-full bg-theme-surface border border-theme-border/60 rounded-2xl pl-10 pr-9 py-2.5 md:py-3 text-sm text-theme-primary placeholder:text-theme-secondary focus:outline-none focus:border-theme-accent transition-colors shadow-sm"
             />
             {search && (
               <button
@@ -261,8 +440,9 @@ function TransactionsContent() {
           <button
             type="button"
             onClick={() => setShowFilters(!showFilters)}
+            data-testid="transactions-filters-toggle"
             className={`min-h-[44px] min-w-[44px] px-3.5 border rounded-2xl flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${
-              showFilters
+              showFilters || activeAdvancedCount > 0
                 ? 'bg-theme-accent text-theme-on-accent border-theme-accent shadow-sm'
                 : 'bg-theme-surface border-theme-border/60 text-theme-secondary hover:text-theme-primary shadow-sm'
             }`}
@@ -270,6 +450,14 @@ function TransactionsContent() {
           >
             <Filter className="w-4 h-4 stroke-[2]" />
             <span className="text-xs font-semibold hidden sm:inline">Filters</span>
+            {activeAdvancedCount > 0 && (
+              <span
+                data-testid="active-filter-badge"
+                className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-theme-on-accent/20 text-[10px] font-mono font-bold tabular-nums"
+              >
+                {activeAdvancedCount}
+              </span>
+            )}
           </button>
         </div>
 
@@ -334,7 +522,7 @@ function TransactionsContent() {
             transaction{filteredExpenses.length !== 1 ? 's' : ''}
           </span>
           <span className="text-theme-secondary font-mono tabular-nums">
-            Total:{' '}
+            {txType === 'income' ? 'Income Total:' : 'Total:'}{' '}
             <strong className="text-theme-primary font-bold">
               {formatCurrency(filteredTotal)}
             </strong>
@@ -343,27 +531,193 @@ function TransactionsContent() {
 
         {/* Filters Panel */}
         {showFilters && (
-          <div className="flex flex-col sm:flex-row gap-3 pt-3 animate-fade-in">
-            <AnimatedSelect
-              value={selectedCategory}
-              onChange={setSelectedCategory}
-              options={[
-                { label: 'All Categories', value: 'all' },
-                ...categories.map((c) => ({ label: c.name, value: c.id })),
-              ]}
-              className="flex-1"
-            />
+          <div
+            data-testid="transactions-filters-panel"
+            className="mt-3 p-3.5 sm:p-4 rounded-2xl bg-theme-surface/90 border border-theme-border/60 space-y-3 animate-fade-in shadow-sm"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1">
+                  Transaction Type
+                </span>
+                <AnimatedSelect
+                  value={txType}
+                  onChange={(val) => setTxType(val as TransactionTypeFilter)}
+                  options={[
+                    { label: 'All Types', value: 'all' },
+                    { label: 'Expenses Only', value: 'expense' },
+                    { label: 'Income Only', value: 'income' },
+                  ]}
+                />
+              </div>
 
-            <AnimatedSelect
-              value={selectedMode}
-              onChange={setSelectedMode}
-              options={[
-                { label: 'All Payment Modes', value: 'all' },
-                { label: 'Cash', value: 'cash' },
-                { label: 'UPI', value: 'bank' },
-              ]}
-              className="flex-1"
-            />
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1">
+                  Category
+                </span>
+                <AnimatedSelect
+                  value={selectedCategory}
+                  onChange={setSelectedCategory}
+                  options={[
+                    { label: 'All Categories', value: 'all' },
+                    ...categories.map((c) => ({ label: c.name, value: c.id })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1">
+                  Payment Mode
+                </span>
+                <AnimatedSelect
+                  value={selectedMode}
+                  onChange={setSelectedMode}
+                  options={[
+                    { label: 'All Payment Modes', value: 'all' },
+                    ...normalizedAccounts.map((acc) => ({
+                      label: acc.id === 'bank' || acc.name === 'Bank Account' ? 'UPI' : acc.name,
+                      value: acc.id,
+                    })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1">
+                  Date Period
+                </span>
+                <AnimatedSelect
+                  value={datePreset}
+                  onChange={(val) => setDatePreset(val as DateRangePreset)}
+                  options={[
+                    { label: 'All Loaded Dates', value: 'all' },
+                    { label: 'Today', value: 'today' },
+                    { label: 'This Week', value: 'week' },
+                    { label: 'This Month', value: 'month' },
+                    { label: 'Last Month', value: 'lastMonth' },
+                    { label: 'Custom Range', value: 'custom' },
+                  ]}
+                />
+              </div>
+            </div>
+
+            {datePreset === 'custom' && (
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label
+                    htmlFor="filter-date-from"
+                    className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1"
+                  >
+                    From Date
+                  </label>
+                  <input
+                    id="filter-date-from"
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                    className="w-full bg-theme-base border border-theme-border rounded-xl px-3 py-2 text-xs text-theme-primary focus:outline-none focus:border-theme-accent"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="filter-date-to"
+                    className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1"
+                  >
+                    To Date
+                  </label>
+                  <input
+                    id="filter-date-to"
+                    type="date"
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                    className="w-full bg-theme-base border border-theme-border rounded-xl px-3 py-2 text-xs text-theme-primary focus:outline-none focus:border-theme-accent"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+              <div>
+                <label
+                  htmlFor="filter-min-amount"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1"
+                >
+                  Min Amount ({CURRENCY_SYMBOL})
+                </label>
+                <input
+                  id="filter-min-amount"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="0"
+                  value={minAmount}
+                  onChange={(e) => setMinAmount(e.target.value)}
+                  className="w-full bg-theme-base border border-theme-border rounded-xl px-3 py-2 text-xs font-mono tabular-nums text-theme-primary placeholder:text-theme-tertiary focus:outline-none focus:border-theme-accent"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="filter-max-amount"
+                  className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1"
+                >
+                  Max Amount ({CURRENCY_SYMBOL})
+                </label>
+                <input
+                  id="filter-max-amount"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="Any"
+                  value={maxAmount}
+                  onChange={(e) => setMaxAmount(e.target.value)}
+                  className="w-full bg-theme-base border border-theme-border rounded-xl px-3 py-2 text-xs font-mono tabular-nums text-theme-primary placeholder:text-theme-tertiary focus:outline-none focus:border-theme-accent"
+                />
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1">
+                  #Tag
+                </span>
+                <AnimatedSelect
+                  value={selectedTag}
+                  onChange={setSelectedTag}
+                  options={[
+                    { label: availableTags.length > 0 ? 'All #Tags' : 'No #Tags in Notes', value: 'all' },
+                    ...availableTags.map((tag) => ({ label: tag, value: tag })),
+                  ]}
+                />
+              </div>
+
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-theme-secondary block mb-1">
+                  Sort Order
+                </span>
+                <AnimatedSelect
+                  value={sortBy}
+                  onChange={(val) => setSortBy(val as ExpenseSortOrder)}
+                  options={[
+                    { label: 'Newest First', value: 'newest' },
+                    { label: 'Oldest First', value: 'oldest' },
+                    { label: 'Highest Amount', value: 'highest' },
+                    { label: 'Lowest Amount', value: 'lowest' },
+                  ]}
+                />
+              </div>
+            </div>
+
+            {isFiltered && (
+              <div className="flex justify-end pt-1 border-t border-theme-border/40">
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-theme-base hover:bg-theme-elevated border border-theme-border/60 text-xs font-semibold text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reset All Filters</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -379,6 +733,7 @@ function TransactionsContent() {
           expenses={filteredExpenses}
           isFiltered={isFiltered}
           onClearFilters={handleClearFilters}
+          sortBy={sortBy}
         />
 
         {/* Infinite Scroll Loader */}

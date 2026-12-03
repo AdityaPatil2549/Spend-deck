@@ -127,11 +127,11 @@ export const WaterfallMoneyFlow: React.FC<WaterfallMoneyFlowProps> = ({
   const maxValue = Math.max(effectiveInflow, totalOutflow, 1);
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
+    <div className="p-3.5 md:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 md:gap-4 mb-3.5 md:mb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-0.5 md:mb-1">
             <span className="p-1.5 rounded-lg bg-theme-accent/10 text-theme-accent">
               <Layers className="w-4 h-4 stroke-[2]" />
             </span>
@@ -139,21 +139,21 @@ export const WaterfallMoneyFlow: React.FC<WaterfallMoneyFlowProps> = ({
               Monthly Cashflow Summary
             </span>
           </div>
-          <h3 className="font-sans text-xl sm:text-2xl font-semibold text-theme-primary tracking-tight">
+          <h3 className="font-sans text-lg md:text-2xl font-semibold text-theme-primary tracking-tight">
             Income vs. Expenses Flow
           </h3>
-          <p className="text-xs sm:text-sm text-theme-secondary mt-1">
+          <p className="hidden md:block text-xs sm:text-sm text-theme-secondary mt-1">
             Step-by-step breakdown from monthly allowance to remaining balance.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="px-4 py-2 rounded-xl bg-theme-base border border-theme-border/50 text-right">
-            <span className="text-xs font-medium text-theme-secondary block">
+          <div className="px-3 py-1.5 md:px-4 md:py-2 rounded-xl bg-theme-base border border-theme-border/50 md:text-right flex md:block items-center justify-between gap-2 w-full sm:w-auto">
+            <span className="text-xs font-medium text-theme-secondary md:block">
               {remainingBalance >= 0 ? 'Net Surplus' : 'Net Deficit'}
             </span>
             <span
-              className={`text-lg font-bold tabular-nums ${
+              className={`text-base md:text-lg font-bold tabular-nums ${
                 remainingBalance >= 0 ? 'text-emerald-500' : 'text-rose-500'
               }`}
             >
@@ -166,7 +166,7 @@ export const WaterfallMoneyFlow: React.FC<WaterfallMoneyFlowProps> = ({
       </div>
 
       {/* Waterfall Visualizer */}
-      <div className="space-y-3.5 relative z-10">
+      <div className="space-y-2 md:space-y-3.5 relative z-10">
         {steps.map((step, idx) => {
           const isPositive = step.type === 'inflow';
           const isBalance = step.type === 'balance';

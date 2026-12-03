@@ -6,15 +6,15 @@
   <img alt="SpendDeck" src="public/brand/spenddeck-light-full.png" width="320" />
 </picture>
 
-<h3>Split flat bills. Keep friendships. Track every rupee in 3 seconds.</h3>
+<h3>Track every rupee in 3 seconds. Protect your monthly runway.</h3>
 
 <p>
-  <strong>SpendDeck</strong> is a fast, offline-ready personal finance and bill-splitting web app built for students, roommates, and everyday budgets — designed to tell you what you can safely spend <em>today</em> without spreadsheet friction.
+  <strong>SpendDeck</strong> is a fast, offline-first personal finance, budget pacing, and roommate split-ledger web app &amp; PWA — built to show what you can safely spend <em>today</em> without bank-login risk or spreadsheet friction.
 </p>
 
 <p>
   <a href="https://spend-deck.vercel.app" target="_blank">
-    <img src="https://img.shields.io/badge/Launch_SpendDeck-10B981?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch SpendDeck" />
+    <img src="https://img.shields.io/badge/Launch_SpendDeck-EA580C?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch SpendDeck" />
   </a>
 </p>
 
@@ -22,92 +22,115 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="22" height="22" align="absmiddle" alt="" /> Why SpendDeck Exists
+## <img src="docs/assets/icons/sparkles.svg" width="22" height="22" align="absmiddle" alt="" /> Why SpendDeck
 
-Most expense trackers fail for the same two reasons: logging a small purchase takes too many taps, and staring at a giant monthly total doesn't tell you whether buying coffee today will wreck your budget on the 25th.
-
-**SpendDeck solves both:**
-- **Logging takes 3 seconds** — type a quick amount (or even math like `120+45`), add a short note, and SpendDeck auto-suggests the category.
-- **Pacing stays clear all month** — your Dashboard shows your **remaining daily safe-to-spend allowance** based on days left in the month, alongside your wallet balances and upcoming shared dues.
-- **Roommate & friend splits live in the same app** — no more separate bill-splitting spreadsheets or awkward group-chat math.
+- **3-Second Logging:** Enter expenses or inline math (like `180+45` or `450/3`), auto-predict categories as you type notes, attach `#tags`, or log frequent spends via 1-tap **Quick Log** presets.
+- **Monthly Budget vs. Protected Savings Reserves:** Daily `UPI` and `Cash` spending tracks cleanly against your monthly budget runway without draining long-term **Savings Reserves** (`/accounts`) unless you explicitly toggle reserve deduction on a transaction.
+- **Offline-First Speed + Cloud Sync:** Reads and writes hit local IndexedDB (`Dexie.js`) immediately and synchronize queued mutations via an outbox worker to Firebase Cloud Firestore when online.
+- **No Bank Logins Required:** Try everything offline in local **Guest Mode**, or sign in with Google / Email for cross-device household sync.
 
 ---
 
-## <img src="docs/assets/icons/wifi-off.svg" width="22" height="22" align="absmiddle" alt="" /> How SpendDeck Works
+## <img src="docs/assets/icons/layout-dashboard.svg" width="22" height="22" align="absmiddle" alt="" /> Core Features & Routes
 
-### 1. Start Instantly (No Bank Logins Required)
-Open **[spend-deck.vercel.app](https://spend-deck.vercel.app)** and pick how you want to use it:
-- **Guest Login:** Start right away with a clean workspace saved locally on your device — no sign-up required.
-- **Sign In with Google or Email:** Create your private workspace so your budgets, splits, and transactions stay synced across your phone and laptop.
-
-### 2. Log Online or Offline Without Missing a Beat
-SpendDeck stores your ledger locally in your browser (IndexedDB) and queues offline edits in a local outbox. Whether you're in a hostel basement, campus canteen, or on spotty mobile data, entries save immediately and sync automatically once you're back online.
-
-### 3. <img src="docs/assets/icons/smartphone.svg" width="20" height="20" align="absmiddle" alt="" /> Install Like a Native App (PWA)
-Add SpendDeck directly to your **Android**, **iOS**, or **Desktop** home screen straight from your browser — full-screen layout, fast startup, and offline access with zero App Store download.
+- **Bento Dashboard (`/dashboard`) & Interactive App Tour:** Safe daily spend runway, pacing variance, 30-day velocity sparkline, customizable 1-tap **Quick Log** bar, recent activity, upcoming bills/splits, and a spotlight interactive walkthrough (replayable anytime from Settings).
+- **Transactions Activity (`/transactions`):** Expanded filter panel (Transaction Type, Category, Dynamic Payment Modes, Date Presets & Custom Range, Min/Max Amount, `#Tag` filter, and Sort Order), 10-month infinite scroll, swipe-to-delete with Undo, and CSV export.
+- **Budget Overview (`/expenses`) & Limits (`/settings/limits`):** Configure your overall monthly budget target, per-category limits, and pacing threshold alerts.
+- **Savings & Accounts (`/accounts`) & Goals (`/goals`):** Persistent cash & digital reserves kept separate from routine monthly budget logs, inter-account transfers, and milestone savings goals.
+- **Analytics Cockpit (`/analytics`):** Financial Health Gauge, Category Spend Donut, Burn-Rate Velocity curve, Month-over-Month comparison, Waterfall Money Flow, and Recurring vs. Variable split.
+- **Split Bills (`/split`) & Commitments (`/scheduled`):** Shared flatmate/trip groups with debt simplification, 1-on-1 balances, recurring bill/subscription tracking, and 1-tap Mark Paid.
+- **Calendar (`/calendar`), Day Drill-Down (`/day`), Custom Ranges (`/custom`), Tags (`/tags`):** Spend heatmaps, no-spend streak tracking, cross-month date explorers, and automatic `#hashtag` rollups.
+- **Themes, Priority Ordering & Import/Export (`/settings`, `/settings/categories`, `/settings/import`, `/settings/export`):**
+  - 20 curated light & dark themes (defaulting to **Warm Paper**, with a compact 2-column theme grid on mobile).
+  - Drag-and-drop handles **plus** `Pin to #1` / `Up` / `Down` priority controls for both **Manage Categories** and **Quick Log** presets.
+  - Flexible `.csv` / `.xlsx` / `.xls` import and clean CSV / PDF monthly report export.
+- **PWA & Legal Readiness (`/terms`, `/privacy`):** Installable Android/iOS/Desktop PWA with smart install-status detection, plus standalone lawyer-reviewed Terms of Service and Privacy Policy pages.
 
 ---
 
-## Detailed Feature Breakdown
+## <img src="docs/assets/icons/zap.svg" width="22" height="22" align="absmiddle" alt="" /> Tech Stack
 
-### <img src="docs/assets/icons/layout-dashboard.svg" width="22" height="22" align="absmiddle" alt="" /> Bento Dashboard (`/dashboard`)
-- **Hero Balance & Daily Runway:** Live remaining budget, total spent vs. monthly budget, and your safe daily spending pace.
-- **Fast Log Bar & Shortcut:** Log frequent spends in one tap, or press **`N`** anywhere on desktop to open Quick Add immediately.
-- **Velocity Sparkline & Upcoming Splits:** At-a-glance spend trend and pending roommate/friend dues right on the home screen.
-- **Wallet Snapshot & Recent Activity:** View Cash, UPI, and Bank account totals alongside your latest transactions (tap any entry to edit or remove).
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 14 (App Router), React 18, TypeScript |
+| Styling & UI | Tailwind CSS v3, Radix UI primitives, Phosphor Icons, Motion (`motion/react`) |
+| State & Data | Zustand, TanStack Query, Dexie.js (IndexedDB + Outbox Sync), Firebase Auth & Firestore |
+| Charts & Reports | Recharts, jsPDF + jspdf-autotable, SheetJS (`xlsx`) |
+| PWA & Testing | Serwist (`@serwist/next`), Vitest, Playwright + `@axe-core/playwright` |
 
-### <img src="docs/assets/icons/zap.svg" width="22" height="22" align="absmiddle" alt="" /> Smart Expense & Income Entry
-- **Inline Math Calculator:** Enter expressions like `180+40` or `450/3` directly in the amount box — SpendDeck evaluates them automatically.
-- **Auto Category Prediction:** As you type a note (like *canteen*, *metro*, or *recharge*), SpendDeck predicts the matching category chip automatically.
-- **Expense & Income Toggle:** Track both outflows and incoming pocket money, refunds, or stipends across wallets.
-- **`#Hashtag` Support:** Add `#tags` like `#goa-trip` or `#mess` inside any note to group related spending automatically.
+---
 
-### <img src="docs/assets/icons/users.svg" width="22" height="22" align="absmiddle" alt="" /> Split Bills & Shared Ledgers (`/split`)
-- **Roommate & Trip Groups:** Create shared groups (e.g., *Flat 302 Roommates*), enable automatic debt simplification (`Simplify Debts`), and save members' **UPI IDs** for quick settlements.
-- **1-on-1 Friends Tab:** Keep a clean running net balance with individual friends (`you owe` vs. `owes you`).
-- **Quick Calculator:** Built-in split calculator for splitting a bill on the spot before logging.
+## Repository Layout
 
-### <img src="docs/assets/icons/refresh-cw.svg" width="22" height="22" align="absmiddle" alt="" /> Commitments & Recurring Bills (`/scheduled`)
-- **Track Fixed & One-Time Dues:** Manage hostel rent, Wi-Fi, streaming subscriptions, mess fees, or one-time IOUs across **One-Time**, **Daily**, **Weekly**, **Monthly**, and **Yearly** schedules.
-- **Filter Tabs & Monthly Load:** Switch between *All Commitments*, *Bills / IOUs*, and *Subscriptions*, with an automatic monthly commitment estimate.
-- **One-Tap Mark Paid:** Marking a bill paid automatically records the expense in your ledger and advances the due date to the next cycle (or closes one-time IOUs).
+```text
+.
+├── .github/                  # Issue & PR templates
+├── docs/assets/icons/        # SVG icons referenced in README
+├── public/                   # Brand assets, favicons, PWA icons
+├── src/
+│   ├── app/                  # App Router routes ((app), (auth), /terms, /privacy, /api)
+│   ├── components/           # Feature modules, shared UI primitives, layout shell & tour
+│   ├── config/               # Constants, categories, env schema
+│   ├── hooks/                # Auth, Dexie/Firestore listeners, mutations, install state
+│   ├── lib/                  # Finance math, repositories, outbox sync, legal & utilities
+│   ├── store/                # Modular Zustand slices
+│   ├── styles/               # Design tokens
+│   └── types/                # Firestore, form, and UI TypeScript contracts
+├── tests/e2e/                # Playwright end-to-end & accessibility suite
+├── firestore.rules           # Firebase Firestore security rules
+├── next.config.mjs           # Next.js + Serwist PWA config
+├── playwright.config.ts
+└── vitest.config.ts
+```
 
-### <img src="docs/assets/icons/trending-up.svg" width="22" height="22" align="absmiddle" alt="" /> Analytics Cockpit (`/analytics`)
-- **Financial Health Gauge:** Overall score reflecting your current budget discipline and savings headroom.
-- **Category Spend Donut:** Visual breakdown of where your money actually went this month.
-- **Burn Rate Velocity & Month-over-Month Trend:** Compare your daily spend curve against previous months.
-- **Waterfall Money Flow & Recurring vs. Variable Split:** See how income flows through fixed commitments vs. flexible day-to-day spending.
+---
 
-### <img src="docs/assets/icons/target.svg" width="22" height="22" align="absmiddle" alt="" /> Savings Goals (`/goals`)
-- Create custom savings goals with icons (e.g., laptop, trip, emergency fund).
-- Track saved amount vs. target, contribution pace/velocity, and milestone progress.
+## Local Development & Verification
 
-### <img src="docs/assets/icons/calendar.svg" width="22" height="22" align="absmiddle" alt="" /> Calendar, Custom Ranges & Tags
-- **Calendar (`/calendar`) & Day Drill-Down (`/day`):** Spot no-spend streaks, heavy spend days, and inspect everything bought on any single date.
-- **Custom Date Explorer (`/custom`):** Pick any start and end date across months (perfect for trips, college fests, or exam weeks) to get exact totals.
-- **Automatic Tags View (`/tags`):** Browse every `#hashtag` used in your notes with aggregated spend and transaction lists.
-- **<img src="docs/assets/icons/wallet.svg" width="20" height="20" align="absmiddle" alt="" /> Wallets & Accounts (`/accounts`):** Manage separate Cash, UPI, and Bank balances.
+1. **Install dependencies**
 
-### <img src="docs/assets/icons/palette.svg" width="22" height="22" align="absmiddle" alt="" /> Theme Studio (`/settings/preferences`) & Custom Controls
-- **20 Handcrafted Themes:** Switch live between themes like **Porcelain** (Swiss Minimal), **Midnight** (Night Cockpit), **Warm Paper** (Editorial), **Navy Rose**, and **OLED Pitch Black** — complete with hover previews.
-- **Custom Categories & Budget Limits (`/settings/categories`, `/settings/limits`):** Customize categories, icons, colors, and monthly/category spending limits.
+   ```bash
+   npm install
+   ```
 
-### <img src="docs/assets/icons/download.svg" width="22" height="22" align="absmiddle" alt="" /> Export Anytime (`/settings/export`)
-- Download clean **CSV** spreadsheets or formatted **PDF Monthly Reports**.
-- Export for **Current Month**, **Last 1 / 3 / 6 Months**, or any **Custom Date Range**.
+2. **Configure environment variables**
+
+   Copy `.env.example` to `.env.local` and fill in your Firebase project keys (Guest Mode also works locally with zero cloud credentials):
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. **Run the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000) (or `npx next dev -p 3002`).
+
+4. **Run checks**
+
+   ```bash
+   npx tsc --noEmit --incremental false
+   npm run lint
+   npm test
+   npm run test:e2e
+   ```
 
 ---
 
 ## <img src="docs/assets/icons/shield-check.svg" width="22" height="22" align="absmiddle" alt="" /> Privacy & Control
 
-- **Your data stays yours:** Manual/smart logging means you never hand over bank passwords or SMS read permissions.
-- **Works offline first:** Local caching prevents lost entries on weak connections.
-- **Zero lock-in:** Export your full transaction history as CSV or PDF anytime.
+- **No Bank Passwords or Ad Tracking:** Zero scraping of SMS or banking credentials; zero third-party ad networks.
+- **Full Data Portability:** Export transactions anytime as CSV or formatted PDF reports.
+- **Legal Docs:** Accessible at `/terms` and `/privacy` in-app even before signing in.
 
 ---
 
-## <img src="docs/assets/icons/bug.svg" width="22" height="22" align="absmiddle" alt="" /> Feedback & Bug Reports
+## <img src="docs/assets/icons/bug.svg" width="22" height="22" align="absmiddle" alt="" /> Contributing & Feedback
 
-Have an idea or ran into an issue while using SpendDeck?
+Contributions, bug reports, and feature ideas are welcome! Please review [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md):
+
 - [Report a Bug](.github/ISSUE_TEMPLATE/bug_report.md)
 - [Request a Feature](.github/ISSUE_TEMPLATE/feature_request.md)

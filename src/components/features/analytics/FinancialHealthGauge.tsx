@@ -27,7 +27,7 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
 
   return (
     <>
-      <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
+      <div className="w-full rounded-2xl p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
         {/* Top Header */}
         <div className="flex justify-between items-start gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -78,17 +78,17 @@ export const FinancialHealthGauge: React.FC<FinancialHealthGaugeProps> = ({
 
         {/* Big Score Display & Progress Ring */}
         {!hasData ? (
-          <div className="my-6 p-5 rounded-2xl bg-theme-base/60 border border-theme-border/40 text-center space-y-2">
-            <p className="text-base font-bold text-theme-primary">No Activity Logged Yet</p>
+          <div className="my-3.5 md:my-6 p-3.5 md:p-5 rounded-2xl bg-theme-base/60 border border-theme-border/40 text-center space-y-1.5 md:space-y-2">
+            <p className="text-sm md:text-base font-bold text-theme-primary">No Activity Logged Yet</p>
             <p className="text-xs text-theme-secondary leading-relaxed max-w-sm mx-auto">
               {recommendation}
             </p>
           </div>
         ) : (
-          <div className="my-5 flex flex-col gap-4">
+          <div className="my-3 md:my-5 flex flex-col gap-3 md:gap-4">
             <div className="space-y-1">
               <div className="flex items-baseline gap-2">
-                <span className="font-sans text-5xl font-semibold text-theme-primary tracking-tight tabular-nums">
+                <span className="font-sans text-3xl md:text-5xl font-semibold text-theme-primary tracking-tight tabular-nums">
                   {score}
                 </span>
                 <span className="text-sm font-semibold text-theme-secondary">/ 100</span>

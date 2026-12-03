@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTheme } from 'next-themes';
@@ -18,39 +19,29 @@ import {
   Lock,
   User,
   ArrowRight,
-  Lightning as Zap,
-  UsersThree as Users,
-  ShieldCheck,
+  ArrowSquareOut,
   WarningCircle as AlertCircle,
   CheckCircle as CheckCircle2,
   Key as KeyRound,
   Sun,
   MoonStars as Moon,
   Check,
-  WifiSlash as WifiOff,
   DeviceMobile as Smartphone,
 } from '@phosphor-icons/react/dist/ssr';
 import { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, setAuthPersistence } from '@/lib/firebase/auth';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { LoginShowcaseBanner } from '@/components/features/auth/LoginShowcaseBanner';
+import { LegalDocumentView } from '@/components/legal/LegalDocumentView';
+import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '@/lib/legal/policies';
 import { useStore } from '@/store';
 import { isLightTheme } from '@/lib/themes/catalog';
 import { activateGuestDemo } from '@/lib/demo/guestData';
-
-interface Roommate {
-  id: number;
-  name: string;
-  avatar: string;
-  status: 'paid' | 'pending';
-  method: string;
-  isSelf?: boolean;
-}
 
 export default function LoginPage() {
   const router = useRouter();
   const addToast = useStore((s) => s.addToast);
   const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'auth' | 'demo'>('auth');
 
   useEffect(() => {
     setMounted(true);
@@ -93,42 +84,6 @@ export default function LoginPage() {
   const [showResetDialog, setShowResetDialog] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
-
-  // =========================================================================
-  // LIVE BILL SPLIT SIMULATOR (TACTILE PREVIEW)
-  // =========================================================================
-  const [billAmount, setBillAmount] = useState<number>(800);
-  const [roommateCount, setRoommateCount] = useState<number>(4);
-  const [roommates, setRoommates] = useState<Roommate[]>([
-    { id: 1, name: 'You', avatar: 'YOU', status: 'paid', method: 'Paid', isSelf: true },
-    { id: 2, name: 'Rohan', avatar: 'RK', status: 'paid', method: 'Settled' },
-    { id: 3, name: 'Aarav', avatar: 'AK', status: 'paid', method: 'Settled' },
-    { id: 4, name: 'Sneha', avatar: 'SM', status: 'pending', method: 'Pending' },
-    { id: 5, name: 'Tanmay', avatar: 'TP', status: 'pending', method: 'Pending' },
-    { id: 6, name: 'Pooja', avatar: 'PS', status: 'pending', method: 'Pending' },
-  ]);
-
-  const activeRoommates = roommates.slice(0, roommateCount);
-  const perPersonAmount = Math.round(billAmount / roommateCount);
-  
-  const monthlyBudget = 10000;
-  const currentTotalSpent = 3400 + billAmount;
-  const safeDailyRunway = Math.max(0, Math.round((monthlyBudget - currentTotalSpent) / 18));
-  const spentPercent = Math.min(100, Math.round((currentTotalSpent / monthlyBudget) * 100));
-
-  const toggleRoommateStatus = (id: number) => {
-    setRoommates(prev => prev.map(r => {
-      if (r.id === id) {
-        const nextStatus = r.status === 'paid' ? 'pending' : 'paid';
-        return {
-          ...r,
-          status: nextStatus,
-          method: nextStatus === 'paid' ? 'Settled' : 'Pending'
-        };
-      }
-      return r;
-    }));
-  };
 
   // Password Strength Meter
   const getPasswordStrength = (pass: string): { score: number; label: string; color: string } => {
@@ -278,30 +233,30 @@ export default function LoginPage() {
   };
 
   const inputStyle = isDark ? {
-    WebkitBoxShadow: '0 0 0 1000px #090d16 inset',
-    WebkitTextFillColor: '#f8fafc',
-    caretColor: '#10b981',
+    WebkitBoxShadow: '0 0 0 1000px #09090b inset',
+    WebkitTextFillColor: '#fafaf9',
+    caretColor: '#fb923c',
   } : {
-    WebkitBoxShadow: '0 0 0 1000px #f8fafc inset',
-    WebkitTextFillColor: '#0f172a',
-    caretColor: '#059669',
+    WebkitBoxShadow: '0 0 0 1000px #faf8f5 inset',
+    WebkitTextFillColor: '#1c1917',
+    caretColor: '#ea580c',
   };
 
   return (
-    <div className={`min-h-screen w-full font-body relative overflow-x-hidden flex flex-col justify-between selection:bg-emerald-500/30 transition-colors duration-500 ${
-      isDark ? 'bg-[#04060a] text-slate-100 selection:text-emerald-300' : 'bg-[#f8fafc] text-slate-900 selection:text-emerald-900'
+    <div className={`min-h-screen w-full font-body relative overflow-x-hidden flex flex-col justify-between selection:bg-[#ea580c]/25 transition-colors duration-500 ${
+      isDark ? 'bg-[#09090b] text-stone-100 selection:text-orange-200' : 'bg-[#faf8f5] text-stone-900 selection:text-orange-950'
     }`}>
       
       {/* Top Navigation Bar */}
       <header className={`w-full border-b relative z-30 shrink-0 ${
-        isDark ? 'border-zinc-800/80 bg-zinc-950/90' : 'border-slate-200 bg-white/90'
+        isDark ? 'border-zinc-800/80 bg-zinc-950/90' : 'border-stone-200/80 bg-[#fffcf7]/90'
       }`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
           {/* Brand Logo */}
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2.5">
               <BrandLogo size="sm" showText={false} forceMode={isDark ? 'dark' : 'light'} />
-              <span className={`font-display text-base tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              <span className={`font-display text-base tracking-tight ${isDark ? 'text-white' : 'text-stone-900'}`}>
                 <span className="font-normal">Spend</span>
                 <span className="font-semibold">Deck</span>
               </span>
@@ -310,7 +265,7 @@ export default function LoginPage() {
             <span className={`hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${
               isDark
                 ? 'bg-zinc-900 border-zinc-800 text-zinc-400'
-                : 'bg-slate-100 border-slate-200 text-slate-600'
+                : 'bg-stone-100 border-stone-200 text-stone-600'
             }`}>
               Offline Ready
             </span>
@@ -319,19 +274,19 @@ export default function LoginPage() {
           {/* Right Controls */}
           <div className="flex items-center gap-2.5">
             <div className={`hidden md:flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border ${
-              isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-300' : 'bg-slate-100 border-slate-200 text-slate-700'
+              isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-300' : 'bg-stone-100 border-stone-200 text-stone-700'
             }`}>
-              <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
+              <Smartphone className="w-3.5 h-3.5 text-[#ea580c]" />
               <span>PWA Ready</span>
             </div>
 
             <button
               type="button"
               onClick={toggleTheme}
-              className={`w-9 h-9 rounded-lg border transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer flex items-center justify-center ${
+              className={`w-9 h-9 rounded-lg border transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ea580c] cursor-pointer flex items-center justify-center ${
                 isDark 
                   ? 'bg-zinc-900 border-zinc-800 text-slate-300 hover:text-white hover:border-zinc-700' 
-                  : 'bg-white border-slate-200 text-slate-700 hover:text-slate-900 hover:border-slate-300'
+                  : 'bg-[#fffcf7] border-stone-200 text-stone-700 hover:text-stone-900 hover:border-stone-300'
               }`}
               aria-label="Toggle visual theme"
               title={isDark ? "Switch to light mode" : "Switch to dark mode"}
@@ -339,287 +294,29 @@ export default function LoginPage() {
               {isDark ? (
                 <Sun className="w-4 h-4 text-amber-300" />
               ) : (
-                <Moon className="w-4 h-4 text-slate-700" />
+                <Moon className="w-4 h-4 text-stone-700" />
               )}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile-Only Segmented Switcher */}
-      <div className="lg:hidden w-full px-4 pt-3 pb-1 relative z-20 shrink-0">
-        <div
-          role="tablist"
-          aria-label="Mobile view switcher"
-          className={`grid grid-cols-2 p-1 max-w-[300px] mx-auto rounded-xl border ${
-            isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-slate-100 border-slate-200'
-          }`}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'auth'}
-            onClick={() => setMobileTab('auth')}
-            className={`py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mobileTab === 'auth'
-                ? isDark ? 'bg-zinc-800 text-white shadow-sm' : 'bg-white text-slate-900 shadow-sm'
-                : isDark ? 'text-zinc-400 hover:text-zinc-200' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === 'demo'}
-            onClick={() => setMobileTab('demo')}
-            className={`py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mobileTab === 'demo'
-                ? isDark ? 'bg-zinc-800 text-white shadow-sm' : 'bg-white text-slate-900 shadow-sm'
-                : isDark ? 'text-zinc-400 hover:text-zinc-200' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Split Preview
-          </button>
-        </div>
-      </div>
-
       {/* Main Two-Column Grid */}
-      <main className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 my-auto shrink-0">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+      <main className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 my-auto shrink-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           
-          {/* Left Column: Product Overview & Interactive Split Calculator */}
-          <div
-            className={`lg:col-span-7 flex flex-col justify-center space-y-4 ${
-              mobileTab === 'auth' ? 'hidden lg:flex' : 'flex'
-            }`}
-          >
-            
-            <div className="flex items-center gap-2 text-xs font-medium">
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md border ${
-                isDark 
-                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400' 
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-              }`}>
-                Student Expense &amp; Split Ledger
-              </span>
-            </div>
+          {/* Left Column: Static Editorial App Showcase Poster */}
+          <LoginShowcaseBanner isDark={isDark} />
 
-            {/* Hero Headline */}
-            <div className="space-y-1.5">
-              <h1 className={`font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-semibold tracking-tight leading-[1.12] ${
-                isDark ? 'text-white' : 'text-slate-950'
-              }`}>
-                Split flat bills.{' '}
-                <span className="inline lg:block text-emerald-600 dark:text-emerald-400">
-                  Keep friendships.
-                </span>
-              </h1>
-              <p className={`text-sm max-w-lg leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                Log daily expenses quickly, split shared WiFi, mess bills, and groceries with clear settlement tracking, and watch your remaining daily allowance.
-              </p>
-            </div>
-
-            {/* Interactive Bill Split Preview Card */}
-            <div className={`rounded-2xl p-4 sm:p-5 space-y-3 border shadow-sm ${
-              isDark 
-                ? 'bg-zinc-900 border-zinc-800' 
-                : 'bg-white border-slate-200'
-            }`}>
-
-              {/* Widget Header & Amount Dial */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span className={`text-xs font-semibold ${isDark ? 'text-zinc-300' : 'text-slate-800'}`}>
-                      Interactive Bill Splitter
-                    </span>
-                  </div>
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${
-                    isDark ? 'bg-zinc-800 border-zinc-700 text-emerald-400' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                  }`}>
-                    Live Preview
-                  </span>
-                </div>
-
-                {/* Amount Slider Container */}
-                <div className={`p-3 rounded-xl border transition-colors flex items-center justify-between gap-3 ${
-                  isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-slate-50 border-slate-200'
-                }`}>
-                  <div>
-                    <span className={`text-xs font-medium ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>
-                      Total Expense
-                    </span>
-                    <div className={`text-xl sm:text-2xl font-semibold font-mono tracking-tight tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      ₹{billAmount}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <input
-                      id="demo-bill-amount"
-                      name="demoBillAmount"
-                      type="range"
-                      min="200"
-                      max="3000"
-                      step="100"
-                      value={billAmount}
-                      onChange={(e) => setBillAmount(Number(e.target.value))}
-                      className="w-28 sm:w-36 accent-emerald-500 cursor-pointer h-2 bg-zinc-800 rounded-lg"
-                      aria-label="Adjust bill amount"
-                    />
-
-                    {/* Flatmates Selector */}
-                    <div className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs shrink-0 ${
-                      isDark ? 'bg-zinc-900 border-zinc-700' : 'bg-white border-slate-300'
-                    }`}>
-                      <Users className="w-3.5 h-3.5 text-emerald-500" />
-                      <span className={`text-xs ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>Split:</span>
-                      <select
-                        id="demo-roommate-count"
-                        name="demoRoommateCount"
-                        aria-label="Number of flatmates"
-                        value={roommateCount}
-                        onChange={(e) => setRoommateCount(Number(e.target.value))}
-                        className={`bg-transparent text-xs font-semibold focus:outline-none cursor-pointer ${
-                          isDark ? 'text-emerald-400' : 'text-emerald-800'
-                        }`}
-                      >
-                        {[2, 3, 4, 5, 6].map((num) => (
-                          <option key={num} value={num} className={isDark ? 'bg-zinc-900 text-white' : 'bg-white text-slate-900'}>
-                            {num}p
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Roommate Cards */}
-              <div className="space-y-1.5">
-                <div className={`flex items-center justify-between text-xs ${isDark ? 'text-zinc-400' : 'text-slate-700'}`}>
-                  <span>Tap any person to toggle settled status:</span>
-                  <span className={`font-mono text-xs font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-800'}`}>
-                    ₹{perPersonAmount} each
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {activeRoommates.map((rm) => (
-                    <motion.button
-                      key={rm.id}
-                      type="button"
-                      whileTap={{ scale: 0.96 }}
-                      onClick={() => !rm.isSelf && toggleRoommateStatus(rm.id)}
-                      className={`p-2.5 rounded-xl border transition-colors text-left flex flex-col justify-between ${
-                        rm.status === 'paid'
-                          ? isDark 
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' 
-                            : 'bg-emerald-50 border-emerald-300 text-emerald-950'
-                          : isDark
-                            ? 'bg-zinc-950 border-amber-500/30 text-amber-200 hover:border-amber-400/50'
-                            : 'bg-amber-50 border-amber-300 text-amber-950 hover:border-amber-400'
-                      } ${!rm.isSelf ? 'cursor-pointer' : 'cursor-default'}`}
-                    >
-                      <div className="flex items-center justify-between gap-1 w-full">
-                        <div className={`w-5 h-5 rounded-md flex items-center justify-center text-xs font-semibold ${
-                          rm.status === 'paid'
-                            ? isDark ? 'bg-emerald-600 text-white' : 'bg-emerald-700 text-white'
-                            : isDark ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-amber-700 text-white'
-                        }`}>
-                          {rm.avatar.slice(0, 1)}
-                        </div>
-                        <span className={`text-xs font-medium flex items-center gap-0.5 ${
-                          rm.status === 'paid' 
-                            ? isDark ? 'text-emerald-400' : 'text-emerald-800 font-semibold' 
-                            : isDark ? 'text-amber-400' : 'text-amber-800 font-semibold'
-                        }`}>
-                          {rm.status === 'paid' && <Check className="w-3 h-3" />}
-                          {rm.method}
-                        </span>
-                      </div>
-
-                      <div className="mt-1.5">
-                        <div className={`text-xs font-medium truncate ${isDark ? 'text-zinc-300' : 'text-slate-800'}`}>
-                          {rm.name}
-                        </div>
-                        <div className={`text-xs font-semibold font-mono tracking-tight mt-0.5 ${isDark ? 'text-white' : 'text-slate-950'}`}>
-                          ₹{perPersonAmount}
-                        </div>
-                      </div>
-                    </motion.button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Monthly Safe Allowance Runway Gauge */}
-              <div className={`pt-2 border-t space-y-1.5 ${isDark ? 'border-zinc-800' : 'border-slate-200'}`}>
-                <div className="flex items-center justify-between text-xs">
-                  <span className={`font-medium ${isDark ? 'text-zinc-400' : 'text-slate-700'}`}>
-                    Remaining Daily Allowance
-                  </span>
-                  <span className={`font-mono text-xs font-semibold ${isDark ? 'text-emerald-400' : 'text-emerald-800'}`}>
-                    ₹{safeDailyRunway} <span className={`font-normal text-xs ${isDark ? 'text-zinc-400' : 'text-slate-600'}`}>/ day</span>
-                  </span>
-                </div>
-                
-                <div className={`w-full h-1.5 rounded-full overflow-hidden border flex ${
-                  isDark ? 'bg-zinc-950 border-zinc-800' : 'bg-slate-100 border-slate-200'
-                }`}>
-                  <motion.div 
-                    className="h-full bg-emerald-500 rounded-full"
-                    animate={{ width: `${spentPercent}%` }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  />
-                </div>
-
-                <div className={`flex items-center justify-between text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  <span>{spentPercent}% monthly cap used</span>
-                  <span>18 days remaining</span>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Core Capabilities */}
-            <div className="grid grid-cols-3 gap-2 pt-0.5">
-              <div className={`p-2.5 rounded-xl border flex items-center gap-2 ${
-                isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-300' : 'bg-white border-slate-200 text-slate-700'
-              }`}>
-                <Zap className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span className="text-xs font-medium">Quick Logging</span>
-              </div>
-              <div className={`p-2.5 rounded-xl border flex items-center gap-2 ${
-                isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-300' : 'bg-white border-slate-200 text-slate-700'
-              }`}>
-                <WifiOff className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span className="text-xs font-medium">Offline Ready</span>
-              </div>
-              <div className={`p-2.5 rounded-xl border flex items-center gap-2 ${
-                isDark ? 'bg-zinc-900 border-zinc-800 text-zinc-300' : 'bg-white border-slate-200 text-slate-700'
-              }`}>
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span className="text-xs font-medium">Private Ledger</span>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Right Column: Auth Card */}
-          <div 
-            className={`lg:col-span-5 flex justify-center w-full ${
-              mobileTab === 'demo' ? 'hidden lg:flex' : 'flex'
-            }`}
-          >
+          {/* Right Column: Auth Card (Straight to Sign-In on Mobile) */}
+          <div className="lg:col-span-5 flex justify-center w-full">
             <motion.div 
               animate={shake ? { x: [-8, 8, -6, 6, -3, 3, 0] } : {}}
               transition={{ duration: 0.4 }}
-              className={`w-full max-w-[420px] rounded-2xl p-5 sm:p-6 flex flex-col gap-4 border shadow-sm ${
+              className={`w-full max-w-[420px] rounded-2xl p-5 sm:p-6 flex flex-col gap-4 border shadow-md ${
                 isDark 
-                  ? 'bg-zinc-900 border-zinc-800' 
-                  : 'bg-white border-slate-200'
+                  ? 'bg-zinc-900/95 border-zinc-800' 
+                  : 'bg-[#fffcf7] border-stone-200/90'
               }`}
             >
 
@@ -942,10 +639,10 @@ export default function LoginPage() {
                   >
                     <div className={`w-4 h-4 rounded-md border flex items-center justify-center transition-all ${
                       rememberMe 
-                        ? 'bg-emerald-500 border-emerald-400 text-zinc-950 shadow-sm' 
+                        ? 'bg-[#ea580c] border-[#ea580c] text-white shadow-sm' 
                         : isDark 
                           ? 'bg-zinc-950 border-white/10 group-hover:border-white/20' 
-                          : 'bg-white border-slate-300 group-hover:border-slate-400'
+                          : 'bg-white border-stone-300 group-hover:border-stone-400'
                     }`}>
                       {rememberMe && <Check className="w-3 h-3 stroke-[3]" />}
                     </div>
@@ -985,10 +682,10 @@ export default function LoginPage() {
                   type="submit" 
                   disabled={isAnyLoading} 
                   id="email-auth-btn"
-                  className="w-full h-11 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm active:scale-[0.98] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="w-full h-11 px-5 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-semibold text-sm active:scale-[0.98] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer group mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ea580c]"
                 >
                   {isEmailLoading ? (
-                    <div className="w-4 h-4 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <>
                       <span>{mode === 'signin' ? 'Sign In to SpendDeck' : 'Create Free Account'}</span>
@@ -1031,7 +728,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setLegalModal('terms')}
                   className={`underline py-1 px-1 inline-flex items-center transition-colors focus:outline-none cursor-pointer ${
-                    isDark ? 'text-slate-300 hover:text-emerald-400' : 'text-slate-700 hover:text-emerald-700'
+                    isDark ? 'text-stone-300 hover:text-[#fb923c]' : 'text-stone-700 hover:text-[#c2410c]'
                   }`}
                 >
                   Terms of Service
@@ -1041,7 +738,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setLegalModal('privacy')}
                   className={`underline py-1 px-1 inline-flex items-center transition-colors focus:outline-none cursor-pointer ${
-                    isDark ? 'text-slate-300 hover:text-emerald-400' : 'text-slate-700 hover:text-emerald-700'
+                    isDark ? 'text-stone-300 hover:text-[#fb923c]' : 'text-stone-700 hover:text-[#c2410c]'
                   }`}
                 >
                   Privacy Policy
@@ -1128,7 +825,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isResetLoading}
-                className="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isResetLoading ? 'Sending...' : 'Send Link'}
               </button>
@@ -1140,48 +837,46 @@ export default function LoginPage() {
       {/* Legal & Privacy Modal */}
       <Dialog open={!!legalModal} onOpenChange={(open) => { if (!open) setLegalModal(null); }}>
         <DialogContent
-          className={`max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl p-6 space-y-4 ${
-            isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-white border-slate-200'
+          className={`max-w-2xl max-h-[84vh] overflow-y-auto rounded-2xl p-6 space-y-4 ${
+            isDark ? 'bg-zinc-900 border-zinc-800' : 'bg-[#fffcf7] border-stone-200'
           }`}
         >
-          <DialogHeader className={`pb-3 border-b text-left ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-            <DialogTitle className={`font-bold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {legalModal === 'terms' ? 'SpendDeck Terms of Service' : 'SpendDeck Privacy Policy'}
-            </DialogTitle>
+          <DialogHeader className={`pb-3 border-b text-left ${isDark ? 'border-white/10' : 'border-stone-200'}`}>
+            <div className="flex items-center justify-between gap-3 pr-6">
+              <DialogTitle className={`font-bold text-base ${isDark ? 'text-white' : 'text-stone-900'}`}>
+                {legalModal === 'terms' ? 'SpendDeck Terms of Service' : 'SpendDeck Privacy Policy'}
+              </DialogTitle>
+              <Link
+                href={legalModal === 'terms' ? '/terms' : '/privacy'}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#ea580c] hover:underline shrink-0"
+              >
+                <span>Open full page</span>
+                <ArrowSquareOut className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
             <DialogDescription className="sr-only">
-              Legal and privacy terms governing your use of SpendDeck.
+              Industry-grade Terms of Service and Privacy Policy governing your use of SpendDeck.
             </DialogDescription>
           </DialogHeader>
 
-          <div className={`text-xs space-y-3 leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-            {legalModal === 'terms' ? (
-              <>
-                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>1. Acceptance of Terms</p>
-                <p>SpendDeck provides personal and shared expense tracking tools for everyday users. By accessing SpendDeck, you agree to these standard terms.</p>
-                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>2. Split Ledger Responsibilities</p>
-                <p>Bill splits logged on SpendDeck are personal records between you and your group. SpendDeck does not act as a banking custodian or financial escrow.</p>
-                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>3. User Conduct &amp; Account Security</p>
-                <p>You are responsible for maintaining the confidentiality of your credentials. You agree to use the service only for lawful personal budgeting purposes.</p>
-              </>
-            ) : (
-              <>
-                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>1. Data Ownership &amp; Privacy</p>
-                <p>SpendDeck is built with privacy-first principles. Your financial logs, expense notes, and split balances are encrypted in transit and securely stored in Firebase Auth and Firestore.</p>
-                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>2. No Ad-Tracking or Data Selling</p>
-                <p>We do not sell, rent, or trade your financial or personal data to third-party ad networks or data brokers.</p>
-                <p className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>3. Account Deletion</p>
-                <p>You may request deletion of your account and all associated expense logs at any time from your SpendDeck profile settings.</p>
-              </>
-            )}
-          </div>
+          {legalModal && (
+            <LegalDocumentView
+              document={legalModal === 'terms' ? TERMS_OF_SERVICE : PRIVACY_POLICY}
+              compact
+            />
+          )}
 
-          <div className={`flex justify-end pt-3 border-t ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+          <div className={`flex items-center justify-between gap-3 pt-3 border-t ${isDark ? 'border-white/10' : 'border-stone-200'}`}>
+            <Link
+              href={legalModal === 'terms' ? '/terms' : '/privacy'}
+              className={`text-xs font-semibold underline ${isDark ? 'text-stone-300 hover:text-white' : 'text-stone-600 hover:text-stone-900'}`}
+            >
+              Read printable standalone page
+            </Link>
             <button
               type="button"
               onClick={() => setLegalModal(null)}
-              className={`px-4 py-2 text-xs font-bold rounded-xl transition-colors cursor-pointer ${
-                isDark ? 'bg-zinc-800 hover:bg-zinc-700 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
-              }`}
+              className="px-4 py-2 text-xs font-bold rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white transition-colors cursor-pointer"
             >
               Understood
             </button>

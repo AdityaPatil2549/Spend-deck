@@ -186,14 +186,14 @@ export default function AccountsPage() {
   const selectedAccountName = accounts.find(a => a.id === selectedAccountId)?.name || 'Account';
 
   return (
-    <div className="p-4 md:p-8 space-y-6 animate-fade-in pb-36 max-w-5xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="py-1 md:p-8 space-y-4 md:space-y-6 animate-fade-in pb-4 md:pb-36 max-w-5xl mx-auto">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-theme-primary tracking-tight font-display">
+          <h1 className="text-xl md:text-3xl font-bold text-theme-primary tracking-tight font-display">
             Savings &amp; Accounts
           </h1>
-          <p className="text-sm text-theme-secondary mt-1">
-            Total accumulated cash &amp; bank savings (persists continuously, not reset monthly)
+          <p className="hidden md:block text-sm text-theme-secondary mt-1">
+            Persistent Savings Reserves (separate from daily Monthly Budget spending unless linked in an expense)
           </p>
         </div>
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
@@ -219,20 +219,20 @@ export default function AccountsPage() {
       </div>
 
       {/* Net Reserve Card */}
-      <Card className="p-5 sm:p-6 bg-theme-surface border border-theme-border/60 rounded-2xl shadow-sm">
-        <div className="flex justify-between items-start mb-2">
+      <Card className="p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 rounded-2xl shadow-sm">
+        <div className="flex justify-between items-start mb-1.5 md:mb-2">
           <h3 className="text-xs font-medium text-theme-secondary">Total Net Liquid Balance</h3>
-          <span className="text-xs px-2.5 py-0.5 rounded-md bg-theme-positive/10 text-theme-positive font-medium border border-theme-positive/25">
+          <span className="text-xs px-2 py-0.5 md:px-2.5 rounded-md bg-theme-positive/10 text-theme-positive font-medium border border-theme-positive/25">
             Lifetime Accumulated
           </span>
         </div>
-        <p className="text-3xl sm:text-4xl font-semibold tracking-tight text-theme-primary font-mono tabular-nums">
+        <p className="text-2xl md:text-4xl font-semibold tracking-tight text-theme-primary font-mono tabular-nums">
           {formatCurrency(totalBalance, totalBalance % 1 !== 0)}
         </p>
-        <p className="text-xs text-theme-tertiary mt-2">Combined liquidity across your digital UPI and physical Cash accounts</p>
+        <p className="hidden md:block text-xs text-theme-tertiary mt-2">Combined liquidity across your digital UPI and physical Cash accounts</p>
 
         {/* Liquidity Ratio Segmented Bar */}
-        <div className="mt-6 pt-5 border-t border-theme-border/40">
+        <div className="mt-3.5 pt-3.5 md:mt-6 md:pt-5 border-t border-theme-border/40">
           <div className="flex justify-between items-center text-xs font-medium mb-2.5">
             <span className="flex items-center gap-1.5 text-theme-accent">
               <Landmark className="w-3.5 h-3.5" />
@@ -270,7 +270,7 @@ export default function AccountsPage() {
           const isCash = acc.type === 'cash' || acc.id.includes('cash');
           const displayName = acc.name === 'Bank Account' ? 'UPI Account' : acc.name;
           return (
-            <Card key={acc.id} className="p-5 sm:p-6 bg-theme-surface border border-theme-border/60 rounded-2xl shadow-sm flex flex-col justify-between">
+            <Card key={acc.id} className="p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 rounded-2xl shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex justify-between items-start gap-3 mb-4">
                   <div className="flex items-center gap-3 min-w-0">

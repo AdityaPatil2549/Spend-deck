@@ -97,19 +97,19 @@ export default function SplitBillsPage() {
 
   return (
     <div className="w-full">
-      <div className="flex-1 w-full px-4 sm:px-6 pt-6 pb-32 md:pb-12 max-w-6xl mx-auto space-y-6">
+      <div className="flex-1 w-full pt-1 pb-4 md:px-6 md:pt-6 md:pb-12 max-w-6xl mx-auto space-y-4 md:space-y-6">
         {/* Header + Overall Position Pill */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 md:gap-4">
           <div>
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-theme-primary">
+            <h1 className="font-sans text-xl md:text-3xl font-semibold leading-tight tracking-tight text-theme-primary">
               Split Bills
             </h1>
-            <p className="text-xs sm:text-sm text-theme-secondary max-w-xl mt-1">
+            <p className="hidden md:block text-xs sm:text-sm text-theme-secondary max-w-xl mt-1">
               Split shared rent, meals, and trip expenses with simplified settlement tracking and UPI links.
             </p>
           </div>
 
-          <div className="bg-theme-surface px-4 py-3 rounded-2xl border border-theme-border/60 shadow-sm shrink-0">
+          <div className="bg-theme-surface px-3.5 py-2.5 md:px-4 md:py-3 rounded-2xl border border-theme-border/60 shadow-sm shrink-0 flex items-center justify-between md:block">
             <span className="block text-xs font-medium text-theme-secondary">
               Your Overall Position
             </span>

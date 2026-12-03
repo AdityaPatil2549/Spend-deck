@@ -119,22 +119,22 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
     : '';
 
   return (
-    <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 flex flex-col justify-between min-h-[340px] shadow-sm">
+    <div className="w-full rounded-2xl p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 flex flex-col justify-between md:min-h-[340px] shadow-sm">
       {/* Top Header */}
-      <div className="flex justify-between items-start">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-theme-secondary uppercase tracking-wider">
+      <div className="flex justify-between items-start gap-2">
+        <div className="space-y-0.5 md:space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] md:text-xs font-semibold text-theme-secondary uppercase tracking-wider">
             <Activity className="w-3.5 h-3.5 text-theme-accent" />
             <span>Spending Pace</span>
           </div>
-          <h3 className="font-sans text-xl font-bold text-theme-primary tracking-tight">
+          <h3 className="font-sans text-base md:text-xl font-bold text-theme-primary tracking-tight">
             Monthly Projection
           </h3>
         </div>
 
         {/* Pacing Delta Badge */}
         <div
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+          className={`inline-flex items-center gap-1 md:gap-1.5 px-2.5 md:px-3 py-1 rounded-full text-[11px] md:text-xs font-semibold border shrink-0 ${
             isSurplus
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
               : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
@@ -153,7 +153,7 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
       </div>
 
       {/* SVG Velocity Canvas */}
-      <div className="relative my-3 w-full h-[140px] flex items-center justify-center">
+      <div className="relative my-2 md:my-3 w-full h-[96px] md:h-[140px] flex items-center justify-center">
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           className="w-full h-full overflow-visible"
@@ -259,7 +259,7 @@ export const BentoVelocitySparkline: React.FC<BentoVelocitySparklineProps> = ({
       </div>
 
       {/* Footer Metrics */}
-      <div className="grid grid-cols-2 gap-3 pt-3 border-t border-theme-border/30 text-xs">
+      <div className="grid grid-cols-2 gap-3 pt-2.5 md:pt-3 border-t border-theme-border/30 text-xs">
         <div>
           <span className="text-theme-secondary text-[11px] block">Daily Avg Burn</span>
           <strong className="text-theme-primary font-semibold tabular-nums text-sm">

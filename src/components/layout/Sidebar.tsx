@@ -61,6 +61,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
       <Link
         key={id}
         href={href}
+        data-tour={id === 'analytics' ? 'tour-analytics-nav' : undefined}
         className={clsx(
           'flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-150 active:scale-[0.98]',
           isActive
@@ -116,6 +117,7 @@ export const Sidebar = ({ className }: SidebarProps) => {
       <div className="p-4 border-t border-theme-border/30 flex flex-col gap-2">
         <button
           type="button"
+          data-tour="tour-add-expense"
           onClick={() => openBottomSheet()}
           className="flex items-center justify-between w-full px-3.5 py-2.5 bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent rounded-xl font-semibold transition-all shadow-sm shadow-theme-accent/20 active:scale-[0.98] text-sm cursor-pointer"
           title="New Expense (Shortcut: N)"

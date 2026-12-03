@@ -15,12 +15,33 @@ export interface BeforeInstallPromptEvent extends Event {
 // Global cached prompt so early window events are not lost across component lifecycles
 let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
 const promptListeners = new Set<(prompt: BeforeInstallPromptEvent | null) => void>();
+const installListeners = new Set<(installed: boolean) => void>();
+
+function notifyInstalled(installed: boolean) {
+  installListeners.forEach((listener) => listener(installed));
+}
+
+function isStandaloneMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    // @ts-expect-error - iOS Safari specific property
+    navigator.standalone === true ||
+    document.referrer.includes('android-app://')
+  );
+}
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     globalDeferredPrompt = e as BeforeInstallPromptEvent;
     promptListeners.forEach((listener) => listener(globalDeferredPrompt));
+    if (!isStandaloneMode()) {
+      try {
+        localStorage.removeItem('spendwise_app_installed');
+      } catch {}
+      notifyInstalled(false);
+    }
   });
 
   window.addEventListener('appinstalled', () => {
@@ -29,6 +50,7 @@ if (typeof window !== 'undefined') {
     try {
       localStorage.setItem('spendwise_app_installed', 'true');
     } catch {}
+    notifyInstalled(true);
   });
 }
 
@@ -53,25 +75,46 @@ export function useMobileInstall() {
     const androidCheck = /Android/i.test(ua);
     const mobileScreen = window.innerWidth < 768 || iosCheck || androidCheck || /Mobile|Silk|Kindle/i.test(ua);
 
-    const standaloneCheck =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      // @ts-expect-error - iOS Safari specific property
-      navigator.standalone === true ||
-      document.referrer.includes('android-app://');
+    const standaloneCheck = isStandaloneMode();
 
     setIsIOS(iosCheck);
     setIsAndroid(androidCheck);
     setIsMobile(mobileScreen);
     setIsStandalone(standaloneCheck);
 
-    const storedInstalled = localStorage.getItem('spendwise_app_installed') === 'true';
+    let storedInstalled = false;
+    try {
+      storedInstalled = localStorage.getItem('spendwise_app_installed') === 'true';
+    } catch {}
     setIsInstalled(standaloneCheck || storedInstalled);
+
+    // Check installed related web apps where browser supports it
+    const navWithApps = navigator as Navigator & {
+      getInstalledRelatedApps?: () => Promise<Array<{ platform?: string; url?: string; id?: string }>>;
+    };
+    if (!standaloneCheck && typeof navWithApps.getInstalledRelatedApps === 'function') {
+      navWithApps
+        .getInstalledRelatedApps()
+        .then((apps) => {
+          if (Array.isArray(apps) && apps.length > 0) {
+            setIsInstalled(true);
+            try {
+              localStorage.setItem('spendwise_app_installed', 'true');
+            } catch {}
+          }
+        })
+        .catch(() => {});
+    }
 
     const handlePromptUpdate = (p: BeforeInstallPromptEvent | null) => {
       setDeferredPrompt(p);
     };
+    const handleInstallUpdate = (installed: boolean) => {
+      setIsInstalled(installed || isStandaloneMode());
+    };
 
     promptListeners.add(handlePromptUpdate);
+    installListeners.add(handleInstallUpdate);
 
     const handleResize = () => {
       const isMob = window.innerWidth < 768 || iosCheck || androidCheck;
@@ -82,6 +125,7 @@ export function useMobileInstall() {
 
     return () => {
       promptListeners.delete(handlePromptUpdate);
+      installListeners.delete(handleInstallUpdate);
       window.removeEventListener('resize', handleResize);
     };
   }, []);

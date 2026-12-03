@@ -32,7 +32,8 @@ export class FirestoreExpenseRepository implements IExpenseRepository {
     previousAmount: number,
     previousMonth: string,
     previousType: 'expense' | 'income' = 'expense',
-    previousAccountId: string = 'cash'
+    previousAccountId: string = 'cash',
+    previousAffectAccountBalance: boolean = false
   ): Promise<void> {
     return editExpense(
       householdId,
@@ -40,7 +41,8 @@ export class FirestoreExpenseRepository implements IExpenseRepository {
       previousAmount,
       previousMonth,
       previousType,
-      previousAccountId
+      previousAccountId,
+      previousAffectAccountBalance
     );
   }
 
@@ -50,9 +52,18 @@ export class FirestoreExpenseRepository implements IExpenseRepository {
     amount: number,
     month: string,
     type: 'expense' | 'income' = 'expense',
-    accountId: string = 'cash'
+    accountId: string = 'cash',
+    affectAccountBalance: boolean = false
   ): Promise<void> {
-    return softDeleteExpense(householdId, expenseId, amount, month, type, accountId);
+    return softDeleteExpense(
+      householdId,
+      expenseId,
+      amount,
+      month,
+      type,
+      accountId,
+      affectAccountBalance
+    );
   }
 
   async restoreExpense(
@@ -61,9 +72,18 @@ export class FirestoreExpenseRepository implements IExpenseRepository {
     amount: number,
     month: string,
     type: 'expense' | 'income' = 'expense',
-    accountId: string = 'cash'
+    accountId: string = 'cash',
+    affectAccountBalance: boolean = false
   ): Promise<void> {
-    return restoreExpense(householdId, expenseId, amount, month, type, accountId);
+    return restoreExpense(
+      householdId,
+      expenseId,
+      amount,
+      month,
+      type,
+      accountId,
+      affectAccountBalance
+    );
   }
 
   async getExpenses(

@@ -53,6 +53,7 @@ const expenseSchema = z.object({
   note: z.string().max(MAX_NOTE_LENGTH, `Max ${MAX_NOTE_LENGTH} characters`).optional(),
   date: z.string().min(1, 'Date is required'),
   accountId: z.string().optional(),
+  affectAccountBalance: z.boolean().optional(),
 });
 
 type ExpenseFormValues = z.infer<typeof expenseSchema>;
@@ -151,12 +152,14 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
         ? dateToInputValue(editingExpense.date.toDate())
         : dateToInputValue(),
       accountId: editingExpense?.accountId ?? resolvedDefaultAccountId,
+      affectAccountBalance: Boolean(editingExpense?.affectAccountBalance),
     },
   });
 
   const currentDateTime = watch('date') || '';
   const currentType = watch('type');
   const currentAccountId = watch('accountId') || resolvedDefaultAccountId;
+  const currentAffectAccountBalance = watch('affectAccountBalance') ?? false;
   const watchedNote = watch('note');
   const watchedAmount = watch('amount');
   const datePart = currentDateTime.includes('T') ? currentDateTime.split('T')[0] : '';
@@ -231,10 +234,19 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
           const nextAccId = data.accountId || resolvedDefaultAccountId;
           const prevSigned = editingExpense.type === 'income' ? editingExpense.amount : -editingExpense.amount;
           const nextSigned = data.type === 'income' ? data.amount : -data.amount;
-          if (prevAccId === nextAccId) {
-            updateAccountInStore(nextAccId, nextSigned - prevSigned);
-          } else {
+          const wasAffecting = Boolean(editingExpense.affectAccountBalance);
+          const isNowAffecting = Boolean(data.affectAccountBalance);
+
+          if (wasAffecting && isNowAffecting) {
+            if (prevAccId === nextAccId) {
+              updateAccountInStore(nextAccId, nextSigned - prevSigned);
+            } else {
+              updateAccountInStore(prevAccId, -prevSigned);
+              updateAccountInStore(nextAccId, nextSigned);
+            }
+          } else if (wasAffecting && !isNowAffecting) {
             updateAccountInStore(prevAccId, -prevSigned);
+          } else if (!wasAffecting && isNowAffecting) {
             updateAccountInStore(nextAccId, nextSigned);
           }
         }
@@ -256,7 +268,7 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
           adjustTotalSpentOptimistic(data.amount);
         }
 
-        if (householdId === GUEST_HOUSEHOLD_ID) {
+        if (householdId === GUEST_HOUSEHOLD_ID && data.affectAccountBalance) {
           updateAccountInStore(chosenAccountId, data.type === 'income' ? data.amount : -data.amount);
         }
 
@@ -311,7 +323,7 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
         expense: editingExpense,
       });
 
-      if (householdId === GUEST_HOUSEHOLD_ID) {
+      if (householdId === GUEST_HOUSEHOLD_ID && editingExpense.affectAccountBalance) {
         const accId = editingExpense.accountId || resolvedDefaultAccountId;
         updateAccountInStore(
           accId,
@@ -516,6 +528,46 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
           />
         </div>
       )}
+
+      {/* Savings Reserve Opt-In Toggle */}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={currentAffectAccountBalance}
+        data-testid="toggle-affect-account-balance"
+        onClick={() => {
+          setValue('affectAccountBalance', !currentAffectAccountBalance, { shouldValidate: true });
+          haptic.light();
+        }}
+        className={`flex items-center justify-between gap-3 w-full px-3.5 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+          currentAffectAccountBalance
+            ? 'bg-theme-accent/10 border-theme-accent/40'
+            : 'bg-theme-surface/70 border-theme-border/60 hover:border-theme-border'
+        }`}
+      >
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-theme-primary">
+            Also update Savings Reserve
+          </p>
+          <p className="text-[11px] text-theme-secondary mt-0.5 leading-snug">
+            {currentAffectAccountBalance
+              ? `Will ${currentType === 'income' ? 'add to' : 'deduct from'} your Savings & Accounts balance.`
+              : 'Monthly Budget only — Savings & Accounts stays untouched.'}
+          </p>
+        </div>
+        <span
+          aria-hidden="true"
+          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+            currentAffectAccountBalance ? 'bg-theme-accent' : 'bg-theme-border'
+          }`}
+        >
+          <span
+            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+              currentAffectAccountBalance ? 'translate-x-4' : 'translate-x-1'
+            }`}
+          />
+        </span>
+      </button>
 
       {/* Sticky Submit / Actions */}
       <div className="sticky bottom-0 z-20 flex gap-3 pt-3 pb-1 mt-2 bg-theme-surface/95 backdrop-blur-md border-t border-theme-border/30 -mx-1 px-1 sm:static sm:bg-transparent sm:backdrop-blur-none sm:border-0 sm:p-0 sm:m-0">

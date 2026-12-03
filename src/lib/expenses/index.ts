@@ -80,6 +80,7 @@ export const addExpense = async (
     createdAt: serverTimestamp() as Timestamp,
     createdBy: userId,
     accountId,
+    ...(input.affectAccountBalance ? { affectAccountBalance: true } : {}),
   };
 
   const batch = writeBatch(db);
@@ -108,22 +109,24 @@ export const addExpense = async (
     { merge: true }
   );
 
-  const balanceChange = isIncome ? input.amount : -input.amount;
-  const balanceChangePaise = isIncome ? amountPaise : -amountPaise;
-  const accountPatch: Record<string, unknown> = {
-    balance: increment(balanceChange),
-    balancePaise: increment(balanceChangePaise),
-  };
-  if (accountId === 'cash') {
-    accountPatch.id = 'cash';
-    accountPatch.name = 'Cash';
-    accountPatch.type = 'cash';
-  } else if (accountId === 'bank') {
-    accountPatch.id = 'bank';
-    accountPatch.name = 'UPI';
-    accountPatch.type = 'bank';
+  if (input.affectAccountBalance === true) {
+    const balanceChange = isIncome ? input.amount : -input.amount;
+    const balanceChangePaise = isIncome ? amountPaise : -amountPaise;
+    const accountPatch: Record<string, unknown> = {
+      balance: increment(balanceChange),
+      balancePaise: increment(balanceChangePaise),
+    };
+    if (accountId === 'cash') {
+      accountPatch.id = 'cash';
+      accountPatch.name = 'Cash';
+      accountPatch.type = 'cash';
+    } else if (accountId === 'bank') {
+      accountPatch.id = 'bank';
+      accountPatch.name = 'UPI';
+      accountPatch.type = 'bank';
+    }
+    batch.set(accountRef, accountPatch, { merge: true });
   }
-  batch.set(accountRef, accountPatch, { merge: true });
 
   await batch.commit();
 
@@ -144,12 +147,14 @@ export const editExpense = async (
   previousAmount: number,
   previousMonth: string,
   previousType: 'expense' | 'income' = 'expense',
-  previousAccountId: string = 'cash'
+  previousAccountId: string = 'cash',
+  previousAffectAccountBalance: boolean = false
 ): Promise<void> => {
   const parsedDate = parseExpenseDate(input.date);
   const newMonth = getLocalMonthString(parsedDate);
   const newType = input.type || 'expense';
   const newAccountId = input.accountId || 'cash';
+  const nextAffectAccountBalance = Boolean(input.affectAccountBalance);
   const expenseRef = expenseDocRef(householdId, input.id);
   const batch = writeBatch(db);
 
@@ -162,6 +167,7 @@ export const editExpense = async (
     type: newType,
     updatedAt: serverTimestamp(),
     accountId: newAccountId,
+    affectAccountBalance: nextAffectAccountBalance,
   });
 
   const isOldIncome = previousType === 'income';
@@ -216,18 +222,23 @@ export const editExpense = async (
   const newAccountRef = doc(db, 'households', householdId, 'accounts', newAccountId);
 
   const oldBalanceChange = isOldIncome ? -previousAmount : previousAmount;
+  const newBalanceChange = isNewIncome ? input.amount : -input.amount;
 
-  if (previousAccountId !== newAccountId) {
-    batch.set(oldAccountRef, { balance: increment(oldBalanceChange), balancePaise: increment(toSignedPaise(oldBalanceChange)) }, { merge: true });
-    const newBalanceChange = isNewIncome ? input.amount : -input.amount;
-    batch.set(newAccountRef, { balance: increment(newBalanceChange), balancePaise: increment(toSignedPaise(newBalanceChange)) }, { merge: true });
-  } else {
-    const newBalanceChange = isNewIncome ? input.amount : -input.amount;
-    const netChange = subtractRupees(newBalanceChange, -oldBalanceChange);
-    const netChangePaise = toSignedPaise(netChange);
-    if (netChangePaise !== 0) {
-      batch.set(oldAccountRef, { balance: increment(netChange), balancePaise: increment(netChangePaise) }, { merge: true });
+  if (previousAffectAccountBalance && nextAffectAccountBalance) {
+    if (previousAccountId !== newAccountId) {
+      batch.set(oldAccountRef, { balance: increment(oldBalanceChange), balancePaise: increment(toSignedPaise(oldBalanceChange)) }, { merge: true });
+      batch.set(newAccountRef, { balance: increment(newBalanceChange), balancePaise: increment(toSignedPaise(newBalanceChange)) }, { merge: true });
+    } else {
+      const netChange = subtractRupees(newBalanceChange, -oldBalanceChange);
+      const netChangePaise = toSignedPaise(netChange);
+      if (netChangePaise !== 0) {
+        batch.set(oldAccountRef, { balance: increment(netChange), balancePaise: increment(netChangePaise) }, { merge: true });
+      }
     }
+  } else if (previousAffectAccountBalance && !nextAffectAccountBalance) {
+    batch.set(oldAccountRef, { balance: increment(oldBalanceChange), balancePaise: increment(toSignedPaise(oldBalanceChange)) }, { merge: true });
+  } else if (!previousAffectAccountBalance && nextAffectAccountBalance) {
+    batch.set(newAccountRef, { balance: increment(newBalanceChange), balancePaise: increment(toSignedPaise(newBalanceChange)) }, { merge: true });
   }
 
   await batch.commit();
@@ -243,7 +254,8 @@ export const softDeleteExpense = async (
   amount: number,
   month: string,
   type: 'expense' | 'income' = 'expense',
-  accountId: string = 'cash'
+  accountId: string = 'cash',
+  affectAccountBalance: boolean = false
 ): Promise<void> => {
   const expenseRef = expenseDocRef(householdId, expenseId);
   const budgetRef = budgetDocRef(householdId, month);
@@ -275,13 +287,20 @@ export const softDeleteExpense = async (
           };
     tx.set(budgetRef, budgetUpdate, { merge: true });
 
-    const balanceChange = type === 'income' ? -amount : amount;
-    const balanceChangePaise = type === 'income' ? -amountPaise : amountPaise;
-    tx.set(
-      accountRef,
-      { balance: increment(balanceChange), balancePaise: increment(balanceChangePaise) },
-      { merge: true }
-    );
+    const shouldAffectAccount =
+      snap.data()?.affectAccountBalance !== undefined
+        ? Boolean(snap.data()?.affectAccountBalance)
+        : Boolean(affectAccountBalance);
+
+    if (shouldAffectAccount) {
+      const balanceChange = type === 'income' ? -amount : amount;
+      const balanceChangePaise = type === 'income' ? -amountPaise : amountPaise;
+      tx.set(
+        accountRef,
+        { balance: increment(balanceChange), balancePaise: increment(balanceChangePaise) },
+        { merge: true }
+      );
+    }
   });
 };
 
@@ -294,7 +313,8 @@ export const restoreExpense = async (
   amount: number,
   month: string,
   type: 'expense' | 'income' = 'expense',
-  accountId: string = 'cash'
+  accountId: string = 'cash',
+  affectAccountBalance: boolean = false
 ): Promise<void> => {
   const expenseRef = expenseDocRef(householdId, expenseId);
   const budgetRef = budgetDocRef(householdId, month);
@@ -326,13 +346,20 @@ export const restoreExpense = async (
           };
     tx.set(budgetRef, budgetUpdate, { merge: true });
 
-    const balanceChange = type === 'income' ? amount : -amount;
-    const balanceChangePaise = type === 'income' ? amountPaise : -amountPaise;
-    tx.set(
-      accountRef,
-      { balance: increment(balanceChange), balancePaise: increment(balanceChangePaise) },
-      { merge: true }
-    );
+    const shouldAffectAccount =
+      snap.data()?.affectAccountBalance !== undefined
+        ? Boolean(snap.data()?.affectAccountBalance)
+        : Boolean(affectAccountBalance);
+
+    if (shouldAffectAccount) {
+      const balanceChange = type === 'income' ? amount : -amount;
+      const balanceChangePaise = type === 'income' ? amountPaise : -amountPaise;
+      tx.set(
+        accountRef,
+        { balance: increment(balanceChange), balancePaise: increment(balanceChangePaise) },
+        { merge: true }
+      );
+    }
   });
 };
 

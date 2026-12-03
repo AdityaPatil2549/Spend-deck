@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { formatCurrency } from '@/lib/utils';
-import { ArrowLeft, Target, WarningCircle } from '@phosphor-icons/react/dist/ssr';
+import { ArrowLeft, Check, Target, WarningCircle } from '@phosphor-icons/react/dist/ssr';
 import { useHydrated } from '@/hooks/useHydrated';
 
 const MONTHLY_BUDGET_PRESETS = [5000, 10000, 15000, 25000];
@@ -86,9 +86,9 @@ export default function CategoryLimitsPage() {
   );
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingOverall, setIsSavingOverall] = useState(false);
 
-  const handleSave = async () => {
-    if (!user) return;
+  const validateOverallBudget = (): number | null => {
     const trimmedOverall = overallBudget.trim();
     const parsedOverall = Number(trimmedOverall);
     if (
@@ -98,10 +98,47 @@ export default function CategoryLimitsPage() {
       !Number.isFinite(parsedOverall)
     ) {
       setOverallError('Enter a valid monthly budget (0 or more).');
-      return;
+      return null;
     }
+    return Math.round(parsedOverall * 100) / 100;
+  };
 
-    const nextOverallAmount = Math.round(parsedOverall * 100) / 100;
+  const savedOverallAmount = Number(budget?.budgetAmount ?? 0);
+  const hasOverallChange =
+    overallBudget.trim() !== '' &&
+    !Number.isNaN(Number(overallBudget)) &&
+    Math.round(Math.max(0, Number(overallBudget)) * 100) / 100 !== savedOverallAmount;
+
+  const handleSaveOverall = async () => {
+    if (!user) return;
+    const nextOverallAmount = validateOverallBudget();
+    if (nextOverallAmount === null) return;
+
+    const overallChanged = !budget || savedOverallAmount !== nextOverallAmount;
+    const targetHousehold = householdId || user.uid;
+    const isGuestDemo = targetHousehold === 'guest_demo_household';
+
+    setIsSavingOverall(true);
+    try {
+      if (!isGuestDemo && overallChanged) {
+        await setBudgetAmount(targetHousehold, nextOverallAmount, selectedMonth);
+      }
+      if (overallChanged || !budget) {
+        setBudgetAmountOptimistic(nextOverallAmount, selectedMonth);
+      }
+      addToast({ type: 'success', message: 'Overall monthly budget saved!' });
+    } catch {
+      addToast({ type: 'error', message: 'Failed to update overall monthly budget' });
+    } finally {
+      setIsSavingOverall(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!user) return;
+    const nextOverallAmount = validateOverallBudget();
+    if (nextOverallAmount === null) return;
+
     const overallChanged =
       !budget || Number(budget.budgetAmount ?? 0) !== nextOverallAmount;
 
@@ -180,15 +217,6 @@ export default function CategoryLimitsPage() {
             </p>
           </div>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          onClick={handleSave}
-          isLoading={isSaving}
-          className="shrink-0 sm:hidden"
-        >
-          Save
-        </Button>
       </div>
 
         {/* Overall Monthly Budget Card */}
@@ -197,11 +225,11 @@ export default function CategoryLimitsPage() {
           className="bg-theme-surface p-4 sm:p-5 rounded-2xl border border-theme-border shadow-sm mb-6 space-y-4"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center shrink-0">
                 <Target className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="overall-monthly-budget-heading"
                   className="text-base font-bold text-theme-primary"
@@ -213,24 +241,90 @@ export default function CategoryLimitsPage() {
                 </p>
               </div>
             </div>
+
+            <Button
+              type="button"
+              size="sm"
+              variant={!budget || hasOverallChange ? 'primary' : 'outline'}
+              onClick={handleSaveOverall}
+              isLoading={isSavingOverall}
+              disabled={isSaving}
+              className="shrink-0"
+            >
+              {!hasOverallChange && budget ? (
+                <>
+                  <Check className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
+                  <span>Saved</span>
+                </>
+              ) : (
+                <span>Save</span>
+              )}
+            </Button>
           </div>
 
-          <Input
-            type="number"
-            min="0"
-            step="any"
-            inputMode="decimal"
-            prefix={CURRENCY_SYMBOL}
-            placeholder="0"
-            aria-label="Overall monthly budget"
-            error={overallError || undefined}
-            value={overallBudget}
-            onChange={(e) => {
-              setOverallBudget(e.target.value);
-              if (overallError) setOverallError('');
-            }}
-            className="!text-right text-lg font-bold tabular-nums"
-          />
+          <div>
+            <div
+              className={`relative flex items-center gap-2 rounded-xl bg-theme-base border transition-colors px-3.5 py-2 sm:px-4 sm:py-2.5 ${
+                overallError
+                  ? 'border-theme-danger focus-within:ring-2 focus-within:ring-theme-danger/25'
+                  : 'border-theme-border focus-within:border-theme-accent focus-within:ring-2 focus-within:ring-theme-accent/20'
+              }`}
+            >
+              <span
+                className="text-2xl sm:text-3xl font-semibold font-mono text-theme-secondary select-none pointer-events-none shrink-0"
+                aria-hidden="true"
+              >
+                {CURRENCY_SYMBOL}
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                placeholder="0"
+                aria-label="Overall monthly budget"
+                aria-invalid={!!overallError}
+                aria-describedby={overallError ? 'overall-budget-error' : undefined}
+                value={overallBudget}
+                onChange={(e) => {
+                  setOverallBudget(e.target.value);
+                  if (overallError) setOverallError('');
+                }}
+                className="w-full min-w-0 bg-transparent text-2xl sm:text-3xl font-semibold font-mono tracking-tight tabular-nums text-theme-primary placeholder:text-theme-tertiary focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = Math.max(0, parsedOverallAmount - 500);
+                    setOverallBudget(String(next));
+                    if (overallError) setOverallError('');
+                  }}
+                  aria-label="Decrease monthly budget by 500"
+                  className="px-2 py-1 rounded-lg bg-theme-surface hover:bg-theme-elevated border border-theme-border/70 text-xs font-mono font-semibold text-theme-secondary hover:text-theme-primary active:scale-95 transition-colors cursor-pointer"
+                >
+                  -500
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = parsedOverallAmount + 500;
+                    setOverallBudget(String(next));
+                    if (overallError) setOverallError('');
+                  }}
+                  aria-label="Increase monthly budget by 500"
+                  className="px-2 py-1 rounded-lg bg-theme-surface hover:bg-theme-elevated border border-theme-border/70 text-xs font-mono font-semibold text-theme-secondary hover:text-theme-primary active:scale-95 transition-colors cursor-pointer"
+                >
+                  +500
+                </button>
+              </div>
+            </div>
+            {overallError && (
+              <p id="overall-budget-error" className="mt-1.5 text-xs text-theme-danger" role="alert">
+                {overallError}
+              </p>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {MONTHLY_BUDGET_PRESETS.map((preset) => {
@@ -245,7 +339,7 @@ export default function CategoryLimitsPage() {
                   }}
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-theme-accent text-white border-theme-accent'
+                      ? 'bg-theme-accent text-theme-on-accent border-theme-accent'
                       : 'bg-theme-base text-theme-secondary border-theme-border hover:border-theme-accent/60 hover:text-theme-primary'
                   }`}
                 >
@@ -322,7 +416,7 @@ export default function CategoryLimitsPage() {
               <div className="flex-1 min-w-0">
                 <p className="text-[15px] sm:text-[16px] font-semibold text-theme-primary truncate">{cat.name}</p>
               </div>
-              <div className="w-28 shrink-0">
+              <div className="w-32 shrink-0">
                 <Input
                   type="number"
                   min="0"
@@ -333,7 +427,7 @@ export default function CategoryLimitsPage() {
                   aria-label={`Monthly limit for ${cat.name}`}
                   value={budgets[cat.id] || ''}
                   onChange={(e) => setBudgets((prev) => ({ ...prev, [cat.id]: e.target.value }))}
-                  className="!text-right text-[15px] sm:text-[16px] font-medium"
+                  className="!text-right text-[15px] sm:text-[16px] font-mono font-semibold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
               </div>
             </div>

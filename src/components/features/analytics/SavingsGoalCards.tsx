@@ -90,18 +90,18 @@ export const SavingsGoalCards: React.FC<SavingsGoalCardsProps> = ({
   };
 
   return (
-    <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-5">
+    <div className="w-full rounded-2xl p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-3.5 md:space-y-5">
       {/* Header */}
-      <div className="flex justify-between items-center pb-3 border-b border-theme-border/40">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">
+      <div className="flex justify-between items-center gap-2 pb-2.5 md:pb-3 border-b border-theme-border/40">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center shrink-0">
             <Target className="w-4 h-4 stroke-[2]" />
           </div>
-          <div>
-            <h3 className="font-sans text-base font-semibold text-theme-primary tracking-tight">
+          <div className="min-w-0">
+            <h3 className="font-sans text-sm md:text-base font-semibold text-theme-primary tracking-tight truncate">
               Savings Targets &amp; Milestones
             </h3>
-            <p className="text-xs text-theme-secondary">
+            <p className="hidden md:block text-xs text-theme-secondary">
               Track progress toward laptops, travel, and emergency funds
             </p>
           </div>

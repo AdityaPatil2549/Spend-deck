@@ -213,22 +213,22 @@ export default function GoalsPage() {
 
   return (
     <div className="w-full">
-      <main className="flex-1 w-full px-4 sm:px-6 pt-8 pb-32 md:pb-12 max-w-6xl mx-auto space-y-10">
+      <main className="flex-1 w-full pt-1 pb-4 md:px-6 md:pt-8 md:pb-12 max-w-6xl mx-auto space-y-5 md:space-y-10">
         
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4">
           <div>
-            <h1 className="font-sans text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-theme-primary mb-1">
+            <h1 className="font-sans text-xl md:text-3xl font-semibold leading-tight tracking-tight text-theme-primary mb-0.5 md:mb-1">
               Savings Goals &amp; Runway
             </h1>
-            <p className="text-theme-secondary text-xs sm:text-sm max-w-xl">
+            <p className="hidden md:block text-theme-secondary text-xs sm:text-sm max-w-xl">
               Track savings targets, monitor your daily safe-to-spend limit, and test what-if spending scenarios.
             </p>
           </div>
 
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition-colors self-start sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
+            className="inline-flex items-center gap-2 px-3.5 py-2 md:px-4 md:py-2.5 rounded-xl bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent font-semibold text-xs sm:text-sm shadow-sm active:scale-95 transition-colors self-start sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
           >
             <Plus className="w-4 h-4 stroke-[2]" />
             New Goal
@@ -236,9 +236,9 @@ export default function GoalsPage() {
         </div>
 
         {/* SECTION 1: Daily Safe-to-Spend Runway */}
-        <div className="bg-theme-surface p-5 sm:p-6 rounded-2xl border border-theme-border/60 shadow-sm">
+        <div className="bg-theme-surface p-3.5 md:p-6 rounded-2xl border border-theme-border/60 shadow-sm">
           
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-theme-border/40">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 md:gap-6 pb-4 md:pb-6 border-b border-theme-border/40">
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <ShieldCheck className="w-5 h-5 text-theme-positive" />

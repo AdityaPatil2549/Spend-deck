@@ -26,7 +26,7 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
   const activeItem = activeIndex !== null && pieData[activeIndex] ? pieData[activeIndex] : null;
 
   return (
-    <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
+    <div className="w-full rounded-2xl p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
       {/* Header */}
       <div className="flex justify-between items-center pb-3 border-b border-theme-border/40">
         <div className="flex items-center gap-2.5">
@@ -53,9 +53,9 @@ export const CategorySpendDonut: React.FC<CategorySpendDonutProps> = ({
           <p>No expense data recorded for this period.</p>
         </div>
       ) : (
-        <div className="my-4 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div className="my-2 md:my-4 grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-6 items-center">
           {/* Donut Chart Container */}
-          <div className="md:col-span-5 relative h-52 w-full flex items-center justify-center">
+          <div className="md:col-span-5 relative h-44 md:h-52 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie

@@ -27,15 +27,15 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
 
   return (
     <div
-      className={`flex items-center justify-between py-3 px-4 transition-colors hover:bg-theme-surface-hover/70 ${
+      className={`flex items-center justify-between py-2.5 px-3 md:py-3 md:px-4 transition-colors hover:bg-theme-surface-hover/70 ${
         isStandalone
           ? 'rounded-2xl bg-theme-surface/70 border border-theme-border/40 shadow-sm'
           : 'bg-transparent'
       }`}
     >
-      <div className="flex items-center gap-3.5 min-w-0">
+      <div className="flex items-center gap-2.5 md:gap-3.5 min-w-0">
         <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105"
+          className="w-8 h-8 md:w-9 md:h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105"
           style={{
             backgroundColor: `${categoryColor}18`,
             color: categoryColor,

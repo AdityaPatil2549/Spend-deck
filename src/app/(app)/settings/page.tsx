@@ -17,11 +17,13 @@ import {
   Tag as Tags,
   Compass,
   Lightning as Zap,
+  Scales,
+  ShieldCheck,
 } from '@phosphor-icons/react/dist/ssr';
 import { ThemeSelector } from '@/components/shared/ThemeSelector';
 import { QuickAddManager } from '@/components/features/settings/QuickAddManager';
 import { UserAvatar } from '@/components/shared/UserAvatar';
-import { resetBeginnerGuide } from '@/components/features/dashboard/BeginnerGuideCard';
+import { resetAppTour } from '@/components/features/tour/AppTour';
 
 export default function SettingsPage() {
   const { user, isLoading } = useAuthGuard();
@@ -48,10 +50,10 @@ export default function SettingsPage() {
   if (isLoading) return null;
 
   return (
-    <div className="text-theme-primary flex flex-col w-full pb-32 md:pb-12">
-      <div className="px-4 sm:px-6 md:px-8 py-4 max-w-5xl mx-auto w-full flex-1 space-y-6">
+    <div className="text-theme-primary flex flex-col w-full pb-4 md:pb-12">
+      <div className="md:px-8 py-1 md:py-4 max-w-5xl mx-auto w-full flex-1 space-y-3.5 md:space-y-6">
         {/* Profile Identity Card */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4 p-3.5 md:p-5 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
           <div className="flex items-center gap-4 min-w-0">
             <UserAvatar
               user={user}
@@ -84,7 +86,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Dedicated Theme Studio (Collapsed by Default) */}
-        <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-4 sm:p-5 shadow-sm">
+        <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-3.5 md:p-5 shadow-sm">
           <button
             type="button"
             aria-expanded={isThemesExpanded}
@@ -119,7 +121,7 @@ export default function SettingsPage() {
         </section>
 
         {/* Quick Log Presets Configuration (Collapsed by Default) */}
-        <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-4 sm:p-5 shadow-sm">
+        <section className="rounded-2xl bg-theme-surface border border-theme-border/60 p-3.5 md:p-5 shadow-sm">
           <button
             type="button"
             aria-expanded={isQuickLogExpanded}
@@ -212,8 +214,9 @@ export default function SettingsPage() {
 
             <button
               type="button"
+              data-testid="replay-app-tour-btn"
               onClick={() => {
-                resetBeginnerGuide(user?.uid);
+                resetAppTour(user?.uid);
                 router.push('/dashboard');
               }}
               className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group"
@@ -221,9 +224,9 @@ export default function SettingsPage() {
               <div className="flex items-center gap-3.5 text-theme-primary">
                 <Compass className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
                 <div className="text-left">
-                  <span className="font-semibold text-sm block">Beginner Quick-Start Guide</span>
+                  <span className="font-semibold text-sm block">Replay Interactive Tour</span>
                   <span className="text-xs text-theme-secondary">
-                    Reopen the first-time interactive walkthrough on your dashboard
+                    Launch the spotlight walkthrough across your Dashboard controls
                   </span>
                 </div>
               </div>
@@ -241,6 +244,40 @@ export default function SettingsPage() {
                   <span className="font-semibold text-sm block">Hashtag &amp; Event Labels</span>
                   <span className="text-xs text-theme-secondary">
                     Review auto-grouped #hashtags from transaction notes
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-theme-secondary opacity-70" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push('/terms')}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group"
+            >
+              <div className="flex items-center gap-3.5 text-theme-primary">
+                <Scales className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
+                <div className="text-left">
+                  <span className="font-semibold text-sm block">Terms of Service</span>
+                  <span className="text-xs text-theme-secondary">
+                    Software license, non-fiduciary disclaimer &amp; user terms
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-theme-secondary opacity-70" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push('/privacy')}
+              className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group"
+            >
+              <div className="flex items-center gap-3.5 text-theme-primary">
+                <ShieldCheck className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
+                <div className="text-left">
+                  <span className="font-semibold text-sm block">Privacy Policy</span>
+                  <span className="text-xs text-theme-secondary">
+                    Local-first storage, Firebase sync &amp; your data rights
                   </span>
                 </div>
               </div>

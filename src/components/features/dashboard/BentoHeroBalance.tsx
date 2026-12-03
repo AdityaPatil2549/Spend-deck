@@ -42,7 +42,7 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-2xl overflow-hidden border bg-theme-surface transition-colors flex flex-col justify-between p-5 sm:p-6 min-h-[265px] sm:min-h-[340px] shadow-sm ${
+      className={`relative w-full rounded-2xl overflow-hidden border bg-theme-surface transition-colors flex flex-col justify-between p-4 md:p-6 md:min-h-[340px] shadow-sm ${
         isOverBudget
           ? 'border-theme-danger/45'
           : isTight || isAheadOfPace
@@ -100,14 +100,14 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
       </div>
 
       {/* Available Balance Hero */}
-      <div className="my-3 sm:my-4 space-y-1.5">
+      <div className="my-2 md:my-4 space-y-1 md:space-y-1.5">
         <p className="text-xs font-medium text-theme-secondary">
           {isOverBudget ? 'Budget Deficit' : 'Remaining This Month'}
         </p>
         <div className="flex items-baseline gap-1.5">
-          <h2 className="font-sans text-4xl sm:text-5xl font-semibold leading-none text-theme-primary tracking-tight tabular-nums flex items-baseline">
+          <h2 className="font-sans text-3xl md:text-5xl font-semibold leading-none text-theme-primary tracking-tight tabular-nums flex items-baseline">
             {isOverBudget && <span className="mr-1 text-theme-danger font-bold">-</span>}
-            <span className="font-sans text-3xl sm:text-4xl font-semibold text-theme-secondary mr-1 select-none">
+            <span className="font-sans text-2xl md:text-4xl font-semibold text-theme-secondary mr-1 select-none">
               {CURRENCY_SYMBOL}
             </span>
             <AnimatedNumber value={Math.abs(balance)} />
@@ -115,7 +115,7 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
         </div>
 
         {/* Safe Daily Spend Runway Pill */}
-        <div className="pt-1.5 flex items-center gap-2 text-xs flex-wrap">
+        <div className="pt-1 md:pt-1.5 flex items-center gap-2 text-xs flex-wrap">
           <Tooltip>
             <TooltipTrigger asChild>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-theme-base border border-theme-border/50 text-theme-secondary hover:border-theme-accent/40 transition-colors cursor-help">
@@ -137,7 +137,7 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
       </div>
 
       {/* Metrics Split & Progress Bar with Vertical "Today" Pace Needle */}
-      <div className="relative z-10 space-y-3 pt-4 border-t border-theme-border/30">
+      <div className="relative z-10 space-y-2.5 pt-3 md:space-y-3 md:pt-4 border-t border-theme-border/30">
         <div className="flex justify-between text-xs tabular-nums gap-2 flex-wrap">
           <span className="text-theme-secondary flex items-center gap-1">
             Spent:{' '}

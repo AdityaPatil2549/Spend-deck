@@ -257,25 +257,25 @@ export default function ScheduledPage() {
   };
 
   return (
-    <div className="pb-32 py-2 animate-fade-in">
-      <div className="px-4 md:px-8 max-w-4xl mx-auto">
+    <div className="pb-4 md:pb-32 md:py-2 animate-fade-in">
+      <div className="md:px-8 max-w-4xl mx-auto">
         
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mb-4 md:mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-theme-primary flex items-center gap-2.5 tracking-tight font-sans">
-              <div className="w-8 h-8 rounded-xl bg-theme-accent/10 flex items-center justify-center text-theme-accent">
+            <h1 className="text-xl md:text-2xl font-bold text-theme-primary flex items-center gap-2 md:gap-2.5 tracking-tight font-sans">
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-xl bg-theme-accent/10 flex items-center justify-center text-theme-accent">
                 <RefreshCw className="w-4 h-4 stroke-[2.2]" />
               </div>
               Commitments & Bills
             </h1>
-            <p className="text-xs text-theme-secondary mt-1">
+            <p className="hidden md:block text-xs text-theme-secondary mt-1">
               Track upcoming friend dues, hostel rent, utilities, and recurring subscriptions.
             </p>
           </div>
           <button 
             type="button"
             onClick={() => setIsAddOpen(true)} 
-            className="px-4 py-2.5 bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent rounded-2xl shadow-sm active:scale-95 transition-all flex items-center justify-center gap-2 font-bold text-xs cursor-pointer self-start sm:self-auto"
+            className="px-3.5 py-2 md:px-4 md:py-2.5 bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent rounded-2xl shadow-sm active:scale-95 transition-all flex items-center justify-center gap-2 font-bold text-xs cursor-pointer self-start sm:self-auto"
             aria-label="Add Commitment or Bill"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -284,7 +284,7 @@ export default function ScheduledPage() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="mb-6">
+        <div className="mb-4 md:mb-6">
           <SegmentedControl
             ariaLabel="Filter scheduled commitments"
             value={activeTab}
@@ -300,7 +300,7 @@ export default function ScheduledPage() {
 
         {/* Commitment Forecast */}
         {activeScheduled.length > 0 && (
-          <div className="mb-6 p-5 sm:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
+          <div className="mb-4 md:mb-6 p-3.5 md:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4 border-b border-theme-border/30">
               <div>
                 <span className="text-xs font-medium text-theme-secondary block">

@@ -330,17 +330,17 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="flex flex-col w-full pb-32 md:pb-16 animate-in fade-in duration-300 space-y-6">
+    <div className="flex flex-col w-full pb-4 md:pb-16 animate-in fade-in duration-300 space-y-3.5 md:space-y-6">
       {/* Top Header & Export Statement CTA */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-theme-border/30">
+      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4 pb-2 border-b border-theme-border/30">
         <div>
-          <span className="text-xs font-medium text-theme-accent px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20 inline-block">
+          <span className="text-xs font-medium text-theme-accent px-2 py-0.5 md:px-2.5 rounded-md bg-theme-accent/10 border border-theme-accent/20 inline-block">
             {format(new Date(), 'MMMM yyyy')}
           </span>
-          <h1 className="font-sans text-2xl sm:text-3xl font-semibold text-theme-primary tracking-tight mt-1.5">
+          <h1 className="font-sans text-xl md:text-3xl font-semibold text-theme-primary tracking-tight mt-1 md:mt-1.5">
             Spending &amp; Cashflow
           </h1>
-          <p className="text-xs sm:text-sm text-theme-secondary mt-0.5">
+          <p className="hidden md:block text-xs sm:text-sm text-theme-secondary mt-0.5">
             Category breakdown, monthly health metrics, and cashflow pace
           </p>
         </div>
@@ -348,7 +348,7 @@ export default function AnalyticsPage() {
         <button
           type="button"
           onClick={() => setShowExportModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-primary text-theme-on-primary text-xs font-semibold hover:opacity-90 active:scale-95 transition-all shadow-sm cursor-pointer self-start sm:self-auto"
+          className="flex items-center gap-2 px-3.5 py-2 md:px-4 md:py-2.5 rounded-xl bg-theme-primary text-theme-on-primary text-xs font-semibold hover:opacity-90 active:scale-95 transition-all shadow-sm cursor-pointer self-start sm:self-auto"
         >
           <FileDown className="w-4 h-4 stroke-[2.2]" />
           <span>Export Report</span>
@@ -356,7 +356,7 @@ export default function AnalyticsPage() {
       </section>
 
       {/* Domain Row 1: Financial Health Gauge & Category Allocation Donut */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 md:gap-5 items-stretch">
         <div className="lg:col-span-6 flex">
           <FinancialHealthGauge
             healthResult={healthResult}

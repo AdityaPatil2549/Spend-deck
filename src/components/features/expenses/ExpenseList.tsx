@@ -11,6 +11,8 @@ import { groupExpensesByDay } from '@/lib/utils/date';
 import { formatCurrency } from '@/lib/utils/format';
 import type { ExpenseDocument } from '@/types/firestore';
 
+export type ExpenseSortOrder = 'newest' | 'oldest' | 'highest' | 'lowest';
+
 interface ExpenseListProps {
   onEditExpense: (expense: ExpenseDocument) => void;
   /** If true, shows only the first 5 expenses (for dashboard preview) */
@@ -21,6 +23,8 @@ interface ExpenseListProps {
   isFiltered?: boolean;
   /** Callback to clear active filters */
   onClearFilters?: () => void;
+  /** Optional sort order for ledger rendering */
+  sortBy?: ExpenseSortOrder;
 }
 
 /**
@@ -33,20 +37,57 @@ export const ExpenseList = ({
   expenses: propExpenses,
   isFiltered = false,
   onClearFilters,
+  sortBy = 'newest',
 }: ExpenseListProps) => {
   const storeExpenses = useStore((s) => s.expenses);
   const expenses = propExpenses ?? storeExpenses;
   const isLoading = useStore((s) => s.isExpensesLoading);
 
   const displayedExpenses = preview ? expenses.slice(0, 5) : expenses;
+  const isAmountSorted = sortBy === 'highest' || sortBy === 'lowest';
 
-  const dayGroups = useMemo(
-    () => groupExpensesByDay(displayedExpenses),
-    [displayedExpenses]
-  );
+  const dayGroups = useMemo(() => {
+    if (isAmountSorted) return [];
+    const groups = groupExpensesByDay(displayedExpenses);
+    if (sortBy === 'oldest') {
+      return groups
+        .map((g) => ({
+          ...g,
+          expenses: [...g.expenses].sort((a, b) => a.date.toMillis() - b.date.toMillis()),
+        }))
+        .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    }
+    return groups;
+  }, [displayedExpenses, isAmountSorted, sortBy]);
 
   if (isLoading && displayedExpenses.length === 0) {
+    if (isAmountSorted) {
     return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between px-3 sm:px-4 py-1.5">
+          <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider">
+            {sortBy === 'highest' ? 'Highest Amount First' : 'Lowest Amount First'}
+          </span>
+          <span className="text-xs font-mono font-medium text-theme-tertiary tabular-nums">
+            {displayedExpenses.length} items
+          </span>
+        </div>
+        <div className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden mx-1 sm:mx-4 divide-y divide-theme-border/40 shadow-sm">
+          <AnimatePresence initial={false}>
+            {displayedExpenses.map((expense) => (
+              <ExpenseListItem
+                key={expense.id}
+                expense={expense}
+                onEdit={onEditExpense}
+              />
+            ))}
+          </AnimatePresence>
+        </div>
+      </div>
+    );
+  }
+
+  return (
       <div className="divide-y divide-theme-border/30">
         {[...Array(4)].map((_, i) => (
           <ExpenseItemSkeleton key={i} />
@@ -55,9 +96,35 @@ export const ExpenseList = ({
     );
   }
 
-  if (dayGroups.length === 0) {
+  if ((!isAmountSorted && dayGroups.length === 0) || (isAmountSorted && displayedExpenses.length === 0)) {
     if (isFiltered) {
-      return (
+      if (isAmountSorted) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between px-3 sm:px-4 py-1.5">
+          <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider">
+            {sortBy === 'highest' ? 'Highest Amount First' : 'Lowest Amount First'}
+          </span>
+          <span className="text-xs font-mono font-medium text-theme-tertiary tabular-nums">
+            {displayedExpenses.length} items
+          </span>
+        </div>
+        <div className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden mx-1 sm:mx-4 divide-y divide-theme-border/40 shadow-sm">
+          <AnimatePresence initial={false}>
+            {displayedExpenses.map((expense) => (
+              <ExpenseListItem
+                key={expense.id}
+                expense={expense}
+                onEdit={onEditExpense}
+              />
+            ))}
+          </AnimatePresence>
+        </div>
+      </div>
+    );
+  }
+
+  return (
         <EmptyState
           icon={Receipt}
           title="No matching transactions"
@@ -67,12 +134,64 @@ export const ExpenseList = ({
         />
       );
     }
+    if (isAmountSorted) {
     return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between px-3 sm:px-4 py-1.5">
+          <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider">
+            {sortBy === 'highest' ? 'Highest Amount First' : 'Lowest Amount First'}
+          </span>
+          <span className="text-xs font-mono font-medium text-theme-tertiary tabular-nums">
+            {displayedExpenses.length} items
+          </span>
+        </div>
+        <div className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden mx-1 sm:mx-4 divide-y divide-theme-border/40 shadow-sm">
+          <AnimatePresence initial={false}>
+            {displayedExpenses.map((expense) => (
+              <ExpenseListItem
+                key={expense.id}
+                expense={expense}
+                onEdit={onEditExpense}
+              />
+            ))}
+          </AnimatePresence>
+        </div>
+      </div>
+    );
+  }
+
+  return (
       <EmptyState
         icon={Receipt}
         title="No expenses yet"
         description="Click the Add Expense button to log your first expense"
       />
+    );
+  }
+
+  if (isAmountSorted) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between px-3 sm:px-4 py-1.5">
+          <span className="text-xs font-semibold text-theme-secondary uppercase tracking-wider">
+            {sortBy === 'highest' ? 'Highest Amount First' : 'Lowest Amount First'}
+          </span>
+          <span className="text-xs font-mono font-medium text-theme-tertiary tabular-nums">
+            {displayedExpenses.length} items
+          </span>
+        </div>
+        <div className="rounded-2xl border border-theme-border bg-theme-surface overflow-hidden mx-1 sm:mx-4 divide-y divide-theme-border/40 shadow-sm">
+          <AnimatePresence initial={false}>
+            {displayedExpenses.map((expense) => (
+              <ExpenseListItem
+                key={expense.id}
+                expense={expense}
+                onEdit={onEditExpense}
+              />
+            ))}
+          </AnimatePresence>
+        </div>
+      </div>
     );
   }
 

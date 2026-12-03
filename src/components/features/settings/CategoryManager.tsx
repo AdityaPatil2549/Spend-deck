@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Reorder } from 'motion/react';
 import { useStore } from '@/store';
 import { Button } from '@/components/ui/Button';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { CategoryForm } from './CategoryForm';
+import { SortablePriorityRow } from './SortablePriorityRow';
 import { MAX_CUSTOM_CATEGORIES } from '@/config/constants';
 import { PRESET_CATEGORIES } from '@/config/categories';
 import {
   ArrowDown,
   ArrowUp,
-  ArrowLineUp as ArrowUpToLine,
   PencilSimple as Edit2,
   ArrowsClockwise as RotateCcw,
   Trash as Trash2,
@@ -33,8 +34,33 @@ export const CategoryManager = () => {
   const [currentType, setCurrentType] = useState<'expense' | 'income'>('expense');
   const [isSavingOrder, setIsSavingOrder] = useState(false);
 
-  const typeCategories = categories.filter((c) => (c.type || 'expense') === currentType);
+  const typeCategories = useMemo(
+    () => categories.filter((c) => (c.type || 'expense') === currentType),
+    [categories, currentType]
+  );
   const customCategories = typeCategories.filter((c) => !c.isDefault);
+  const [draftCategories, setDraftCategories] = useState<CategoryDocument[]>(typeCategories);
+  const latestDraftRef = useRef<CategoryDocument[]>(typeCategories);
+
+  useEffect(() => {
+    setDraftCategories(typeCategories);
+    latestDraftRef.current = typeCategories;
+  }, [typeCategories]);
+
+  const handleReorderDraft = (next: CategoryDocument[]) => {
+    setDraftCategories(next);
+    latestDraftRef.current = next;
+  };
+
+  const handleDragCommit = () => {
+    const nextList = latestDraftRef.current;
+    const changed =
+      nextList.length === typeCategories.length &&
+      nextList.some((cat, idx) => cat.id !== typeCategories[idx]?.id);
+    if (changed) {
+      void persistSequence(nextList);
+    }
+  };
 
   const canAddMore = customCategories.length < MAX_CUSTOM_CATEGORIES;
 
@@ -256,7 +282,7 @@ export const CategoryManager = () => {
           <div>
             <h4 className="font-medium text-theme-primary">Category Priority &amp; Sequence</h4>
             <p className="text-xs text-theme-secondary mt-0.5">
-              Reorder any category to customize how it appears in Add Expense and Category Limits.
+              Drag the grip handle or use the arrows to customize order in Add Expense &amp; Limits.
             </p>
           </div>
           <button
@@ -270,68 +296,41 @@ export const CategoryManager = () => {
           </button>
         </div>
 
-        <div className="space-y-2">
-          {typeCategories.map((cat, idx) => (
-            <div
+        <Reorder.Group
+          axis="y"
+          values={draftCategories}
+          onReorder={handleReorderDraft}
+          className="space-y-2 list-none p-0 m-0"
+        >
+          {draftCategories.map((cat, idx) => (
+            <SortablePriorityRow
               key={cat.id}
-              data-testid={`sequence-item-${cat.id}`}
-              className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-theme-surface/80 rounded-2xl border border-theme-border/50"
+              value={cat}
+              index={idx}
+              totalCount={draftCategories.length}
+              itemLabel={cat.name}
+              disabled={isSavingOrder}
+              testId={`sequence-item-${cat.id}`}
+              onMove={(itemIdx, dir) => void handleMoveInFullList(itemIdx, dir)}
+              onDragCommit={handleDragCommit}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-6 text-xs font-mono font-bold text-theme-tertiary tabular-nums shrink-0">
-                  #{idx + 1}
-                </span>
-                <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0"
-                  style={{ backgroundColor: `${cat.color}22`, color: cat.color }}
-                >
-                  {cat.icon ? <CategoryIcon iconName={cat.icon} size={16} /> : cat.emoji}
-                </div>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-sm font-medium text-theme-primary truncate">{cat.name}</span>
-                  {!cat.isDefault && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-theme-accent/15 text-theme-accent shrink-0">
-                      Custom
-                    </span>
-                  )}
-                </div>
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center text-sm shrink-0"
+                style={{ backgroundColor: `${cat.color}22`, color: cat.color }}
+              >
+                {cat.icon ? <CategoryIcon iconName={cat.icon} size={16} /> : cat.emoji}
               </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  aria-label={`Move ${cat.name} to top`}
-                  title="Pin to #1"
-                  disabled={idx === 0 || isSavingOrder}
-                  onClick={() => void handleMoveInFullList(idx, 'top')}
-                  className="p-1.5 text-theme-secondary hover:text-theme-accent hover:bg-theme-elevated rounded-lg transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <ArrowUpToLine className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Move ${cat.name} up`}
-                  title="Move up"
-                  disabled={idx === 0 || isSavingOrder}
-                  onClick={() => void handleMoveInFullList(idx, 'up')}
-                  className="p-1.5 text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated rounded-lg transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Move ${cat.name} down`}
-                  title="Move down"
-                  disabled={idx === typeCategories.length - 1 || isSavingOrder}
-                  onClick={() => void handleMoveInFullList(idx, 'down')}
-                  className="p-1.5 text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated rounded-lg transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-sm font-medium text-theme-primary truncate">{cat.name}</span>
+                {!cat.isDefault && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-theme-accent/15 text-theme-accent shrink-0">
+                    Custom
+                  </span>
+                )}
               </div>
-            </div>
+            </SortablePriorityRow>
           ))}
-        </div>
+        </Reorder.Group>
       </div>
 
       {isFormOpen && (

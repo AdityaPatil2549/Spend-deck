@@ -14,6 +14,8 @@ export interface AddExpenseInput {
  /** ISO date string — defaults to current datetime, can be changed by user */
  date: string;
  accountId?: string;
+ /** When true, also updates the linked Savings Reserve balance in /accounts */
+ affectAccountBalance?: boolean;
  type?: 'expense' | 'income';
  /** Deterministic client-generated ID (local_<uuid>) shared across Zustand, Dexie, and Firestore */
  clientId?: string;

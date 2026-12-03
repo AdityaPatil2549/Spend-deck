@@ -83,6 +83,7 @@ export function useAddExpenseMutation() {
         createdAt: Timestamp.now(),
         createdBy: userId,
         accountId: input.accountId || 'bank',
+        ...(input.affectAccountBalance ? { affectAccountBalance: true } : {}),
       };
 
       // Optimistically update TanStack Query cache
@@ -127,7 +128,8 @@ export function useDeleteExpenseMutation() {
         expense.amount,
         expense.month,
         expense.type,
-        expense.accountId || 'cash'
+        expense.accountId || 'cash',
+        Boolean(expense.affectAccountBalance)
       ),
 
     onMutate: async ({ householdId, expense }) => {
@@ -177,7 +179,8 @@ export function useUpdateExpenseMutation() {
         previousExpense.amount,
         previousExpense.month,
         previousExpense.type,
-        previousExpense.accountId || 'cash'
+        previousExpense.accountId || 'cash',
+        Boolean(previousExpense.affectAccountBalance)
       ),
 
     onMutate: async ({ householdId, input }) => {
@@ -203,6 +206,7 @@ export function useUpdateExpenseMutation() {
                 month: newMonth,
                 type: input.type || 'expense',
                 accountId: input.accountId || 'cash',
+                affectAccountBalance: Boolean(input.affectAccountBalance),
               }
             : e
         )
@@ -218,6 +222,7 @@ export function useUpdateExpenseMutation() {
         month: newMonth,
         type: input.type || 'expense',
         accountId: input.accountId || 'cash',
+        affectAccountBalance: Boolean(input.affectAccountBalance),
       });
 
       return { previousExpenses, queryKey };
@@ -254,7 +259,8 @@ export function useRestoreExpenseMutation() {
         expense.amount,
         expense.month,
         expense.type,
-        expense.accountId || 'cash'
+        expense.accountId || 'cash',
+        Boolean(expense.affectAccountBalance)
       ),
 
     onMutate: async ({ householdId, expense }) => {

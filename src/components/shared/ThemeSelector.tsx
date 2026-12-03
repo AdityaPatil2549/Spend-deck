@@ -125,8 +125,8 @@ export const ThemeSelector = () => {
       </div>
 
       {/* Active / Hovered Theme Manifesto Spotlight */}
-      <div className="rounded-2xl bg-theme-surface border border-theme-accent/40 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-150">
-        <div className="space-y-1.5 min-w-0">
+      <div className="rounded-2xl bg-theme-surface border border-theme-accent/40 p-3 md:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 md:gap-4 transition-colors duration-150">
+        <div className="space-y-1 md:space-y-1.5 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
@@ -137,23 +137,23 @@ export const ThemeSelector = () => {
             >
               {isPreviewing ? 'Preview' : 'Active'}
             </span>
-            <span className="font-display font-bold text-base text-theme-primary">
+            <span className="font-display font-bold text-sm md:text-base text-theme-primary">
               {spotlightDef.name}
             </span>
-            <span className="text-xs font-mono text-theme-secondary">
+            <span className="text-[11px] md:text-xs font-mono text-theme-secondary">
               {spotlightDef.displayFont} × {spotlightDef.bodyFont}
             </span>
           </div>
-          <p className="text-xs text-theme-secondary leading-relaxed">
+          <p className="hidden md:block text-xs text-theme-secondary leading-relaxed">
             <strong className="text-theme-primary">Ideology:</strong> {spotlightDef.ideology}
           </p>
-          <p className="text-xs text-theme-secondary leading-relaxed">
+          <p className="hidden md:block text-xs text-theme-secondary leading-relaxed">
             <strong className="text-theme-primary">Psychology:</strong> {spotlightDef.psychology}
           </p>
         </div>
 
         {/* 60 / 30 / 10 Swatch Bar */}
-        <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center bg-theme-base px-2.5 py-2 rounded-xl border border-theme-border/60">
+        <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center bg-theme-base px-2 py-1.5 md:px-2.5 md:py-2 rounded-xl border border-theme-border/60">
           <span
             className="w-5 h-5 rounded-md border border-theme-border/60"
             style={{ backgroundColor: spotlightDef.swatches.base }}
@@ -177,9 +177,57 @@ export const ThemeSelector = () => {
         </div>
       </div>
 
-      {/* 20-Theme Self-Themed Specimen Collage Grid */}
+      {/* Mobile Compact 2-Column Theme Grid (< 768px only) */}
+      <div className="grid grid-cols-2 gap-2 md:hidden">
+        {filteredThemes.map((t) => {
+          const Icon = ICONS[t.iconKey];
+          const isActive = activeDef.id === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              data-theme-card-mobile={t.id}
+              onClick={() => {
+                haptic.light();
+                setTheme(t.id);
+              }}
+              aria-pressed={isActive}
+              style={{
+                fontFamily: 'var(--theme-font-sans), system-ui, sans-serif',
+                borderRadius: 'var(--theme-radius-card)',
+                backgroundImage:
+                  'radial-gradient(circle at 90% 18%, rgb(var(--theme-accent) / 0.16) 0%, transparent 60%)',
+              }}
+              className={`${t.id} flex flex-col justify-between gap-2 p-2.5 border text-left transition-all cursor-pointer active:scale-[0.98] bg-theme-base text-theme-primary min-h-[72px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent ${
+                isActive
+                  ? 'border-theme-accent shadow-sm ring-2 ring-theme-accent/50'
+                  : 'border-theme-border'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1.5 w-full">
+                <div className="w-7 h-7 rounded-lg bg-theme-accent/15 text-theme-accent border border-theme-accent/25 flex items-center justify-center shrink-0">
+                  <Icon weight="duotone" className="w-3.5 h-3.5" />
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="w-2 h-2 rounded-full border border-theme-border" style={{ backgroundColor: t.swatches.base }} />
+                  <span className="w-2 h-2 rounded-full border border-theme-border" style={{ backgroundColor: t.swatches.primary }} />
+                  <span className="w-2 h-2 rounded-full border border-theme-border" style={{ backgroundColor: t.swatches.accent }} />
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-1 min-w-0">
+                <span className="text-xs font-semibold text-theme-primary truncate">
+                  {t.name}
+                </span>
+                {isActive && <Check className="w-3.5 h-3.5 text-theme-accent shrink-0" />}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Desktop 20-Theme Self-Themed Specimen Collage Grid (>= 768px, unchanged) */}
       <div
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+        className="hidden md:grid sm:grid-cols-2 lg:grid-cols-3 gap-3"
         onMouseLeave={() => setPreviewThemeId(null)}
       >
         {filteredThemes.map((t) => {

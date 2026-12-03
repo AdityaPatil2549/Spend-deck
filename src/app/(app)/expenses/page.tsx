@@ -192,21 +192,21 @@ export default function ExpensesPage() {
       <ScrollProgress className="top-0 z-50 bg-theme-accent" />
 
       {/* Main Content Canvas */}
-      <div className="flex-1 w-full py-2 px-4 sm:px-6 md:px-8 pb-32 overflow-y-auto">
+      <div className="flex-1 w-full pb-4 md:py-2 md:px-8 md:pb-32 overflow-y-auto">
         {/* Page Header & Filters */}
-        <div className="max-w-6xl mx-auto mb-8">
-          <div className="mb-6">
-            <span className="text-xs font-sans font-semibold text-theme-accent px-2.5 py-0.5 rounded-md bg-theme-accent/10 border border-theme-accent/20">
+        <div className="max-w-6xl mx-auto mb-4 md:mb-8">
+          <div className="mb-3 md:mb-6">
+            <span className="text-xs font-sans font-semibold text-theme-accent px-2 py-0.5 md:px-2.5 rounded-md bg-theme-accent/10 border border-theme-accent/20">
               Monthly Ledger
             </span>
-            <h1 className="font-sans text-2xl sm:text-3xl font-bold text-theme-primary tracking-tight mt-1">
-              Budget & Overview
+            <h1 className="font-sans text-xl md:text-3xl font-bold text-theme-primary tracking-tight mt-1">
+              Budget &amp; Overview
             </h1>
-            <p className="text-xs text-theme-secondary mt-0.5">
+            <p className="hidden md:block text-xs text-theme-secondary mt-0.5">
               Category breakdowns and daily spending pace
             </p>
           </div>
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 pb-4 border-b border-theme-border/30">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-2.5 md:gap-4 pb-3 md:pb-4 border-b border-theme-border/30">
             {/* Timeline Filter */}
             <div className="relative w-full md:w-auto">
               <nav className="flex gap-4 overflow-x-auto w-full md:w-auto hide-scrollbar snap-x">
@@ -251,7 +251,30 @@ export default function ExpensesPage() {
  </div>
  </div>
 
- {/* Summary Grid */}
+ {/* Compact Phone Summary Strip (< 768px only) */}
+ <div className="md:hidden mb-4 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm grid grid-cols-3 divide-x divide-theme-border/50">
+   <div className="p-3 min-w-0">
+     <span className="block text-[11px] font-medium text-theme-secondary truncate">Spent</span>
+     <span className="block text-sm font-semibold text-theme-primary tabular-nums truncate mt-0.5">
+       {formatCurrency(totalSpent)}
+     </span>
+   </div>
+   <div className="p-3 min-w-0">
+     <span className="block text-[11px] font-medium text-theme-secondary truncate">Top: {topCategory.name}</span>
+     <span className="block text-sm font-semibold text-theme-accent tabular-nums font-mono truncate mt-0.5">
+       {formatCurrency(topCategory.amount)}
+     </span>
+   </div>
+   <div className="p-3 min-w-0">
+     <span className="block text-[11px] font-medium text-theme-secondary truncate">Safe / Day</span>
+     <span className="block text-sm font-semibold text-theme-primary tabular-nums truncate mt-0.5">
+       {formatCurrency(financialSummary.safeDailySpend)}
+     </span>
+   </div>
+ </div>
+
+ {/* Desktop Summary Grid (unchanged >= 768px) */}
+ <div className="hidden md:block">
  <AnimatedGroup preset="scale" className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
  <div className="rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm flex flex-col justify-between">
  <span className="font-sans text-xs font-medium text-theme-secondary mb-2">Total Spent</span>
@@ -290,11 +313,12 @@ export default function ExpensesPage() {
  </div>
  </div>
  </AnimatedGroup>
+ </div>
 
  {/* Transactions List */}
  <div className="max-w-6xl mx-auto">
- <div className="flex items-center justify-between mb-8">
- <h3 className="font-headline text-2xl text-theme-primary">Activity</h3>
+ <div className="flex items-center justify-between gap-2 mb-4 md:mb-8">
+ <h3 className="font-headline text-lg md:text-2xl text-theme-primary">Activity</h3>
  <div className="flex space-x-1 p-1 bg-theme-elevated/50 rounded-lg">
     <AnimatedBackground
       defaultValue={timeFilter}
@@ -315,7 +339,7 @@ export default function ExpensesPage() {
         <button
           key={label}
           data-id={label}
-          className={`px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none ${timeFilter === label ? 'text-theme-primary' : 'text-theme-secondary hover:text-theme-primary'}`}
+          className={`px-2.5 py-1 text-xs md:px-4 md:py-1.5 md:text-sm font-medium transition-colors focus-visible:outline-none whitespace-nowrap ${timeFilter === label ? 'text-theme-primary' : 'text-theme-secondary hover:text-theme-primary'}`}
         >
           {label}
         </button>

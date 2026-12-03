@@ -68,10 +68,10 @@ export const RecurringVsVariableSplit: React.FC<RecurringVsVariableSplitProps> =
   const isHealthyBalance = recurringPct >= 30 && recurringPct <= 60;
 
   return (
-    <div className="p-5 sm:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div className="p-3.5 md:p-6 rounded-2xl bg-theme-surface border border-theme-border/60 shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 md:gap-4 mb-3.5 md:mb-6">
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-0.5 md:mb-1">
             <span className="p-1.5 rounded-lg bg-theme-accent/10 text-theme-accent">
               <RefreshCw className="w-4 h-4 stroke-[2]" />
             </span>
@@ -79,10 +79,10 @@ export const RecurringVsVariableSplit: React.FC<RecurringVsVariableSplitProps> =
               Recurring Cost Breakdown
             </span>
           </div>
-          <h3 className="font-sans text-xl sm:text-2xl font-semibold text-theme-primary tracking-tight">
+          <h3 className="font-sans text-lg md:text-2xl font-semibold text-theme-primary tracking-tight">
             Recurring vs. Discretionary Split
           </h3>
-          <p className="text-xs sm:text-sm text-theme-secondary mt-1">
+          <p className="hidden md:block text-xs sm:text-sm text-theme-secondary mt-1">
             Compares fixed monthly commitments against flexible daily spending.
           </p>
         </div>

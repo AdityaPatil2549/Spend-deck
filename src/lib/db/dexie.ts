@@ -15,6 +15,7 @@ export interface LocalExpenseRecord {
   isDeleted: number; // 0 for false, 1 for true
   type: 'expense' | 'income';
   accountId: string;
+  affectAccountBalance?: number;
   createdBy: string;
   createdAt: number; // epoch ms
   updatedAt: number | null;
@@ -76,6 +77,7 @@ export function toLocalExpense(
     isDeleted: doc.isDeleted ? 1 : 0,
     type: doc.type || 'expense',
     accountId: doc.accountId || 'cash',
+    affectAccountBalance: doc.affectAccountBalance ? 1 : 0,
     createdBy: doc.createdBy || '',
     createdAt: createdAtMs,
     updatedAt: updatedAtMs,
@@ -97,6 +99,7 @@ export function toExpenseDocument(record: LocalExpenseRecord): ExpenseDocument {
     isDeleted: record.isDeleted === 1,
     type: record.type,
     accountId: record.accountId,
+    ...(record.affectAccountBalance === 1 ? { affectAccountBalance: true } : {}),
     createdBy: record.createdBy,
     createdAt: Timestamp.fromMillis(record.createdAt),
     updatedAt: record.updatedAt ? Timestamp.fromMillis(record.updatedAt) : undefined,

@@ -99,8 +99,10 @@ export interface ExpenseDocument {
  updatedAt?: Timestamp;
  /** UID of the user who added this expense */
  createdBy?: string;
- /** ID of the account this expense was paid from (e.g., Bank, Cash) */
+ /** ID of the account / payment mode this expense used (e.g., bank/UPI, cash) */
  accountId?: string;
+ /** When true, also updates the linked /accounts Savings Reserve balance. Defaults to false (Monthly Budget only). */
+ affectAccountBalance?: boolean;
  /** Household ID this expense belongs to */
  householdId?: string;
 }

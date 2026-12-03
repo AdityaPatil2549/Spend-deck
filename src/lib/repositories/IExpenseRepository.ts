@@ -31,7 +31,8 @@ export interface IExpenseRepository {
     previousAmount: number,
     previousMonth: string,
     previousType?: 'expense' | 'income',
-    previousAccountId?: string
+    previousAccountId?: string,
+    previousAffectAccountBalance?: boolean
   ): Promise<void>;
 
   /**
@@ -43,7 +44,8 @@ export interface IExpenseRepository {
     amount: number,
     month: string,
     type?: 'expense' | 'income',
-    accountId?: string
+    accountId?: string,
+    affectAccountBalance?: boolean
   ): Promise<void>;
 
   /**
@@ -55,7 +57,8 @@ export interface IExpenseRepository {
     amount: number,
     month: string,
     type?: 'expense' | 'income',
-    accountId?: string
+    accountId?: string,
+    affectAccountBalance?: boolean
   ): Promise<void>;
 
   /**

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Reorder } from 'motion/react';
 import { useStore } from '@/store';
 import { DEFAULT_QUICK_ADD_PRESETS, updateQuickAddPresets } from '@/lib/user/index';
 import {
@@ -11,6 +12,7 @@ import {
 } from '@phosphor-icons/react/dist/ssr';
 import { CategoryPicker } from '@/components/shared/CategoryPicker';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
+import { SortablePriorityRow } from './SortablePriorityRow';
 import type { QuickAddPreset } from '@/types/firestore';
 import { formatCurrency } from '@/lib/utils';
 import { CURRENCY_SYMBOL, MAX_EXPENSE_AMOUNT } from '@/config/constants';
@@ -24,9 +26,67 @@ export const QuickAddManager: React.FC = () => {
   const [newCategoryId, setNewCategoryId] = useState('food');
   const [isSaving, setIsSaving] = useState(false);
 
-  const activePresets =
-    quickAddPresets !== null ? quickAddPresets : DEFAULT_QUICK_ADD_PRESETS;
+  const activePresets = useMemo(
+    () => (quickAddPresets !== null ? quickAddPresets : DEFAULT_QUICK_ADD_PRESETS),
+    [quickAddPresets]
+  );
   const isCustomized = quickAddPresets !== null;
+  const [draftPresets, setDraftPresets] = useState<QuickAddPreset[]>(activePresets);
+  const latestDraftRef = useRef<QuickAddPreset[]>(activePresets);
+
+  useEffect(() => {
+    setDraftPresets(activePresets);
+    latestDraftRef.current = activePresets;
+  }, [activePresets]);
+
+  const persistOrder = async (nextPresets: QuickAddPreset[]) => {
+    if (!user || isSaving) return;
+    const previousSnapshot = quickAddPresets;
+    setQuickAddPresets(nextPresets);
+    setDraftPresets(nextPresets);
+    latestDraftRef.current = nextPresets;
+    setIsSaving(true);
+    try {
+      await updateQuickAddPresets(user.uid, nextPresets);
+    } catch {
+      setQuickAddPresets(previousSnapshot);
+      const fallback = previousSnapshot !== null ? previousSnapshot : DEFAULT_QUICK_ADD_PRESETS;
+      setDraftPresets(fallback);
+      latestDraftRef.current = fallback;
+      addToast({ type: 'error', message: 'Failed to save Quick Log order.' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleReorderDraft = (next: QuickAddPreset[]) => {
+    setDraftPresets(next);
+    latestDraftRef.current = next;
+  };
+
+  const handleDragCommit = () => {
+    const nextList = latestDraftRef.current;
+    const changed =
+      nextList.length === activePresets.length &&
+      nextList.some((p, idx) => p.id !== activePresets[idx]?.id);
+    if (changed) {
+      void persistOrder(nextList);
+    }
+  };
+
+  const handleMovePreset = async (index: number, direction: 'top' | 'up' | 'down') => {
+    if (isSaving) return;
+    const targetIndex =
+      direction === 'top' ? 0 : direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= activePresets.length || targetIndex === index) {
+      return;
+    }
+
+    const nextList = [...activePresets];
+    const [moved] = nextList.splice(index, 1);
+    nextList.splice(targetIndex, 0, moved);
+    await persistOrder(nextList);
+  };
 
   const openAddForm = () => {
     setEditingId(null);
@@ -154,9 +214,9 @@ export const QuickAddManager: React.FC = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="font-semibold text-sm text-theme-primary">Quick Log Options</h4>
+          <h4 className="font-semibold text-sm text-theme-primary">Quick Log Options &amp; Priority</h4>
           <p className="text-xs text-theme-secondary">
-            Add, edit, or remove 1-tap presets shown on your Dashboard.
+            Drag handles or use arrows to rank 1-tap presets on your Dashboard.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -279,57 +339,71 @@ export const QuickAddManager: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {activePresets.map((preset) => {
+        <Reorder.Group
+          axis="y"
+          values={draftPresets}
+          onReorder={handleReorderDraft}
+          className="space-y-2 list-none p-0 m-0"
+        >
+          {draftPresets.map((preset, idx) => {
             const cat = categoriesMap.get(preset.categoryId);
             const iconName = cat?.icon || preset.icon || 'Tag';
             const color = cat?.color || preset.color || '#6b7280';
 
             return (
-              <div
+              <SortablePriorityRow
                 key={preset.id}
-                className="flex items-center justify-between p-3 bg-theme-base rounded-xl border border-theme-border gap-2"
+                value={preset}
+                index={idx}
+                totalCount={draftPresets.length}
+                itemLabel={preset.note}
+                disabled={isSaving}
+                testId={`quicklog-sequence-item-${preset.id}`}
+                onMove={(itemIdx, dir) => void handleMovePreset(itemIdx, dir)}
+                onDragCommit={handleDragCommit}
+                extraActions={
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(preset)}
+                      disabled={isSaving}
+                      className="p-1.5 text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                      aria-label={`Edit ${preset.note}`}
+                      title="Edit"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(preset.id)}
+                      disabled={isSaving}
+                      className="p-1.5 text-theme-secondary hover:text-theme-danger hover:bg-theme-danger/10 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                      aria-label={`Remove ${preset.note}`}
+                      title="Delete"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </>
+                }
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: `${color}1A`, color }}
-                  >
-                    <CategoryIcon iconName={iconName} size={16} />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-theme-primary text-sm truncate">
-                      {preset.note}
-                    </p>
-                    <p className="text-xs text-theme-secondary font-mono tabular-nums">
-                      {formatCurrency(preset.amount)} · {cat?.name || 'Category'}
-                    </p>
-                  </div>
+                <span
+                  className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: `${color}1A`, color }}
+                >
+                  <CategoryIcon iconName={iconName} size={16} />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-theme-primary text-sm truncate">
+                    {preset.note}
+                  </p>
+                  <p className="text-xs text-theme-secondary font-mono tabular-nums truncate">
+                    {formatCurrency(preset.amount)} · {cat?.name || 'Category'}
+                  </p>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEditForm(preset)}
-                    disabled={isSaving}
-                    className="p-2 text-theme-secondary hover:text-theme-primary hover:bg-theme-surface rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                    aria-label={`Edit ${preset.note}`}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(preset.id)}
-                    disabled={isSaving}
-                    className="p-2 text-theme-secondary hover:text-theme-danger hover:bg-theme-danger/10 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                    aria-label={`Remove ${preset.note}`}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
+              </SortablePriorityRow>
             );
           })}
-        </div>
+        </Reorder.Group>
       )}
     </div>
   );

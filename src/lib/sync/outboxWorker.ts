@@ -184,6 +184,7 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
           isDeleted: 0,
           type: remoteExpense.type || 'expense',
           accountId: remoteExpense.accountId || 'cash',
+          affectAccountBalance: remoteExpense.affectAccountBalance ? 1 : 0,
           createdBy: remoteExpense.createdBy || userId,
           createdAt: remoteExpense.createdAt.toMillis(),
           updatedAt: null,
@@ -200,12 +201,14 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
         previousMonth,
         previousType,
         previousAccountId,
+        previousAffectAccountBalance,
       } = payload as {
         input: EditExpenseInput;
         previousAmount: number;
         previousMonth: string;
         previousType?: 'expense' | 'income';
         previousAccountId?: string;
+        previousAffectAccountBalance?: boolean;
       };
 
       await editExpense(
@@ -214,7 +217,8 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
         previousAmount,
         previousMonth,
         previousType,
-        previousAccountId
+        previousAccountId,
+        previousAffectAccountBalance
       );
 
       const local = await localDb.expenses.get(input.id);
@@ -225,12 +229,13 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
     }
 
     case 'delete': {
-      const { expenseId, amount, month, expType, accountId } = payload as {
+      const { expenseId, amount, month, expType, accountId, affectAccountBalance } = payload as {
         expenseId: string;
         amount: number;
         month: string;
         expType?: 'expense' | 'income';
         accountId?: string;
+        affectAccountBalance?: boolean;
       };
 
       await softDeleteExpense(
@@ -239,7 +244,8 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
         amount,
         month,
         expType,
-        accountId
+        accountId,
+        affectAccountBalance
       );
 
       const local = await localDb.expenses.get(expenseId);
@@ -253,12 +259,13 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
     }
 
     case 'restore': {
-      const { expenseId, amount, month, expType, accountId } = payload as {
+      const { expenseId, amount, month, expType, accountId, affectAccountBalance } = payload as {
         expenseId: string;
         amount: number;
         month: string;
         expType?: 'expense' | 'income';
         accountId?: string;
+        affectAccountBalance?: boolean;
       };
 
       await restoreExpense(
@@ -267,7 +274,8 @@ async function executeMutation(mutation: OutboxMutationRecord): Promise<void> {
         amount,
         month,
         expType,
-        accountId
+        accountId,
+        affectAccountBalance
       );
 
       const local = await localDb.expenses.get(expenseId);

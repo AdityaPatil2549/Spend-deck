@@ -60,9 +60,9 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
   dayOfWeekStats,
 }) => {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 md:space-y-6">
       {/* Chart 1: 30-Day Cumulative Trajectory */}
-      <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-4">
+      <div className="w-full rounded-2xl p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-3 md:space-y-4">
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">
@@ -87,7 +87,7 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
         </div>
 
         {/* Recharts Area Canvas */}
-        <div className="h-48 w-full pt-2">
+        <div className="h-36 md:h-48 w-full pt-1 md:pt-2">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={areaData}>
               <defs>
@@ -140,22 +140,22 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
         </div>
 
         {/* Trajectory Sub-Metrics */}
-        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-theme-border/30 text-xs">
-          <div className="p-2.5 rounded-xl bg-theme-base border border-theme-border/50">
-            <span className="text-xs text-theme-secondary block">Daily Average</span>
-            <strong className="text-theme-primary font-semibold tabular-nums">
-              {formatCurrency(velocityStats.dailyBurn)}/day
+        <div className="grid grid-cols-3 gap-2 md:gap-3 pt-2.5 md:pt-3 border-t border-theme-border/30 text-[11px] md:text-xs">
+          <div className="p-2 md:p-2.5 rounded-xl bg-theme-base border border-theme-border/50 min-w-0">
+            <span className="text-[11px] md:text-xs text-theme-secondary block truncate">Daily Avg</span>
+            <strong className="text-theme-primary font-semibold tabular-nums truncate block">
+              {formatCurrency(velocityStats.dailyBurn)}/d
             </strong>
           </div>
-          <div className="p-2.5 rounded-xl bg-theme-base border border-theme-border/50">
-            <span className="text-xs text-theme-secondary block">Safe Allowance</span>
-            <strong className="text-theme-primary font-semibold tabular-nums">
-              {formatCurrency(velocityStats.safeDailyAllowance)}/day
+          <div className="p-2 md:p-2.5 rounded-xl bg-theme-base border border-theme-border/50 min-w-0">
+            <span className="text-[11px] md:text-xs text-theme-secondary block truncate">Safe Limit</span>
+            <strong className="text-theme-primary font-semibold tabular-nums truncate block">
+              {formatCurrency(velocityStats.safeDailyAllowance)}/d
             </strong>
           </div>
-          <div className="p-2.5 rounded-xl bg-theme-base border border-theme-border/50">
-            <span className="text-xs text-theme-secondary block">Peak Spend Day</span>
-            <strong className="text-theme-primary font-semibold">
+          <div className="p-2 md:p-2.5 rounded-xl bg-theme-base border border-theme-border/50 min-w-0">
+            <span className="text-[11px] md:text-xs text-theme-secondary block truncate">Peak Day</span>
+            <strong className="text-theme-primary font-semibold truncate block">
               {dayOfWeekStats.peakDay} ({formatCurrency(dayOfWeekStats.peakAmount)})
             </strong>
           </div>
@@ -163,7 +163,7 @@ export const BurnRateVelocityChart: React.FC<BurnRateVelocityChartProps> = ({
       </div>
 
       {/* Chart 2: 6-Month Multi-Month Historical Bar Chart */}
-      <div className="w-full rounded-2xl p-5 sm:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-4">
+      <div className="w-full rounded-2xl p-3.5 md:p-6 bg-theme-surface border border-theme-border/60 shadow-sm space-y-3 md:space-y-4">
         <div className="flex justify-between items-start">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-theme-accent/10 text-theme-accent flex items-center justify-center">
