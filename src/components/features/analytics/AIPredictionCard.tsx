@@ -40,13 +40,25 @@ export const AIPredictionCard = () => {
  throw new Error('Please sign in again to request AI insights.');
  }
 
+ const payloadExpenses = expenses
+ .filter((e) => !e.isDeleted)
+ .slice(0, 500)
+ .map((e) => ({
+ amount: e.amount,
+ categoryId: e.categoryId,
+ type: e.type || 'expense',
+ }));
+
  const response = await fetch('/api/ai/predict', {
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
  Authorization: `Bearer ${idToken}`,
  },
- body: JSON.stringify({ expenses, budget }),
+ body: JSON.stringify({
+ expenses: payloadExpenses,
+ budget: { budgetAmount: budget.budgetAmount || 0 },
+ }),
  });
 
  const data = await response.json();

@@ -1,5 +1,37 @@
 import type { User } from 'firebase/auth';
 
+const SAFE_EXTERNAL_PHOTO_HOSTS = new Set([
+  'lh3.googleusercontent.com',
+  'lh4.googleusercontent.com',
+  'lh5.googleusercontent.com',
+  'lh6.googleusercontent.com',
+  'firebasestorage.googleapis.com',
+]);
+
+/**
+ * Validate an external profile image URL (`https://` only, zero embedded credentials,
+ * restricted to trusted Google/Firebase image hosts matching Next.js CSP `img-src`).
+ */
+export function sanitizeHttpsUrl(rawUrl: string | null | undefined): string | null {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed || trimmed.length > 512) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+      return null;
+    }
+    if (
+      parsed.hostname.endsWith('.googleusercontent.com') ||
+      SAFE_EXTERNAL_PHOTO_HOSTS.has(parsed.hostname)
+    ) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Resolve the user's best available profile photo URL across:
  * 1) Top-level Firebase Auth `user.photoURL`
@@ -12,18 +44,18 @@ export function resolveGooglePhotoUrl(
 ): string | null {
   if (!user) return null;
 
-  const direct = user.photoURL?.trim();
+  const direct = sanitizeHttpsUrl(user.photoURL);
   if (direct) return direct;
 
   const googleProviderProfile = user.providerData?.find(
     (entry) => entry?.providerId === 'google.com' && Boolean(entry.photoURL?.trim())
   );
-  if (googleProviderProfile?.photoURL?.trim()) {
-    return googleProviderProfile.photoURL.trim();
+  const googleUrl = sanitizeHttpsUrl(googleProviderProfile?.photoURL);
+  if (googleUrl) {
+    return googleUrl;
   }
 
-  const saved = firestorePhotoUrl?.trim();
-  return saved || null;
+  return sanitizeHttpsUrl(firestorePhotoUrl);
 }
 
 /**
@@ -31,9 +63,12 @@ export function resolveGooglePhotoUrl(
  * while preserving the Firebase User instance methods (`getIdToken`, etc.).
  */
 export function withResolvedPhotoUrl(user: User, photoURL: string | null): User {
-  if (!photoURL || user.photoURL === photoURL) return user;
+  const safePhotoUrl = sanitizeHttpsUrl(photoURL);
+  if (!safePhotoUrl || user.photoURL === safePhotoUrl) return user;
   try {
-    return Object.assign(Object.create(Object.getPrototypeOf(user)), user, { photoURL }) as User;
+    return Object.assign(Object.create(Object.getPrototypeOf(user)), user, {
+      photoURL: safePhotoUrl,
+    }) as User;
   } catch {
     return user;
   }

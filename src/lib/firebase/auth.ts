@@ -14,9 +14,10 @@ import {
  type User,
  type Unsubscribe,
 } from 'firebase/auth';
-import { doc, updateDoc, serverTimestamp, getDoc, writeBatch, arrayUnion } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, getDoc, writeBatch, arrayUnion, Timestamp } from 'firebase/firestore';
 import { auth, db } from './index';
-import { resolveGooglePhotoUrl } from './photo';
+import { resolveGooglePhotoUrl, sanitizeHttpsUrl } from './photo';
+import { logger } from '@/lib/telemetry/logger';
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope('profile');
@@ -73,7 +74,7 @@ export const signUpWithEmail = async (
   try {
    await updateProfile(result.user, { displayName });
   } catch (e) {
-   console.warn('Failed to set displayName during signup', e);
+   logger.warn('Failed to set displayName during signup', { error: e });
   }
  }
  await sendEmailVerification(result.user);
@@ -129,13 +130,15 @@ const upsertUserProfile = async (user: User, preferredPhotoUrl?: string | null):
  const resolvedPhotoUrl = preferredPhotoUrl ?? resolveGooglePhotoUrl(user, existingPhotoUrl);
  const batch = writeBatch(db);
 
+ const boundedDisplayName = user.displayName ? user.displayName.trim().slice(0, 120) : null;
+
  // Update or create User profile
  batch.set(
  userRef,
  {
  uid: user.uid,
  email: user.email,
- displayName: user.displayName,
+ displayName: boundedDisplayName,
  photoURL: resolvedPhotoUrl,
  lastActive: serverTimestamp(),
  householdId,
@@ -166,9 +169,9 @@ const upsertUserProfile = async (user: User, preferredPhotoUrl?: string | null):
  } catch (err: unknown) {
  const isTimeout = err instanceof Error && err.message === 'firestore-timeout';
  if (isTimeout) {
- console.warn('[Firestore] Profile write timed out. Please ensure Firestore Database is created in your Firebase Console.');
+ logger.warn('[Firestore] Profile write timed out. Please ensure Firestore Database is created in your Firebase Console.');
  } else {
- console.error('[Firestore] Failed to write user profile:', err);
+ logger.error('[Firestore] Failed to write user profile', err);
  }
  }
 };
@@ -190,39 +193,62 @@ export const markOnboardingComplete = async (uid: string): Promise<void> => {
  * Updates both Firebase Auth and the Firestore `users` document.
  */
 export const updateUserProfileInfo = async (
- user: User,
- data: { displayName?: string; photoURL?: string }
+  user: User,
+  data: { displayName?: string; photoURL?: string }
 ): Promise<void> => {
- // 1. Update Firebase Auth Profile
- await updateProfile(user, data);
+  const sanitizedPayload: { displayName?: string; photoURL?: string } = {};
+  if (typeof data.displayName === 'string') {
+    sanitizedPayload.displayName = data.displayName.trim().slice(0, 64);
+  }
+  if (typeof data.photoURL === 'string') {
+    const trimmed = data.photoURL.trim();
+    if (trimmed) {
+      const safeUrl = sanitizeHttpsUrl(trimmed);
+      if (!safeUrl) {
+        throw new Error('Profile photo URL must be a valid HTTPS Google or Firebase URL (<= 512 chars).');
+      }
+      sanitizedPayload.photoURL = safeUrl;
+    }
+  }
 
- // 2. Update Firestore User Document
- const userRef = doc(db, 'users', user.uid);
- await updateDoc(userRef, {
- ...data,
- lastActive: serverTimestamp(),
- });
+  // 1. Update Firebase Auth Profile
+  await updateProfile(user, sanitizedPayload);
+
+  // 2. Update Firestore User Document
+  const userRef = doc(db, 'users', user.uid);
+  await updateDoc(userRef, {
+    ...sanitizedPayload,
+    lastActive: serverTimestamp(),
+  });
 };
 
+function generateSecureInviteCode(length: number = 10): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+  }
+  throw new Error('Secure cryptographic generator unavailable.');
+}
+
 /**
- * Join an existing household.
- * Verifies the household exists, updates the user's document, and adds the user to the household's members list.
+ * Create a single-use cryptographic household invite with 7-day expiry.
  */
 export const createHouseholdInvite = async (
   householdId: string,
   creatorUid: string
 ): Promise<string> => {
-  const code =
-    typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID().slice(0, 8).toUpperCase()
-      : Math.random().toString(36).slice(2, 10).toUpperCase();
+  const code = generateSecureInviteCode(10);
   const inviteRef = doc(db, 'households', householdId, 'invites', code);
+  const expiresAt = Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const batch = writeBatch(db);
   batch.set(inviteRef, {
     code,
     householdId,
     createdBy: creatorUid,
     active: true,
+    expiresAt,
     createdAt: serverTimestamp(),
   });
   await batch.commit();
@@ -230,7 +256,8 @@ export const createHouseholdInvite = async (
 };
 
 /**
- * Join an existing household using a household ID or invite code (`HOUSEHOLD_ID:CODE`).
+ * Join an existing household using an invite code (`HOUSEHOLD_ID:CODE` or explicit code).
+ * Redeems the single-use invite atomically in the same batch as membership addition.
  */
 export const joinHousehold = async (
   uid: string,
@@ -242,8 +269,14 @@ export const joinHousehold = async (
     ? cleanTarget.split(':', 2)
     : [cleanTarget, inviteCode];
 
+  const normalizedCode = (embeddedCode || '').trim().toUpperCase();
+  if (!resolvedHouseholdId || !normalizedCode) {
+    throw new Error('A valid household ID and single-use invite code are required.');
+  }
+
   const householdRef = doc(db, 'households', resolvedHouseholdId);
   const userRef = doc(db, 'users', uid);
+  const inviteRef = doc(db, 'households', resolvedHouseholdId, 'invites', normalizedCode);
 
   const batch = writeBatch(db);
   batch.set(
@@ -256,16 +289,13 @@ export const joinHousehold = async (
   );
   batch.update(householdRef, {
     members: arrayUnion(uid),
+    lastRedeemedInvite: normalizedCode,
   });
-
-  if (embeddedCode) {
-    const inviteRef = doc(db, 'households', resolvedHouseholdId, 'invites', embeddedCode.trim().toUpperCase());
-    batch.update(inviteRef, {
-      active: false,
-      redeemedBy: uid,
-      redeemedAt: serverTimestamp(),
-    });
-  }
+  batch.update(inviteRef, {
+    active: false,
+    redeemedBy: uid,
+    redeemedAt: serverTimestamp(),
+  });
 
   await batch.commit();
 };

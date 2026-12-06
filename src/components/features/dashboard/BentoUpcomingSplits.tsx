@@ -18,27 +18,31 @@ import type { ScheduledTransactionDocument } from '@/types/firestore';
 import { computeNextDueDate, updateScheduledTransaction } from '@/lib/scheduled';
 import { Timestamp } from 'firebase/firestore';
 import { logger } from '@/lib/telemetry/logger';
+import { useHydrated } from '@/hooks/useHydrated';
 
 export const BentoUpcomingSplits: React.FC = () => {
+  const isHydrated = useHydrated();
   const { user, householdId, accounts, scheduledTransactions, addToast, categoriesMap, removeScheduledOptimistic, updateScheduledOptimistic, adjustTotalSpentOptimistic } = useStore();
   const addExpenseMutation = useAddExpenseMutation();
   const [payingId, setPayingId] = useState<string | null>(null);
 
-  // Filter scheduled items due within the next 7 days
-  const now = new Date();
-  const upcomingBills = scheduledTransactions.filter((bill) => {
-    if (!bill.isActive) return false;
-    try {
-      const dueDate = bill.nextDueDate.toDate();
-      const diff = differenceInCalendarDays(dueDate, now);
-      return diff >= 0 && diff <= 7;
-    } catch {
-      return false;
-    }
-  });
+  // Filter scheduled items due within the next 7 days (SSR hydration-safe)
+  const now = isHydrated ? new Date() : null;
+  const upcomingBills = now
+    ? scheduledTransactions.filter((bill) => {
+        if (!bill.isActive) return false;
+        try {
+          const dueDate = bill.nextDueDate.toDate();
+          const diff = differenceInCalendarDays(dueDate, now);
+          return diff >= 0 && diff <= 7;
+        } catch {
+          return false;
+        }
+      })
+    : [];
 
   const handleMarkPaid = async (bill: ScheduledTransactionDocument) => {
-    if (!user) return;
+    if (!user || payingId !== null) return;
     const targetHousehold = householdId || user.uid;
     const accountId =
       bill.accountId ||
@@ -95,7 +99,7 @@ export const BentoUpcomingSplits: React.FC = () => {
     const text = encodeURIComponent(
       'Hey! Friendly reminder to check and settle our shared expenses on SpendDeck.'
     );
-    window.open(`https://wa.me/?text=${text}`, '_blank');
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -110,7 +114,7 @@ export const BentoUpcomingSplits: React.FC = () => {
         </div>
         <Link
           href="/scheduled"
-          className="text-theme-accent text-xs font-medium hover:underline flex items-center gap-1"
+          className="text-theme-accent text-xs font-medium hover:underline flex items-center gap-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
         >
           <span>All</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -128,7 +132,7 @@ export const BentoUpcomingSplits: React.FC = () => {
             </p>
             <Link
               href="/scheduled"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-theme-accent hover:underline pt-0.5 md:pt-1"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-theme-accent hover:underline pt-0.5 md:pt-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
             >
               <span>+ Add Bill / IOU</span>
             </Link>
@@ -137,7 +141,7 @@ export const BentoUpcomingSplits: React.FC = () => {
           upcomingBills.slice(0, 2).map((bill) => {
             const cat = categoriesMap.get(bill.categoryId);
             const dueDate = bill.nextDueDate.toDate();
-            const daysLeft = differenceInCalendarDays(dueDate, now);
+            const daysLeft = now ? differenceInCalendarDays(dueDate, now) : 0;
             const isBusy = payingId === bill.id;
 
             return (
@@ -175,8 +179,8 @@ export const BentoUpcomingSplits: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleMarkPaid(bill)}
-                  disabled={isBusy}
-                  className="px-2.5 py-1.5 rounded-xl bg-theme-surface hover:bg-theme-surface-hover border border-theme-border/50 text-[11px] font-semibold text-theme-primary flex items-center gap-1 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                  disabled={payingId !== null}
+                  className="px-2.5 py-1.5 rounded-xl bg-theme-surface hover:bg-theme-surface-hover border border-theme-border/50 text-[11px] font-semibold text-theme-primary flex items-center gap-1 active:scale-95 transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
                 >
                   <Check className="w-3 h-3 text-emerald-500 stroke-[2.5]" />
                   <span>{isBusy ? 'Saving...' : 'Paid'}</span>
@@ -199,7 +203,7 @@ export const BentoUpcomingSplits: React.FC = () => {
             </div>
             <Link
               href="/split"
-              className="text-xs text-theme-accent font-medium hover:underline"
+              className="text-xs text-theme-accent font-medium hover:underline rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
             >
               Open Hub
             </Link>
@@ -213,7 +217,7 @@ export const BentoUpcomingSplits: React.FC = () => {
             <button
               type="button"
               onClick={handleWhatsAppReminder}
-              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-theme-surface border border-theme-border/50 hover:border-emerald-500/40 hover:bg-emerald-500/5 text-theme-primary text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-theme-surface border border-theme-border/50 hover:border-emerald-500/40 hover:bg-emerald-500/5 text-theme-primary text-xs font-semibold transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
             >
               <Share2 className="w-3 h-3 text-emerald-500" />
               <span>Remind</span>
@@ -221,7 +225,7 @@ export const BentoUpcomingSplits: React.FC = () => {
 
             <Link
               href="/split"
-              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-theme-primary text-theme-on-primary text-xs font-semibold transition-all hover:opacity-90 active:scale-95"
+              className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-theme-primary text-theme-on-primary text-xs font-semibold transition-all hover:opacity-90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
             >
               <span>+ Split Bill</span>
             </Link>

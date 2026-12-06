@@ -7,11 +7,18 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useStore } from '@/store';
 import { updateUserProfileInfo } from '@/lib/firebase/auth';
+import { logger } from '@/lib/telemetry/logger';
 import type { User } from 'firebase/auth';
 
 const profileSchema = z.object({
- displayName: z.string().min(2, 'Name must be at least 2 characters').max(50, 'Name too long'),
- photoURL: z.string().url('Must be a valid URL').optional().or(z.literal('')),
+  displayName: z.string().min(2, 'Name must be at least 2 characters').max(50, 'Name too long'),
+  photoURL: z
+    .string()
+    .max(512, 'URL too long')
+    .url('Must be a valid HTTPS URL')
+    .refine((u) => u.startsWith('https://'), 'Must use HTTPS')
+    .optional()
+    .or(z.literal('')),
 });
 
 type ProfileForm = z.infer<typeof profileSchema>;
@@ -51,22 +58,25 @@ export const EditProfileForm = ({ onSuccess }: EditProfileFormProps) => {
  photoURL,
  });
 
- const updatedUser = {
- ...user,
- displayName: data.displayName,
- photoURL: photoURL ?? null,
- } as User; 
- 
- setUser(updatedUser);
- addToast({ type: 'success', message: 'Profile updated successfully' });
- 
- if (onSuccess) {
- onSuccess();
- }
- } catch (err) {
- console.error('[EditProfile]', err);
- addToast({ type: 'error', message: 'Failed to update profile. Please try again.' });
- }
+      const updatedUser = Object.assign(
+        Object.create(Object.getPrototypeOf(user)),
+        user,
+        {
+          displayName: data.displayName,
+          photoURL: photoURL ?? null,
+        }
+      ) as User;
+
+      setUser(updatedUser);
+      addToast({ type: 'success', message: 'Profile updated successfully' });
+
+      if (onSuccess) {
+        onSuccess();
+      }
+    } catch (err) {
+      logger.error('Failed to update profile', err);
+      addToast({ type: 'error', message: 'Failed to update profile. Please try again.' });
+    }
  };
 
  return (
