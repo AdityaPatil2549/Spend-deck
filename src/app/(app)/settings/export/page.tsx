@@ -18,6 +18,7 @@ import { exportExpensesToCsv } from '@/lib/export/csvExport';
 import { generateMonthlyPDFReport } from '@/lib/export/pdfReport';
 import { subMonths, startOfMonth, endOfMonth, format } from 'date-fns';
 import { logger } from '@/lib/telemetry/logger';
+import { sumRupees } from '@/lib/money';
 
 type ExportRange = 'current_month' | 'last_1_month' | 'last_3_months' | 'last_6_months' | 'custom';
 
@@ -139,8 +140,13 @@ export default function ExportPage() {
         addToast({ type: 'warning', message: 'No transactions found in this date range.' });
         return;
       }
-      const totalSpent = rangedExpenses.filter((e) => e.type !== 'income').reduce((sum, e) => sum + e.amount, 0);
-      const income = rangedExpenses.filter((e) => e.type === 'income').reduce((sum, e) => sum + e.amount, 0) || budget?.totalIncome || 0;
+      const totalSpent = sumRupees(
+        rangedExpenses.filter((e) => e.type !== 'income').map((e) => e.amount)
+      );
+      const income =
+        sumRupees(rangedExpenses.filter((e) => e.type === 'income').map((e) => e.amount)) ||
+        budget?.totalIncome ||
+        0;
       const budgetAmount = budget?.budgetAmount || 0;
       const balance = income > 0 ? income - totalSpent : budgetAmount - totalSpent;
 

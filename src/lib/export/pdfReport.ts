@@ -9,7 +9,10 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import type { ExpenseDocument } from '@/types/firestore';
-import type { FinancialHealthResult } from '@/lib/algorithms/financialHealth';
+import {
+  calculateFinancialHealth,
+  type FinancialHealthResult,
+} from '@/lib/algorithms/financialHealth';
 
 export interface MonthlyReportData {
   monthName: string; // e.g. "October 2026"
@@ -24,6 +27,55 @@ export interface MonthlyReportData {
   healthResult?: FinancialHealthResult;
 }
 
+function getExpenseTimeMs(expense: ExpenseDocument): number {
+  const raw = expense.date as unknown;
+  if (raw && typeof (raw as { toMillis?: () => number }).toMillis === 'function') {
+    return (raw as { toMillis: () => number }).toMillis();
+  }
+  if (raw && typeof (raw as { toDate?: () => Date }).toDate === 'function') {
+    return (raw as { toDate: () => Date }).toDate().getTime();
+  }
+  if (raw instanceof Date) return raw.getTime();
+  const parsed = new Date(String(raw)).getTime();
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function computeFallbackHealthResult(data: MonthlyReportData): FinancialHealthResult {
+  const activeExpenses = data.expenses.filter((e) => !e.isDeleted);
+  const dailyMap = new Map<string, number>();
+  let minMs = Infinity;
+  let maxMs = -Infinity;
+
+  for (const exp of activeExpenses) {
+    if (exp.type === 'income') continue;
+    const ms = getExpenseTimeMs(exp);
+    if (!ms) continue;
+    if (ms < minMs) minMs = ms;
+    if (ms > maxMs) maxMs = ms;
+    const dayKey = format(new Date(ms), 'yyyy-MM-dd');
+    dailyMap.set(dayKey, (dailyMap.get(dayKey) || 0) + exp.amount);
+  }
+
+  const dailySpending = Array.from(dailyMap.values());
+  const spanDays =
+    Number.isFinite(minMs) && Number.isFinite(maxMs)
+      ? Math.max(1, Math.round((maxMs - minMs) / 86_400_000) + 1)
+      : 1;
+  const daysElapsed = Math.max(1, spanDays);
+  const totalDaysInMonth = Math.max(daysElapsed, 30);
+
+  return calculateFinancialHealth({
+    monthlyIncome: data.monthlyIncome,
+    totalSpent: data.totalSpent,
+    budgetAmount: data.budgetAmount,
+    dailySpending,
+    daysElapsed,
+    totalDaysInMonth,
+    expenses: activeExpenses,
+    categoriesMap: data.categoriesMap,
+  });
+}
+
 export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   const {
     monthName,
@@ -36,6 +88,11 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     categoriesMap,
     healthResult,
   } = data;
+
+  const resolvedHealth =
+    healthResult ?? (expenses.length > 0 || totalSpent > 0 || monthlyIncome > 0
+      ? computeFallbackHealthResult(data)
+      : undefined);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -57,14 +114,9 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   const cBorder = [226, 232, 240]; // Slate 200
   const cCardBg = [248, 250, 252]; // Slate 50
 
-  let y = margin;
+  let y = margin + 4;
 
   // ── Header Bar ────────────────────────────────────────────────
-  // Top Accent Stripe
-  doc.setFillColor(cAccent[0], cAccent[1], cAccent[2]);
-  doc.rect(margin, y, contentWidth, 4, 'F');
-  y += 20;
-
   // Title & Wordmark
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
@@ -120,7 +172,10 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     },
     {
       label: 'HEALTH INDEX',
-      value: healthResult ? `${healthResult.score}/100 (${healthResult.grade})` : 'N/A',
+      value:
+        resolvedHealth && resolvedHealth.hasData
+          ? `${resolvedHealth.score}/100 (${resolvedHealth.grade})`
+          : 'Unrated',
       color: cAccent,
     },
   ];
@@ -150,7 +205,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   y += tileHeight + 24;
 
   // ── Section 1: Financial Health Calculus Diagnosis (if available) ─
-  if (healthResult) {
+  if (resolvedHealth && resolvedHealth.hasData) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(13);
     doc.setTextColor(cDark[0], cDark[1], cDark[2]);
@@ -161,7 +216,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     doc.setFontSize(9.5);
     doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
     doc.text(
-      `Health Tier: ${healthResult.tier} | Pacing Velocity: ${healthResult.mathematicalFactors.velocityFactor.toFixed(2)}x allowable burn | Discretionary Balance: ${((1 - healthResult.mathematicalFactors.essentialRatio) * 100).toFixed(0)}%`,
+      `Health Tier: ${resolvedHealth.tier} | Pacing Velocity: ${resolvedHealth.mathematicalFactors.velocityFactor.toFixed(2)}x allowable burn | Discretionary Balance: ${((1 - resolvedHealth.mathematicalFactors.essentialRatio) * 100).toFixed(0)}%`,
       margin,
       y
     );
@@ -170,21 +225,31 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(9);
     doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-    const splitRecommendation = doc.splitTextToSize(`Advisory: ${healthResult.recommendation}`, contentWidth);
+    const splitRecommendation = doc.splitTextToSize(`Advisory: ${resolvedHealth.recommendation}`, contentWidth);
     doc.text(splitRecommendation, margin, y);
     y += splitRecommendation.length * 11 + 16;
   }
 
-  // ── Section 2: Category Breakdown Table ───────────────────────
+  const activeLedgerExpenses = [...expenses]
+    .filter((e) => !e.isDeleted)
+    .sort((a, b) => getExpenseTimeMs(b) - getExpenseTimeMs(a));
+
+  const sectionNumber = resolvedHealth && resolvedHealth.hasData ? 3 : 2;
+  const catSectionTitle =
+    resolvedHealth && resolvedHealth.hasData
+      ? '2. Category Spending Breakdown'
+      : '1. Category Spending Breakdown';
+
+  // ── Category Breakdown Table ──────────────────────────────────
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-  doc.text('2. Category Spending Breakdown', margin, y);
+  doc.text(catSectionTitle, margin, y);
   y += 10;
 
   // Aggregate Category Totals
   const catTotals: Record<string, { total: number; count: number }> = {};
-  expenses.forEach((e) => {
+  activeLedgerExpenses.forEach((e) => {
     if (e.type !== 'income') {
       if (!catTotals[e.categoryId]) catTotals[e.categoryId] = { total: 0, count: 0 };
       catTotals[e.categoryId].total += e.amount;
@@ -241,46 +306,51 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   const finalCatY = docExt.lastAutoTable?.finalY || y + 100;
   y = finalCatY + 24;
 
-  // Check page height for Section 3
-  if (y + 160 > pageHeight) {
+  // Check page height for complete ledger section
+  if (y + 120 > pageHeight) {
     doc.addPage();
     y = margin;
   }
 
-  // ── Section 3: Top 10 Largest Expense Outflows ─────────────────
+  // ── Complete Transaction / Expense Ledger (ALL Records) ─────────
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-  doc.text('3. Significant Outflows (Top 10 Transactions)', margin, y);
+  doc.text(
+    `${sectionNumber}. Complete Expense Ledger (${activeLedgerExpenses.length} ${
+      activeLedgerExpenses.length === 1 ? 'Transaction' : 'Transactions'
+    })`,
+    margin,
+    y
+  );
   y += 10;
 
-  const top10 = [...expenses]
-    .filter((e) => e.type !== 'income')
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, 10)
-    .map((e) => {
-      const cat = categoriesMap.get(e.categoryId);
-      const dateStr = e.date ? format(e.date.toDate(), 'dd MMM yyyy') : 'N/A';
-      return [
-        dateStr,
-        cat?.name || 'General',
-        e.note || 'No description provided',
-        `INR ${e.amount.toLocaleString('en-IN')}`,
-      ];
-    });
+  const ledgerRows = activeLedgerExpenses.map((e) => {
+    const cat = categoriesMap.get(e.categoryId);
+    const ms = getExpenseTimeMs(e);
+    const dateStr = ms ? format(new Date(ms), 'dd MMM yyyy') : 'N/A';
+    const isIncome = e.type === 'income';
+    return [
+      dateStr,
+      cat?.name || 'General',
+      e.note || 'No description provided',
+      `${isIncome ? '+' : ''}INR ${e.amount.toLocaleString('en-IN')}`,
+    ];
+  });
 
-  if (top10.length === 0) {
-    top10.push(['-', 'No Records', 'Zero expense records for this statement period', 'INR 0']);
+  if (ledgerRows.length === 0) {
+    ledgerRows.push(['-', 'No Records', 'Zero expense records for this statement period', 'INR 0']);
   }
 
   autoTable(doc, {
     startY: y,
-    margin: { left: margin, right: margin },
+    margin: { left: margin, right: margin, bottom: 38 },
+    showHead: 'everyPage',
     head: [['Date', 'Category', 'Description / Note', 'Amount']],
-    body: top10,
+    body: ledgerRows,
     theme: 'striped',
     headStyles: {
-      fillColor: [79, 70, 229], // Indigo 600
+      fillColor: [30, 41, 59], // Match executive slate table header cleanly
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       fontSize: 9,
