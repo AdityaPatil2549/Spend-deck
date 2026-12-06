@@ -35,7 +35,7 @@ function getMonthKeysInRange(start: Date, end: Date): string[] {
 export default function ExportPage() {
   const { user, isLoading } = useAuthGuard();
   const router = useRouter();
-  const { householdId, categories, budget, expenses: storeExpenses, addToast } = useStore();
+  const { householdId, categories, budget, addToast } = useStore();
   
   const [selectedRange, setSelectedRange] = useState<ExportRange>('current_month');
   const [customStartDate, setCustomStartDate] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
@@ -94,10 +94,7 @@ export default function ExportPage() {
   const loadExpensesInRange = async (startDate: Date, endDate: Date) => {
     if (!householdId) return [];
     const months = getMonthKeysInRange(startDate, endDate);
-    const source =
-      householdId === 'guest_demo_household'
-        ? storeExpenses
-        : await expenseRepository.getExpenses(householdId, months);
+    const source = await expenseRepository.getExpenses(householdId, months);
 
     const startMs = startDate.getTime();
     const endMs = endDate.getTime();

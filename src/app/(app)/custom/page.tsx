@@ -38,7 +38,7 @@ export default function CustomViewPage() {
     const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
     const limit = new Date(end.getFullYear(), end.getMonth(), 1);
     let count = 0;
-    while (cursor <= limit && count < 10) {
+    while (cursor <= limit && count < 120) {
       addLoadedMonth(format(cursor, 'yyyy-MM'));
       cursor.setMonth(cursor.getMonth() + 1);
       count += 1;

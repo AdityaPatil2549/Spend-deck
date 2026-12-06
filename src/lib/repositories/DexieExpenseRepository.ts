@@ -3,6 +3,7 @@ import {
   localDb,
   toLocalExpense,
   toExpenseDocument,
+  type LocalExpenseRecord,
 } from '@/lib/db/dexie';
 import { syncOutbox, isNetworkOnline } from '@/lib/sync/outboxWorker';
 import { fetchExpenses } from '@/hooks/queries/useExpensesQuery';
@@ -249,12 +250,16 @@ export class DexieExpenseRepository implements IExpenseRepository {
     householdId: string,
     months: string[]
   ): Promise<ExpenseDocument[]> {
+    const uniqueMonths = Array.from(new Set(months.filter(Boolean)));
+    if (uniqueMonths.length === 0) return [];
+    const monthSet = new Set(uniqueMonths);
+
     if (householdId === 'guest_demo_household') {
       try {
         const localRecords = await localDb.expenses
           .where('householdId')
           .equals(householdId)
-          .filter((e) => e.isDeleted === 0 && months.includes(e.month))
+          .filter((e) => e.isDeleted === 0 && monthSet.has(e.month))
           .toArray();
         localRecords.sort((a, b) => b.date - a.date);
         return localRecords.map(toExpenseDocument);
@@ -263,61 +268,60 @@ export class DexieExpenseRepository implements IExpenseRepository {
       }
     }
 
-    // 1. Query Dexie for instantaneous local results
+    let allMonthRecords: LocalExpenseRecord[] = [];
     try {
-      const localRecords = await localDb.expenses
+      allMonthRecords = await localDb.expenses
         .where('householdId')
         .equals(householdId)
-        .filter((e) => e.isDeleted === 0 && months.includes(e.month))
+        .filter((e) => monthSet.has(e.month))
         .toArray();
-
-      if (localRecords.length > 0) {
-        localRecords.sort((a, b) => b.date - a.date);
-        const cachedDocs = localRecords.map(toExpenseDocument);
-
-        // Concurrently refresh from remote cloud in background without clobbering pending local writes
-        if (isNetworkOnline()) {
-          fetchExpenses(householdId, months)
-            .then(async (remoteDocs) => {
-              const allMonthRecords = await localDb.expenses
-                .where('householdId')
-                .equals(householdId)
-                .filter((e) => months.includes(e.month))
-                .toArray();
-              const pendingIds = new Set(
-                allMonthRecords.filter((r) => r.syncStatus === 'pending').map((r) => r.id)
-              );
-              const safeRemote = remoteDocs
-                .filter((doc) => !pendingIds.has(doc.id))
-                .map((doc) => toLocalExpense(doc, 'synced'));
-              if (safeRemote.length > 0) {
-                await localDb.expenses.bulkPut(safeRemote);
-              }
-            })
-            .catch(() => {});
-        }
-
-        return cachedDocs;
-      }
     } catch {
-      // Fall through to remote fetch if IndexedDB read encounters an issue
+      allMonthRecords = [];
     }
 
-    // 2. If no local records exist, fetch from remote and cache to Dexie
+    // When online, await remote fetch across ALL requested months so uncached historical
+    // months in multi-month/custom exports are never omitted by partial local cache.
     if (isNetworkOnline()) {
-      const remoteDocs = await fetchExpenses(householdId, months);
-      if (remoteDocs.length > 0) {
-        try {
-          const records = remoteDocs.map((doc) => toLocalExpense(doc, 'synced'));
-          await localDb.expenses.bulkPut(records);
-        } catch {
-          // Non-critical cache write failure
+      try {
+        const remoteDocs = await fetchExpenses(householdId, uniqueMonths);
+        const pendingMap = new Map(
+          allMonthRecords.filter((r) => r.syncStatus === 'pending').map((r) => [r.id, r])
+        );
+        const safeRemote = remoteDocs
+          .filter((doc) => !pendingMap.has(doc.id))
+          .map((doc) => toLocalExpense(doc, 'synced'));
+
+        if (safeRemote.length > 0) {
+          try {
+            await localDb.expenses.bulkPut(safeRemote);
+          } catch {
+            // Non-critical cache write failure
+          }
         }
+
+        const mergedMap = new Map<string, ExpenseDocument>();
+        for (const doc of remoteDocs) {
+          if (!pendingMap.has(doc.id) && !doc.isDeleted) {
+            mergedMap.set(doc.id, doc);
+          }
+        }
+        pendingMap.forEach((record) => {
+          if (record.isDeleted === 0) {
+            mergedMap.set(record.id, toExpenseDocument(record));
+          }
+        });
+
+        return Array.from(mergedMap.values()).sort(
+          (a, b) => b.date.toMillis() - a.date.toMillis()
+        );
+      } catch {
+        // Fall back cleanly to local cached records if remote fetch fails
       }
-      return remoteDocs;
     }
 
-    return [];
+    const activeLocal = allMonthRecords.filter((e) => e.isDeleted === 0);
+    activeLocal.sort((a, b) => b.date - a.date);
+    return activeLocal.map(toExpenseDocument);
   }
 
   async getExpensesByDateRange(
@@ -325,30 +329,56 @@ export class DexieExpenseRepository implements IExpenseRepository {
     startDate: Date,
     endDate: Date
   ): Promise<ExpenseDocument[]> {
-    // For date range reports, if local records exist for the range, use them
-    try {
-      const startMs = startDate.getTime();
-      const endMs = endDate.getTime();
+    const startMs = startDate.getTime();
+    const endMs = endDate.getTime();
 
-      const localRecords = await localDb.expenses
+    let localRangeRecords: LocalExpenseRecord[] = [];
+    try {
+      localRangeRecords = await localDb.expenses
         .where('householdId')
         .equals(householdId)
-        .filter((e) => e.isDeleted === 0 && e.date >= startMs && e.date <= endMs)
+        .filter((e) => e.date >= startMs && e.date <= endMs)
         .toArray();
-
-      if (localRecords.length > 0) {
-        localRecords.sort((a, b) => b.date - a.date);
-        return localRecords.map(toExpenseDocument);
-      }
     } catch {
-      // Fall through
+      localRangeRecords = [];
     }
 
     if (householdId === 'guest_demo_household') {
-      return [];
+      const activeGuest = localRangeRecords.filter((e) => e.isDeleted === 0);
+      activeGuest.sort((a, b) => b.date - a.date);
+      return activeGuest.map(toExpenseDocument);
     }
 
-    return getExpensesByDateRange(householdId, startDate, endDate);
+    if (isNetworkOnline()) {
+      try {
+        const remoteDocs = await getExpensesByDateRange(householdId, startDate, endDate);
+        const pendingMap = new Map(
+          localRangeRecords.filter((r) => r.syncStatus === 'pending').map((r) => [r.id, r])
+        );
+        const mergedMap = new Map<string, ExpenseDocument>();
+
+        for (const doc of remoteDocs) {
+          if (!pendingMap.has(doc.id) && !doc.isDeleted) {
+            mergedMap.set(doc.id, doc);
+          }
+        }
+        pendingMap.forEach((record) => {
+          if (record.isDeleted === 0) {
+            mergedMap.set(record.id, toExpenseDocument(record));
+          }
+        });
+
+        return Array.from(mergedMap.values()).sort(
+          (a, b) => b.date.toMillis() - a.date.toMillis()
+        );
+      } catch {
+        // Fall back to local cache
+      }
+    }
+
+    const activeLocal = localRangeRecords.filter((e) => e.isDeleted === 0);
+    activeLocal.sort((a, b) => b.date - a.date);
+    return activeLocal.map(toExpenseDocument);
   }
 
   async syncOutbox(householdId: string): Promise<OutboxSyncResult> {

@@ -210,6 +210,40 @@ function TransactionsContent() {
     );
   }, [loadedMonths]);
 
+  // Automatically load all months spanned by Custom Range or Last Month filters so table + CSV export include full range
+  const customRangeMonths = useMemo(() => {
+    if (datePreset === 'lastMonth') {
+      return [format(subMonths(startOfMonth(new Date()), 1), 'yyyy-MM')];
+    }
+    if (datePreset !== 'custom' || (!fromDate && !toDate)) return [];
+    const anchorCurrent = startOfMonth(new Date());
+    const start = fromDate
+      ? startOfMonth(parse(fromDate, 'yyyy-MM-dd', new Date()))
+      : subMonths(anchorCurrent, 11);
+    const end = toDate
+      ? startOfMonth(parse(toDate, 'yyyy-MM-dd', new Date()))
+      : anchorCurrent;
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
+      return [];
+    }
+    const months: string[] = [];
+    const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+    while (cursor <= end && months.length < 120) {
+      months.push(format(cursor, 'yyyy-MM'));
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return months;
+  }, [datePreset, fromDate, toDate]);
+
+  useEffect(() => {
+    if (!householdId || customRangeMonths.length === 0) return;
+    for (const monthKey of customRangeMonths) {
+      if (!loadedMonths.includes(monthKey)) {
+        addLoadedMonth(monthKey);
+      }
+    }
+  }, [householdId, customRangeMonths, loadedMonths, addLoadedMonth]);
+
   const normalizedAccounts = useMemo(() => normalizeAccounts(accounts), [accounts]);
 
   const availableTags = useMemo(() => {
@@ -247,7 +281,7 @@ function TransactionsContent() {
       rangeStart = startOfMonth(now);
       rangeEnd = endOfDay(now);
     } else if (datePreset === 'lastMonth') {
-      const last = subMonths(now, 1);
+      const last = subMonths(startOfMonth(now), 1);
       rangeStart = startOfMonth(last);
       rangeEnd = endOfMonth(last);
     } else if (datePreset === 'custom') {
