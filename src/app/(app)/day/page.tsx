@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { format, addDays, subDays, isToday, isSameDay } from 'date-fns';
+import { format, addDays, subDays, isToday, isSameDay, parseISO, isValid } from 'date-fns';
 import {
   ArrowLeft,
   CaretLeft as ChevronLeft,
@@ -15,6 +15,7 @@ import {
 import { useStore } from '@/store';
 import { useHydrated } from '@/hooks/useHydrated';
 import { CURRENCY_SYMBOL } from '@/config/constants';
+import { AnimatedDatePicker } from '@/components/ui/AnimatedDatePicker';
 import { ExpenseList } from '@/components/features/expenses/ExpenseList';
 
 export default function DayViewPage() {
@@ -98,24 +99,32 @@ export default function DayViewPage() {
         </div>
 
         {/* Date Navigator */}
-        <div className="flex items-center justify-between bg-theme-surface border border-theme-border rounded-2xl p-2 mb-4">
-          <button 
+        <div className="flex items-center justify-between gap-2 bg-theme-surface border border-theme-border rounded-2xl p-2 mb-4">
+          <button
+            type="button"
             onClick={handlePrevDay}
-            className="p-3 hover:bg-theme-elevated rounded-xl transition-colors"
+            aria-label="Previous day"
+            className="p-3 hover:bg-theme-elevated rounded-xl transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5 text-theme-secondary" />
           </button>
-          <div className="flex flex-col items-center">
-            <span className="font-bold text-theme-primary text-lg">
-              {format(selectedDate, 'dd MMM, yyyy')}
-            </span>
-            <span className="text-xs font-medium text-theme-secondary">
-              {format(selectedDate, 'EEEE')}
-            </span>
+          <div className="w-48 sm:w-56">
+            <AnimatedDatePicker
+              value={format(selectedDate, 'yyyy-MM-dd')}
+              onChange={(val) => {
+                if (!val) return;
+                const parsed = parseISO(val);
+                if (isValid(parsed)) setSelectedDate(parsed);
+              }}
+              variant="compact"
+              triggerClassName="justify-center border-transparent bg-transparent hover:bg-theme-elevated/60 font-bold text-base"
+            />
           </div>
-          <button 
+          <button
+            type="button"
             onClick={handleNextDay}
-            className="p-3 hover:bg-theme-elevated rounded-xl transition-colors"
+            aria-label="Next day"
+            className="p-3 hover:bg-theme-elevated rounded-xl transition-colors cursor-pointer"
           >
             <ChevronRight className="w-5 h-5 text-theme-secondary" />
           </button>

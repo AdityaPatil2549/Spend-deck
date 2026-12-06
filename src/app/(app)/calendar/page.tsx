@@ -1,20 +1,23 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useStore } from '@/store';
-import { 
-  startOfMonth, 
-  endOfMonth, 
-  eachDayOfInterval, 
-  format, 
-  isSameMonth, 
-  isToday, 
-  startOfWeek, 
+import {
+  startOfDay,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  format,
+  isSameMonth,
+  isToday,
+  startOfWeek,
   endOfWeek,
   getDaysInMonth,
-  isAfter
+  isAfter,
+  parseISO,
 } from 'date-fns';
 import {
+  CaretDown,
   CaretLeft as ChevronLeft,
   CaretRight as ChevronRight,
   CalendarDots as CalendarIcon,
@@ -24,19 +27,81 @@ import {
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ExpenseList } from '@/components/features/expenses/ExpenseList';
 import { useHydrated } from '@/hooks/useHydrated';
+import { listOlderSavedMonths } from '@/lib/expenses/activityPagination';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { ExpenseDocument } from '@/types/firestore';
 
 export default function CalendarPage() {
   const isHydrated = useHydrated();
+  const householdId = useStore((s) => s.householdId);
   const expenses = useStore((s) => s.expenses);
   const budget = useStore((s) => s.budget);
   const addLoadedMonth = useStore((s) => s.addLoadedMonth);
   const openBottomSheetGlobal = useStore((s) => s.openBottomSheet);
 
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(() => startOfMonth(new Date()));
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
+  const [savedMonths, setSavedMonths] = useState<string[]>([]);
+  const monthPickerRef = useRef<HTMLDivElement>(null);
+
+  const viewingMonthKey = format(currentDate, 'yyyy-MM');
+  const currentMonthKey = format(new Date(), 'yyyy-MM');
+  const currentYear = new Date().getFullYear();
+
+  // Ensure the active calendar month is always loaded from Firestore/Dexie
+  useEffect(() => {
+    addLoadedMonth(viewingMonthKey);
+  }, [viewingMonthKey, addLoadedMonth]);
+
+  // Discover all saved months across history so dots indicate months with transactions
+  useEffect(() => {
+    if (!householdId) {
+      setSavedMonths([]);
+      return;
+    }
+    let cancelled = false;
+    listOlderSavedMonths(householdId, '9999-99', 60)
+      .then((months) => {
+        if (!cancelled) setSavedMonths(months);
+      })
+      .catch(() => {
+        if (!cancelled) setSavedMonths([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [householdId, expenses.length]);
+
+  useEffect(() => {
+    if (!isMonthPickerOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (monthPickerRef.current && !monthPickerRef.current.contains(event.target as Node)) {
+        setIsMonthPickerOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMonthPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMonthPickerOpen]);
+
+  const savedMonthSet = useMemo(() => {
+    const set = new Set(savedMonths);
+    for (const e of expenses) {
+      if (!e.isDeleted && e.month) set.add(e.month);
+    }
+    return set;
+  }, [savedMonths, expenses]);
 
   // Month boundary intervals
   const monthStart = startOfMonth(currentDate);
@@ -90,7 +155,7 @@ export default function CalendarPage() {
       }
     }
 
-    const budgetCap = budget?.budgetAmount || 0;
+    const budgetCap = budget?.id === viewingMonthKey ? budget.budgetAmount || 0 : 0;
     const target = budgetCap > 0 ? budgetCap / totalDaysInMonth : total > 0 ? total / elapsedDays : 500;
     const average = Math.round(total / Math.max(1, elapsedDays));
 
@@ -101,18 +166,24 @@ export default function CalendarPage() {
       peakDay: { date: maxDateStr, amount: maxSpend },
       dailyTarget: target,
     };
-  }, [currentDate, totalDaysInMonth, expensesByDay, budget]);
+  }, [currentDate, viewingMonthKey, totalDaysInMonth, expensesByDay, budget]);
+
+  const jumpToMonth = (nextDate: Date) => {
+    const normalized = startOfMonth(nextDate);
+    setCurrentDate(normalized);
+    setPickerYear(normalized.getFullYear());
+    addLoadedMonth(format(normalized, 'yyyy-MM'));
+  };
 
   const prevMonth = () => {
-    const nextDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
-    setCurrentDate(nextDate);
-    addLoadedMonth(format(nextDate, 'yyyy-MM'));
+    jumpToMonth(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
   };
   const nextMonth = () => {
     const nextDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
-    setCurrentDate(nextDate);
-    addLoadedMonth(format(nextDate, 'yyyy-MM'));
+    if (isAfter(nextDate, startOfMonth(new Date()))) return;
+    jumpToMonth(nextDate);
   };
+  const isAtCurrentMonth = viewingMonthKey >= currentMonthKey;
 
   const selectedDateExpenses = selectedDateStr ? expensesByDay[selectedDateStr]?.items || [] : [];
 
@@ -156,26 +227,124 @@ export default function CalendarPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 bg-theme-surface border border-theme-border/50 rounded-2xl p-1 shadow-sm self-start sm:self-auto">
-            <button 
-              type="button"
-              onClick={prevMonth} 
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-theme-elevated rounded-xl transition-all text-theme-secondary hover:text-theme-primary active:scale-95"
-              aria-label="Previous month"
-            >
-              <ChevronLeft className="w-5 h-5 stroke-[2]" />
-            </button>
-            <span className="font-semibold text-sm text-theme-primary min-w-[130px] text-center font-display">
-              {format(currentDate, 'MMMM yyyy')}
-            </span>
-            <button 
-              type="button"
-              onClick={nextMonth} 
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-theme-elevated rounded-xl transition-all text-theme-secondary hover:text-theme-primary active:scale-95"
-              aria-label="Next month"
-            >
-              <ChevronRight className="w-5 h-5 stroke-[2]" />
-            </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {!isAtCurrentMonth && (
+              <button
+                type="button"
+                onClick={() => jumpToMonth(new Date())}
+                className="min-h-[44px] px-3.5 rounded-2xl bg-theme-surface border border-theme-border/50 text-xs font-semibold text-theme-accent hover:bg-theme-elevated shadow-sm transition-colors cursor-pointer"
+              >
+                Today
+              </button>
+            )}
+            <div ref={monthPickerRef} className="relative flex items-center gap-1 bg-theme-surface border border-theme-border/50 rounded-2xl p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={prevMonth}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-theme-elevated rounded-xl transition-all text-theme-secondary hover:text-theme-primary active:scale-95 cursor-pointer"
+                aria-label="Previous month"
+              >
+                <ChevronLeft className="w-5 h-5 stroke-[2]" />
+              </button>
+              <button
+                type="button"
+                data-testid="calendar-month-picker-trigger"
+                aria-expanded={isMonthPickerOpen}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setPickerYear(currentDate.getFullYear());
+                  setIsMonthPickerOpen((prev) => !prev);
+                }}
+                className="min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 rounded-xl hover:bg-theme-elevated font-semibold text-sm text-theme-primary min-w-[152px] text-center font-display transition-colors cursor-pointer"
+              >
+                <span>{format(currentDate, 'MMMM yyyy')}</span>
+                <CaretDown
+                  className={`w-3.5 h-3.5 text-theme-accent transition-transform duration-150 ${
+                    isMonthPickerOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={nextMonth}
+                disabled={isAtCurrentMonth}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-theme-elevated rounded-xl transition-all text-theme-secondary hover:text-theme-primary active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                aria-label="Next month"
+              >
+                <ChevronRight className="w-5 h-5 stroke-[2]" />
+              </button>
+
+              {isMonthPickerOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Select calendar month"
+                  data-testid="calendar-month-picker-popover"
+                  className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] z-40 rounded-2xl bg-theme-surface border border-theme-border shadow-xl p-3.5 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setPickerYear((y) => y - 1)}
+                      aria-label="Previous year"
+                      className="p-1.5 rounded-lg hover:bg-theme-elevated text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span className="text-xs font-mono font-semibold text-theme-primary">
+                      {pickerYear}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPickerYear((y) => Math.min(currentYear, y + 1))}
+                      disabled={pickerYear >= currentYear}
+                      aria-label="Next year"
+                      className="p-1.5 rounded-lg hover:bg-theme-elevated text-theme-secondary hover:text-theme-primary disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {Array.from({ length: 12 }, (_, idx) => {
+                      const candidate = new Date(pickerYear, idx, 1);
+                      const monthKey = format(candidate, 'yyyy-MM');
+                      const isFutureMonth = isAfter(candidate, startOfMonth(new Date()));
+                      const isSelected = viewingMonthKey === monthKey;
+                      const hasSaved = savedMonthSet.has(monthKey);
+
+                      return (
+                        <button
+                          key={monthKey}
+                          type="button"
+                          disabled={isFutureMonth}
+                          data-testid={`calendar-grid-${monthKey}`}
+                          onClick={() => {
+                            jumpToMonth(candidate);
+                            setIsMonthPickerOpen(false);
+                          }}
+                          className={`relative py-1.5 px-2 rounded-lg text-xs font-medium transition-colors ${
+                            isSelected
+                              ? 'bg-theme-accent text-theme-on-accent font-semibold cursor-pointer'
+                              : isFutureMonth
+                                ? 'text-theme-tertiary/40 cursor-not-allowed'
+                                : 'text-theme-primary hover:bg-theme-elevated bg-theme-base/60 cursor-pointer'
+                          }`}
+                        >
+                          <span>{format(candidate, 'MMM')}</span>
+                          {hasSaved && !isSelected && (
+                            <span
+                              className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-theme-accent"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -220,7 +389,7 @@ export default function CalendarPage() {
               {peakDay.amount > 0 ? `${CURRENCY_SYMBOL}${peakDay.amount.toFixed(0)}` : 'None'}
             </span>
             <p className="text-xs text-theme-tertiary mt-1 truncate">
-              {peakDay.date ? format(new Date(peakDay.date), 'dd MMM') : 'No expenses logged'}
+              {peakDay.date ? format(parseISO(peakDay.date), 'dd MMM') : 'No expenses logged'}
             </p>
           </div>
         </div>
@@ -267,7 +436,7 @@ export default function CalendarPage() {
             const amount = dayData?.total || 0;
             const count = dayData?.count || 0;
             const hasExpenses = amount > 0;
-            const isFuture = isAfter(day, new Date());
+            const isFuture = isAfter(startOfDay(day), startOfDay(new Date()));
 
             // Intensity Level: 0 = Zero, 1 = Light, 2 = Moderate, 3 = High
             let intensityClass = 'bg-theme-surface/40 border-theme-border/30';
@@ -345,7 +514,7 @@ export default function CalendarPage() {
       <BottomSheet
         isOpen={!!selectedDateStr}
         onClose={() => setSelectedDateStr(null)}
-        title={selectedDateStr ? format(new Date(selectedDateStr), 'MMMM do, yyyy') : 'Expenses'}
+        title={selectedDateStr ? format(parseISO(selectedDateStr), 'MMMM do, yyyy') : 'Expenses'}
       >
         <div className="pb-8 px-4">
           {selectedDateExpenses.length === 0 ? (
@@ -360,23 +529,43 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => {
+                  const dateForAdd = selectedDateStr;
                   setSelectedDateStr(null);
-                  openBottomSheetGlobal();
+                  openBottomSheetGlobal(dateForAdd ? { initialDate: dateForAdd } : undefined);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-accent text-theme-on-accent font-semibold text-xs active:scale-95 transition-all shadow-sm"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-accent text-theme-on-accent font-semibold text-xs active:scale-95 transition-all shadow-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Log Transaction for this Day</span>
               </button>
             </div>
           ) : (
-            <ExpenseList 
-              onEditExpense={(expense) => {
-                setSelectedDateStr(null);
-                openBottomSheetGlobal({ editingExpenseId: expense.id, initialCategoryId: expense.categoryId });
-              }} 
-              expenses={selectedDateExpenses}
-            />
+            <div className="space-y-4">
+              <ExpenseList
+                onEditExpense={(expense) => {
+                  setSelectedDateStr(null);
+                  openBottomSheetGlobal({
+                    editingExpenseId: expense.id,
+                    initialCategoryId: expense.categoryId,
+                  });
+                }}
+                expenses={selectedDateExpenses}
+              />
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const dateForAdd = selectedDateStr;
+                    setSelectedDateStr(null);
+                    openBottomSheetGlobal(dateForAdd ? { initialDate: dateForAdd } : undefined);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-theme-surface hover:bg-theme-elevated border border-theme-border text-theme-primary font-semibold text-xs active:scale-95 transition-all shadow-sm cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 stroke-[2.5] text-theme-accent" />
+                  <span>Add Entry for this Day</span>
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </BottomSheet>

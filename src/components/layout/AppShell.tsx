@@ -119,6 +119,7 @@ export const AppShell = ({ children }: AppShellProps) => {
         <ExpenseForm
           editingExpense={editingExpense}
           initialCategoryId={bottomSheet.initialCategoryId}
+          initialDate={bottomSheet.initialDate}
           onSuccess={closeBottomSheet}
         />
       </BottomSheet>

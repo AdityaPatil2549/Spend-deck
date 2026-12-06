@@ -12,7 +12,11 @@ export interface UISlice {
   isDownloadSheetOpen: boolean;
   addToast: (toast: Omit<Toast, 'id'>) => string;
   removeToast: (id: string) => void;
-  openBottomSheet: (options?: { editingExpenseId?: string; initialCategoryId?: string }) => void;
+  openBottomSheet: (options?: {
+    editingExpenseId?: string;
+    initialCategoryId?: string;
+    initialDate?: string;
+  }) => void;
   closeBottomSheet: () => void;
   openDownloadSheet: () => void;
   closeDownloadSheet: () => void;
@@ -20,7 +24,12 @@ export interface UISlice {
 
 export const createUISlice: StateCreator<AppStore, [], [], UISlice> = (set) => ({
   toasts: [],
-  bottomSheet: { isOpen: false, editingExpenseId: null, initialCategoryId: null },
+  bottomSheet: {
+    isOpen: false,
+    editingExpenseId: null,
+    initialCategoryId: null,
+    initialDate: null,
+  },
   isDownloadSheetOpen: false,
 
   addToast: (toastData) => {
@@ -72,11 +81,19 @@ export const createUISlice: StateCreator<AppStore, [], [], UISlice> = (set) => (
         isOpen: true,
         editingExpenseId: options?.editingExpenseId ?? null,
         initialCategoryId: options?.initialCategoryId ?? null,
+        initialDate: options?.initialDate ?? null,
       },
     }),
 
   closeBottomSheet: () =>
-    set({ bottomSheet: { isOpen: false, editingExpenseId: null, initialCategoryId: null } }),
+    set({
+      bottomSheet: {
+        isOpen: false,
+        editingExpenseId: null,
+        initialCategoryId: null,
+        initialDate: null,
+      },
+    }),
 
   openDownloadSheet: () => set({ isDownloadSheetOpen: true }),
   closeDownloadSheet: () => set({ isDownloadSheetOpen: false }),

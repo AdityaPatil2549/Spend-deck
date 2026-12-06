@@ -9,6 +9,7 @@ import { useHydrated } from '@/hooks/useHydrated';
 import { GoalCardSkeleton } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
+import { AnimatedDatePicker } from '@/components/ui/AnimatedDatePicker';
 import {
   Dialog,
   DialogContent,
@@ -637,12 +638,14 @@ export default function GoalsPage() {
                 <label htmlFor="goal-deadline-input" className="text-xs font-semibold text-theme-secondary uppercase tracking-wider block mb-1.5">
                   Target Deadline (Optional)
                 </label>
-                <input
+                <AnimatedDatePicker
                   id="goal-deadline-input"
-                  type="date"
                   value={newTargetDate}
-                  onChange={(e) => setNewTargetDate(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-theme-surface/70 border border-theme-border/40 text-theme-primary placeholder:text-theme-secondary/50 focus:outline-none focus:ring-2 focus:ring-theme-accent text-sm"
+                  onChange={setNewTargetDate}
+                  placeholder="Select target date"
+                  allowClear
+                  variant="compact"
+                  triggerClassName="px-4 py-3 bg-theme-surface/70 border-theme-border/40 text-sm"
                 />
               </div>
 

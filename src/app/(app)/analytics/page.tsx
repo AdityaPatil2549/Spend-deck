@@ -83,8 +83,9 @@ export default function AnalyticsPage() {
 
     const fetchPast6Months = async () => {
       try {
+        const anchorMonth = startOfMonth(new Date());
         const last6MonthIds = Array.from({ length: 6 })
-          .map((_, i) => format(subMonths(new Date(), i), 'yyyy-MM'))
+          .map((_, i) => format(subMonths(anchorMonth, i), 'yyyy-MM'))
           .reverse();
 
         const currentMonthId = format(new Date(), 'yyyy-MM');

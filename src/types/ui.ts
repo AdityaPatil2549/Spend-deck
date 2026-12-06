@@ -47,6 +47,8 @@ export interface BottomSheetState {
  editingExpenseId: string | null;
  /** The initial category to select when adding a new expense */
  initialCategoryId?: string | null;
+ /** Optional initial YYYY-MM-DD date when logging an expense from Calendar/Day view */
+ initialDate?: string | null;
 }
 
 /** Analytics category breakdown item */

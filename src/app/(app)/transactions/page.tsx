@@ -5,6 +5,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useStore } from '@/store';
 import { ExpenseList, type ExpenseSortOrder } from '@/components/features/expenses/ExpenseList';
 import { AnimatedSelect } from '@/components/ui/AnimatedSelect';
+import { AnimatedDatePicker } from '@/components/ui/AnimatedDatePicker';
 import {
   MagnifyingGlass as Search,
   Funnel as Filter,
@@ -720,12 +721,14 @@ function TransactionsContent() {
                   >
                     From Date
                   </label>
-                  <input
+                  <AnimatedDatePicker
                     id="filter-date-from"
-                    type="date"
                     value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="w-full bg-theme-base border border-theme-border rounded-xl px-3 py-2 text-xs text-theme-primary focus:outline-none focus:border-theme-accent"
+                    onChange={setFromDate}
+                    placeholder="Start date"
+                    allowClear
+                    disableFuture
+                    variant="compact"
                   />
                 </div>
                 <div>
@@ -735,12 +738,14 @@ function TransactionsContent() {
                   >
                     To Date
                   </label>
-                  <input
+                  <AnimatedDatePicker
                     id="filter-date-to"
-                    type="date"
                     value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="w-full bg-theme-base border border-theme-border rounded-xl px-3 py-2 text-xs text-theme-primary focus:outline-none focus:border-theme-accent"
+                    onChange={setToDate}
+                    placeholder="End date"
+                    allowClear
+                    disableFuture
+                    variant="compact"
                   />
                 </div>
               </div>

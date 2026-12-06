@@ -12,6 +12,7 @@ import {
   FilePdf as FileDown,
 } from '@phosphor-icons/react/dist/ssr';
 import { AnimatedGroup } from '@/components/ui/motion/animated-group';
+import { AnimatedDatePicker } from '@/components/ui/AnimatedDatePicker';
 import { expenseRepository } from '@/lib/repositories';
 import { exportExpensesToCsv } from '@/lib/export/csvExport';
 import { generateMonthlyPDFReport } from '@/lib/export/pdfReport';
@@ -24,7 +25,7 @@ function getMonthKeysInRange(start: Date, end: Date): string[] {
   const months: string[] = [];
   const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
   const limit = new Date(end.getFullYear(), end.getMonth(), 1);
-  while (cursor <= limit && months.length < 10) {
+  while (cursor <= limit && months.length < 120) {
     months.push(format(cursor, 'yyyy-MM'));
     cursor.setMonth(cursor.getMonth() + 1);
   }
@@ -43,6 +44,7 @@ export default function ExportPage() {
 
   const resolveRange = (): { startDate: Date; endDate: Date; label: string; csvFilename: string } | null => {
     const now = new Date();
+    const anchorMonth = startOfMonth(now);
     let startDate = startOfMonth(now);
     let endDate = endOfMonth(now);
     let label = format(now, 'MMMM yyyy');
@@ -52,19 +54,19 @@ export default function ExportPage() {
       case 'current_month':
         break;
       case 'last_1_month':
-        startDate = startOfMonth(subMonths(now, 1));
-        endDate = endOfMonth(subMonths(now, 1));
+        startDate = startOfMonth(subMonths(anchorMonth, 1));
+        endDate = endOfMonth(subMonths(anchorMonth, 1));
         label = format(startDate, 'MMMM yyyy');
         csvFilename = `SpendDeck_Export_${format(startDate, 'MMM_yyyy')}.csv`;
         break;
       case 'last_3_months':
-        startDate = startOfMonth(subMonths(now, 3));
+        startDate = startOfMonth(subMonths(anchorMonth, 3));
         endDate = endOfMonth(now);
         label = `${format(startDate, 'MMM yyyy')} – ${format(endDate, 'MMM yyyy')}`;
         csvFilename = 'SpendDeck_Export_Last_3_Months.csv';
         break;
       case 'last_6_months':
-        startDate = startOfMonth(subMonths(now, 6));
+        startDate = startOfMonth(subMonths(anchorMonth, 6));
         endDate = endOfMonth(now);
         label = `${format(startDate, 'MMM yyyy')} – ${format(endDate, 'MMM yyyy')}`;
         csvFilename = 'SpendDeck_Export_Last_6_Months.csv';
@@ -251,22 +253,26 @@ export default function ExportPage() {
               <div className="mt-6 p-4 rounded-2xl bg-theme-base border border-theme-border/40 flex flex-col sm:flex-row gap-4 animate-fade-in">
                 <div className="flex-1">
                   <label htmlFor="export-start-date" className="block text-xs font-medium text-theme-secondary mb-1.5 uppercase tracking-wider">Start Date</label>
-                  <input 
+                  <AnimatedDatePicker
                     id="export-start-date"
-                    type="date"
                     value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="w-full bg-theme-surface border border-theme-border/50 rounded-xl px-4 py-3 text-theme-primary focus:outline-none focus:border-theme-accent focus:ring-1 focus:ring-theme-accent transition-all"
+                    onChange={setCustomStartDate}
+                    placeholder="Select start date"
+                    disableFuture
+                    variant="compact"
+                    triggerClassName="px-4 py-3 bg-theme-surface border-theme-border/50"
                   />
                 </div>
                 <div className="flex-1">
                   <label htmlFor="export-end-date" className="block text-xs font-medium text-theme-secondary mb-1.5 uppercase tracking-wider">End Date</label>
-                  <input 
+                  <AnimatedDatePicker
                     id="export-end-date"
-                    type="date"
                     value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="w-full bg-theme-surface border border-theme-border/50 rounded-xl px-4 py-3 text-theme-primary focus:outline-none focus:border-theme-accent focus:ring-1 focus:ring-theme-accent transition-all"
+                    onChange={setCustomEndDate}
+                    placeholder="Select end date"
+                    disableFuture
+                    variant="compact"
+                    triggerClassName="px-4 py-3 bg-theme-surface border-theme-border/50"
                   />
                 </div>
               </div>

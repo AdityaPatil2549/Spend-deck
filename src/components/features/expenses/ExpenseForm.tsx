@@ -61,6 +61,7 @@ type ExpenseFormValues = z.infer<typeof expenseSchema>;
 interface ExpenseFormProps {
   editingExpense?: ExpenseDocument | null;
   initialCategoryId?: string | null;
+  initialDate?: string | null;
   onSuccess: () => void;
 }
 
@@ -69,7 +70,12 @@ interface ExpenseFormProps {
  * Handles both create and update flows via a single form.
  * Validates with Zod, submits with optimistic UI.
  */
-export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: ExpenseFormProps) => {
+export const ExpenseForm = ({
+  editingExpense,
+  initialCategoryId,
+  initialDate,
+  onSuccess,
+}: ExpenseFormProps) => {
   const user = useStore((s) => s.user);
   const householdId = useStore((s) => s.householdId);
   const categoriesMap = useStore((s) => s.categoriesMap);
@@ -150,7 +156,9 @@ export const ExpenseForm = ({ editingExpense, initialCategoryId, onSuccess }: Ex
       note: editingExpense?.note ?? '',
       date: editingExpense
         ? dateToInputValue(editingExpense.date.toDate())
-        : dateToInputValue(),
+        : initialDate
+          ? `${initialDate}T${dateToInputValue().split('T')[1] || '12:00'}`
+          : dateToInputValue(),
       accountId: editingExpense?.accountId ?? resolvedDefaultAccountId,
       affectAccountBalance: Boolean(editingExpense?.affectAccountBalance),
     },
