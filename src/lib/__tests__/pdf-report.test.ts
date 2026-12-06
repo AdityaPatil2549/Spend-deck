@@ -56,7 +56,7 @@ describe('generateMonthlyPDFReport', () => {
     mockSaveCalls.length = 0;
   });
 
-  it('omits the top accent rectangle, computes Health Index fallback, and renders ALL expenses beyond top 10', () => {
+  it('uses Riviera editorial styling, computes Health Index fallback, renders all transactions + accounts + total row', () => {
     const expenses: ExpenseDocument[] = Array.from({ length: 34 }, (_, idx) => {
       const dt = new Date(2026, 11, 1 + (idx % 6), 12, idx, 0);
       return {
@@ -69,7 +69,7 @@ describe('generateMonthlyPDFReport', () => {
         month: '2026-12',
         isDeleted: false,
         type: 'expense',
-        accountId: 'bank',
+        accountId: idx % 2 === 0 ? 'bank' : 'cash',
         createdBy: 'u1',
         createdAt: Timestamp.fromDate(dt),
       };
@@ -78,6 +78,10 @@ describe('generateMonthlyPDFReport', () => {
     const categoriesMap = new Map([
       ['food', { name: 'Food' }],
       ['recharge', { name: 'Recharge' }],
+    ]);
+    const accountsMap = new Map([
+      ['bank', { name: 'SBI UPI' }],
+      ['cash', { name: 'Cash Wallet' }],
     ]);
 
     generateMonthlyPDFReport({
@@ -90,26 +94,30 @@ describe('generateMonthlyPDFReport', () => {
       balance: 2840,
       expenses,
       categoriesMap,
+      accountsMap,
     });
 
-    // Top blue rect strip removed cleanly
+    // No top accent rectangle bar
     expect(mockRectCalls).toHaveLength(0);
 
-    // Health Index is computed (not N/A) and Section 1 Health Diagnosis is present
+    // Health Index computed cleanly
     expect(mockDocTextCalls.some((t) => /^\d+\/100 \([A-D+—]+\)$/.test(t))).toBe(true);
     expect(mockDocTextCalls).not.toContain('N/A');
     expect(
       mockDocTextCalls.some((t) => t.includes('1. Deterministic Financial Health Diagnosis'))
     ).toBe(true);
 
-    // Section 3 includes ALL 34 transactions (not clipped at Top 10)
+    // Complete Expense Ledger renders ALL 34 transactions + 1 TOTAL summary row (35 rows total)
     expect(
       mockDocTextCalls.some((t) => t.includes('3. Complete Expense Ledger (34 Transactions)'))
     ).toBe(true);
-
-    // Second autoTable contains all 34 rows and repeats header on every page
     expect(mockAutoTableCalls).toHaveLength(2);
-    expect(mockAutoTableCalls[1].body).toHaveLength(34);
+    expect(mockAutoTableCalls[1].head).toEqual([
+      ['Date', 'Category', 'Description / Note', 'Mode', 'Amount'],
+    ]);
+    expect(mockAutoTableCalls[1].body).toHaveLength(35);
+    expect(mockAutoTableCalls[1].body?.[0]?.[3]).toMatch(/SBI UPI|Cash Wallet/);
+    expect(mockAutoTableCalls[1].body?.[34]?.[0]).toBe('TOTAL');
     expect(mockAutoTableCalls[1].showHead).toBe('everyPage');
     expect(mockSaveCalls).toHaveLength(1);
   });

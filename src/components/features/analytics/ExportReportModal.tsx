@@ -11,6 +11,7 @@ import {
   FileCsv as Table,
 } from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
+import { normalizeAccounts } from '@/lib/accounts/normalize';
 import { logger } from '@/lib/telemetry/logger';
 import {
   Dialog,
@@ -41,6 +42,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [isExportingCSV, setIsExportingCSV] = useState(false);
   const user = useStore((s) => s.user);
+  const accounts = useStore((s) => s.accounts);
   const addToast = useStore((s) => s.addToast);
 
   if (!isOpen) return null;
@@ -57,6 +59,9 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
     setIsExportingPDF(true);
     triggerHaptic('medium');
     try {
+      const accountsMap = new Map(
+        normalizeAccounts(accounts).map((a) => [a.id, { name: a.name }])
+      );
       generateMonthlyPDFReport({
         monthName: currentMonthName,
         userDisplayName: user?.displayName || user?.email?.split('@')[0] || 'SpendDeck User',
@@ -67,6 +72,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
         balance,
         expenses: activeExpenses,
         categoriesMap,
+        accountsMap,
       });
       triggerHaptic('heavy');
       addToast({ type: 'success', message: 'PDF statement downloaded.' });

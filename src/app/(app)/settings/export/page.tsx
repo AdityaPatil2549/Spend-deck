@@ -16,6 +16,7 @@ import { AnimatedDatePicker } from '@/components/ui/AnimatedDatePicker';
 import { expenseRepository } from '@/lib/repositories';
 import { exportExpensesToCsv } from '@/lib/export/csvExport';
 import { generateMonthlyPDFReport } from '@/lib/export/pdfReport';
+import { normalizeAccounts } from '@/lib/accounts/normalize';
 import { subMonths, startOfMonth, endOfMonth, format } from 'date-fns';
 import { logger } from '@/lib/telemetry/logger';
 import { sumRupees } from '@/lib/money';
@@ -36,7 +37,7 @@ function getMonthKeysInRange(start: Date, end: Date): string[] {
 export default function ExportPage() {
   const { user, isLoading } = useAuthGuard();
   const router = useRouter();
-  const { householdId, categories, budget, addToast } = useStore();
+  const { householdId, categories, accounts, budget, addToast } = useStore();
   
   const [selectedRange, setSelectedRange] = useState<ExportRange>('current_month');
   const [customStartDate, setCustomStartDate] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
@@ -135,6 +136,9 @@ export default function ExportPage() {
     setIsExporting(true);
     try {
       const catMap = new Map(categories.map((c) => [c.id, c]));
+      const accountsMap = new Map(
+        normalizeAccounts(accounts).map((a) => [a.id, { name: a.name }])
+      );
       const rangedExpenses = await loadExpensesInRange(resolved.startDate, resolved.endDate);
       if (rangedExpenses.length === 0) {
         addToast({ type: 'warning', message: 'No transactions found in this date range.' });
@@ -160,6 +164,7 @@ export default function ExportPage() {
         balance,
         expenses: rangedExpenses,
         categoriesMap: catMap,
+        accountsMap,
       });
       addToast({ type: 'success', message: 'PDF statement exported successfully!' });
     } catch (err) {

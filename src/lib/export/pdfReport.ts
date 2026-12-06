@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * SpendWise — Branded Student Monthly Financial Statement PDF Generator
+ * SpendDeck — Editorial Executive Financial Statement PDF Generator
  * Pure Client-Side Generator using jsPDF & jspdf-autotable (Zero External API)
  * ==============================================================================
  */
@@ -15,7 +15,7 @@ import {
 } from '@/lib/algorithms/financialHealth';
 
 export interface MonthlyReportData {
-  monthName: string; // e.g. "October 2026"
+  monthName: string; // e.g. "October 2026" or custom date range label
   userDisplayName?: string;
   householdName?: string;
   monthlyIncome: number;
@@ -24,6 +24,7 @@ export interface MonthlyReportData {
   balance: number;
   expenses: ExpenseDocument[];
   categoriesMap: Map<string, { name: string; color?: string }>;
+  accountsMap?: Map<string, { name: string }>;
   healthResult?: FinancialHealthResult;
 }
 
@@ -38,6 +39,18 @@ function getExpenseTimeMs(expense: ExpenseDocument): number {
   if (raw instanceof Date) return raw.getTime();
   const parsed = new Date(String(raw)).getTime();
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatAccountMode(
+  accountId: string | undefined,
+  accountsMap?: Map<string, { name: string }>
+): string {
+  if (!accountId) return 'UPI';
+  const mapped = accountsMap?.get(accountId)?.name;
+  if (mapped) return mapped;
+  if (accountId === 'bank') return 'UPI';
+  if (accountId === 'cash') return 'Cash';
+  return accountId.charAt(0).toUpperCase() + accountId.slice(1);
 }
 
 function computeFallbackHealthResult(data: MonthlyReportData): FinancialHealthResult {
@@ -76,6 +89,14 @@ function computeFallbackHealthResult(data: MonthlyReportData): FinancialHealthRe
   });
 }
 
+function formatInr(amount: number, showDecimals = false): string {
+  const formatted = Math.abs(amount).toLocaleString('en-IN', {
+    minimumFractionDigits: showDecimals ? 2 : 0,
+    maximumFractionDigits: showDecimals ? 2 : 2,
+  });
+  return `INR ${formatted}`;
+}
+
 export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   const {
     monthName,
@@ -83,16 +104,43 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     householdName = 'Personal',
     monthlyIncome,
     totalSpent,
+    budgetAmount,
     balance,
     expenses,
     categoriesMap,
+    accountsMap,
     healthResult,
   } = data;
 
   const resolvedHealth =
-    healthResult ?? (expenses.length > 0 || totalSpent > 0 || monthlyIncome > 0
+    healthResult ??
+    (expenses.length > 0 || totalSpent > 0 || monthlyIncome > 0
       ? computeFallbackHealthResult(data)
       : undefined);
+
+  const activeLedgerExpenses = [...expenses]
+    .filter((e) => !e.isDeleted)
+    .sort((a, b) => getExpenseTimeMs(b) - getExpenseTimeMs(a));
+
+  const expenseOnlyCount = activeLedgerExpenses.filter((e) => e.type !== 'income').length;
+
+  // Compute peak spend day for insights card
+  const dailyOutflowMap = new Map<string, number>();
+  for (const e of activeLedgerExpenses) {
+    if (e.type === 'income') continue;
+    const ms = getExpenseTimeMs(e);
+    if (!ms) continue;
+    const k = format(new Date(ms), 'dd MMM yyyy');
+    dailyOutflowMap.set(k, (dailyOutflowMap.get(k) || 0) + e.amount);
+  }
+  let peakDayLabel = 'No outflows';
+  let peakDayAmount = 0;
+  dailyOutflowMap.forEach((amt, label) => {
+    if (amt > peakDayAmount) {
+      peakDayAmount = amt;
+      peakDayLabel = label;
+    }
+  });
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -105,70 +153,108 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   const margin = 40;
   const contentWidth = pageWidth - margin * 2;
 
-  // ── Palette (Refined Executive Neo Kinpaku) ───────────────────
-  const cDark = [30, 41, 59]; // Slate 800
-  const cMuted = [100, 116, 139]; // Slate 500
-  const cAccent = [99, 102, 241]; // Indigo 500
-  const cSuccess = [16, 185, 129]; // Emerald 500
-  const cDanger = [239, 68, 68]; // Rose 500
-  const cBorder = [226, 232, 240]; // Slate 200
-  const cCardBg = [248, 250, 252]; // Slate 50
+  // ── Palette (SpendDeck Riviera Editorial) ──────────────────────
+  const cNavy: [number, number, number] = [13, 40, 71]; // #0D2847 Deep Maritime Navy
+  const cTerra: [number, number, number] = [201, 58, 34]; // #C93A22 Riviera Terracotta
+  const cIvory: [number, number, number] = [250, 246, 238]; // #FAF6EE Warm Limestone
+  const cSurface: [number, number, number] = [255, 255, 255];
+  const cMuted: [number, number, number] = [92, 102, 114];
+  const cLightText: [number, number, number] = [132, 142, 154];
+  const cBorder: [number, number, number] = [223, 216, 203];
+  const cSuccess: [number, number, number] = [18, 108, 52]; // #126C34 Deep Sage
+  const cDanger: [number, number, number] = [185, 28, 28];
+  const cTrack: [number, number, number] = [235, 229, 218];
 
-  let y = margin + 4;
+  let y = 38;
 
-  // ── Header Bar ────────────────────────────────────────────────
-  // Title & Wordmark
+  // ── Editorial Masthead & Vector Crest ─────────────────────────
+  // Minimal geometric emblem
+  doc.setFillColor(cNavy[0], cNavy[1], cNavy[2]);
+  doc.roundedRect(margin, y - 2, 28, 28, 6, 6, 'F');
+  doc.setFillColor(cTerra[0], cTerra[1], cTerra[2]);
+  doc.roundedRect(margin + 7, y + 5, 14, 14, 3, 3, 'F');
+  doc.setFillColor(cIvory[0], cIvory[1], cIvory[2]);
+  doc.roundedRect(margin + 11, y + 9, 6, 6, 1.5, 1.5, 'F');
+
+  // Wordmark + subtitle
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-  doc.text('SPENDDECK', margin, y);
+  doc.setFontSize(21);
+  doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
+  doc.text('SpendDeck', margin + 38, y + 13);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(cTerra[0], cTerra[1], cTerra[2]);
+  doc.text('PERSONAL TREASURY & LEDGER STATEMENT', margin + 38, y + 25);
+
+  // Right Statement Period & Account Metadata
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(cLightText[0], cLightText[1], cLightText[2]);
+  doc.text('STATEMENT PERIOD', pageWidth - margin, y + 1, { align: 'right' });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12.5);
+  doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
+  doc.text(monthName, pageWidth - margin, y + 15, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
+  doc.setFontSize(8.5);
   doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
-  doc.text('Personal Treasury & Ledger Statement', margin, y + 14);
-
-  // Right Header: Date & Metadata
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-  doc.text(monthName, pageWidth - margin, y, { align: 'right' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
-  doc.text(`Account: ${userDisplayName} (${householdName})`, pageWidth - margin, y + 14, { align: 'right' });
-  doc.text(`Generated: ${format(new Date(), 'PPpp')}`, pageWidth - margin, y + 26, { align: 'right' });
+  doc.text(
+    `${userDisplayName} • ${householdName}  |  Generated ${format(new Date(), 'dd MMM yyyy, h:mm a')}`,
+    pageWidth - margin,
+    y + 28,
+    { align: 'right' }
+  );
 
   y += 42;
 
-  // ── Divider ───────────────────────────────────────────────────
+  // Clean structural hairline rule
   doc.setDrawColor(cBorder[0], cBorder[1], cBorder[2]);
   doc.setLineWidth(1);
   doc.line(margin, y, pageWidth - margin, y);
-  y += 20;
+  y += 18;
 
-  // ── Executive KPI Summary Tiles ───────────────────────────────
+  // ── Executive KPI Summary Tiles (4 Riviera Cards) ─────────────
   const tileCount = 4;
-  const tileGap = 12;
+  const tileGap = 10;
   const tileWidth = (contentWidth - tileGap * (tileCount - 1)) / tileCount;
-  const tileHeight = 56;
+  const tileHeight = 64;
 
-  const kpis = [
+  const avgOutflow = expenseOnlyCount > 0 ? totalSpent / expenseOnlyCount : 0;
+  const kpis: Array<{
+    label: string;
+    value: string;
+    subtext: string;
+    color: [number, number, number];
+    accent: [number, number, number];
+  }> = [
     {
       label: 'TOTAL INCOME',
-      value: `INR ${monthlyIncome.toLocaleString('en-IN')}`,
-      color: cSuccess,
+      value: formatInr(monthlyIncome),
+      subtext: budgetAmount > 0 ? `Budget Cap: ${formatInr(budgetAmount)}` : 'Recorded inflow',
+      color: monthlyIncome > 0 ? cSuccess : cNavy,
+      accent: cSuccess,
     },
     {
       label: 'TOTAL EXPENSES',
-      value: `INR ${totalSpent.toLocaleString('en-IN')}`,
-      color: cDark,
+      value: formatInr(totalSpent),
+      subtext: `${expenseOnlyCount} txns • Avg ${formatInr(Math.round(avgOutflow))}`,
+      color: cNavy,
+      accent: cTerra,
     },
     {
       label: balance >= 0 ? 'NET SAVINGS' : 'NET OVERAGE',
-      value: `${balance >= 0 ? '+' : '-'}INR ${Math.abs(balance).toLocaleString('en-IN')}`,
+      value: `${balance >= 0 ? '+' : '-'}${formatInr(balance)}`,
+      subtext:
+        budgetAmount > 0
+          ? `${Math.min(999, Math.round((totalSpent / budgetAmount) * 100))}% of budget used`
+          : balance >= 0
+            ? 'Surplus position'
+            : 'Exceeded budget',
       color: balance >= 0 ? cSuccess : cDanger,
+      accent: balance >= 0 ? cSuccess : cDanger,
     },
     {
       label: 'HEALTH INDEX',
@@ -176,78 +262,132 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
         resolvedHealth && resolvedHealth.hasData
           ? `${resolvedHealth.score}/100 (${resolvedHealth.grade})`
           : 'Unrated',
-      color: cAccent,
+      subtext:
+        resolvedHealth && resolvedHealth.hasData
+          ? `${resolvedHealth.tier} Tier`
+          : 'Awaiting entries',
+      color: cTerra,
+      accent: cNavy,
     },
   ];
 
   kpis.forEach((kpi, idx) => {
     const x = margin + idx * (tileWidth + tileGap);
 
-    // Card background
-    doc.setFillColor(cCardBg[0], cCardBg[1], cCardBg[2]);
+    // Card background + crisp hairline border
+    doc.setFillColor(cIvory[0], cIvory[1], cIvory[2]);
     doc.roundedRect(x, y, tileWidth, tileHeight, 6, 6, 'F');
     doc.setDrawColor(cBorder[0], cBorder[1], cBorder[2]);
+    doc.setLineWidth(0.75);
     doc.roundedRect(x, y, tileWidth, tileHeight, 6, 6, 'S');
+
+    // Left vertical accent pill
+    doc.setFillColor(kpi.accent[0], kpi.accent[1], kpi.accent[2]);
+    doc.roundedRect(x, y + 10, 3, tileHeight - 20, 1.5, 1.5, 'F');
 
     // Label
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
+    doc.setFontSize(7.5);
     doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
-    doc.text(kpi.label, x + 8, y + 18);
+    doc.text(kpi.label, x + 10, y + 17);
 
     // Value
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(kpi.color[0], kpi.color[1], kpi.color[2]);
-    doc.text(kpi.value, x + 8, y + 38);
+    doc.text(kpi.value, x + 10, y + 36);
+
+    // Subtext context
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(cLightText[0], cLightText[1], cLightText[2]);
+    doc.text(kpi.subtext, x + 10, y + 52);
   });
 
-  y += tileHeight + 24;
+  y += tileHeight + 20;
 
-  // ── Section 1: Financial Health Calculus Diagnosis (if available) ─
+  // ── Section 1: Executive Financial Health Diagnosis Card ─────
+  const hasHealth = Boolean(resolvedHealth && resolvedHealth.hasData);
   if (resolvedHealth && resolvedHealth.hasData) {
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
-    doc.setTextColor(cDark[0], cDark[1], cDark[2]);
+    doc.setFontSize(12);
+    doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
     doc.text('1. Deterministic Financial Health Diagnosis', margin, y);
-    y += 14;
+    y += 10;
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
-    doc.text(
-      `Health Tier: ${resolvedHealth.tier} | Pacing Velocity: ${resolvedHealth.mathematicalFactors.velocityFactor.toFixed(2)}x allowable burn | Discretionary Balance: ${((1 - resolvedHealth.mathematicalFactors.essentialRatio) * 100).toFixed(0)}%`,
-      margin,
-      y
+    const splitRecommendation = doc.splitTextToSize(
+      `Advisory: ${resolvedHealth.recommendation}`,
+      contentWidth - 26
     );
-    y += 14;
+    const boxHeight = 52 + splitRecommendation.length * 11;
 
+    // Warm container card
+    doc.setFillColor(cSurface[0], cSurface[1], cSurface[2]);
+    doc.roundedRect(margin, y, contentWidth, boxHeight, 6, 6, 'F');
+    doc.setDrawColor(cBorder[0], cBorder[1], cBorder[2]);
+    doc.setLineWidth(0.75);
+    doc.roundedRect(margin, y, contentWidth, boxHeight, 6, 6, 'S');
+
+    // Accent indicator bar inside box
+    doc.setFillColor(cNavy[0], cNavy[1], cNavy[2]);
+    doc.roundedRect(margin, y + 8, 3, boxHeight - 16, 1.5, 1.5, 'F');
+
+    // Score bar track + fill
+    const barX = margin + 14;
+    const barY = y + 14;
+    const barW = 140;
+    const barH = 6;
+    doc.setFillColor(cTrack[0], cTrack[1], cTrack[2]);
+    doc.roundedRect(barX, barY, barW, barH, 3, 3, 'F');
+
+    const scoreRatio = Math.max(0.04, Math.min(1, resolvedHealth.score / 100));
+    const barFillColor =
+      resolvedHealth.score >= 75 ? cSuccess : resolvedHealth.score >= 50 ? cTerra : cDanger;
+    doc.setFillColor(barFillColor[0], barFillColor[1], barFillColor[2]);
+    doc.roundedRect(barX, barY, barW * scoreRatio, barH, 3, 3, 'F');
+
+    // Telemetry line next to gauge
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
+    doc.text(
+      `Score ${resolvedHealth.score}/100 (${resolvedHealth.grade}) • ${resolvedHealth.tier}`,
+      barX + barW + 10,
+      barY + 5.5
+    );
+
+    // Secondary metrics strip
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
+    const discretionaryPct = ((1 - resolvedHealth.mathematicalFactors.essentialRatio) * 100).toFixed(0);
+    doc.text(
+      `Burn Velocity: ${resolvedHealth.mathematicalFactors.velocityFactor.toFixed(2)}x allowable   •   Discretionary Share: ${discretionaryPct}%   •   Peak Day: ${peakDayLabel}${peakDayAmount > 0 ? ` (${formatInr(peakDayAmount)})` : ''}`,
+      barX,
+      y + 34
+    );
+
+    // Recommendation copy
     doc.setFont('helvetica', 'italic');
-    doc.setFontSize(9);
-    doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-    const splitRecommendation = doc.splitTextToSize(`Advisory: ${resolvedHealth.recommendation}`, contentWidth);
-    doc.text(splitRecommendation, margin, y);
-    y += splitRecommendation.length * 11 + 16;
+    doc.setFontSize(8.5);
+    doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
+    doc.text(splitRecommendation, barX, y + 48);
+
+    y += boxHeight + 20;
   }
 
-  const activeLedgerExpenses = [...expenses]
-    .filter((e) => !e.isDeleted)
-    .sort((a, b) => getExpenseTimeMs(b) - getExpenseTimeMs(a));
+  const sectionNumber = hasHealth ? 3 : 2;
+  const catSectionTitle = hasHealth
+    ? '2. Category Spending Breakdown'
+    : '1. Category Spending Breakdown';
 
-  const sectionNumber = resolvedHealth && resolvedHealth.hasData ? 3 : 2;
-  const catSectionTitle =
-    resolvedHealth && resolvedHealth.hasData
-      ? '2. Category Spending Breakdown'
-      : '1. Category Spending Breakdown';
-
-  // ── Category Breakdown Table ──────────────────────────────────
+  // ── Category Breakdown Table with Inline Share Bars ───────────
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.setTextColor(cDark[0], cDark[1], cDark[2]);
+  doc.setFontSize(12);
+  doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
   doc.text(catSectionTitle, margin, y);
   y += 10;
 
-  // Aggregate Category Totals
   const catTotals: Record<string, { total: number; count: number }> = {};
   activeLedgerExpenses.forEach((e) => {
     if (e.type !== 'income') {
@@ -257,19 +397,17 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     }
   });
 
-  const sortedCatRows = Object.entries(catTotals)
-    .sort((a, b) => b[1].total - a[1].total)
-    .map(([catId, data]) => {
-      const cat = categoriesMap.get(catId);
-      const name = cat?.name || 'Miscellaneous';
-      const pct = totalSpent > 0 ? ((data.total / totalSpent) * 100).toFixed(1) + '%' : '0%';
-      return [
-        name,
-        data.count.toString(),
-        pct,
-        `INR ${data.total.toLocaleString('en-IN')}`,
-      ];
-    });
+  const sortedCatEntries = Object.entries(catTotals).sort((a, b) => b[1].total - a[1].total);
+  const catSharePcts = sortedCatEntries.map(([, item]) =>
+    totalSpent > 0 ? (item.total / totalSpent) * 100 : 0
+  );
+
+  const sortedCatRows = sortedCatEntries.map(([catId, item], idx) => {
+    const cat = categoriesMap.get(catId);
+    const name = cat?.name || 'Miscellaneous';
+    const pctStr = `${catSharePcts[idx].toFixed(1)}%`;
+    return [name, item.count.toString(), pctStr, formatInr(item.total)];
+  });
 
   if (sortedCatRows.length === 0) {
     sortedCatRows.push(['No expenses logged this period', '0', '0%', 'INR 0']);
@@ -277,25 +415,52 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
 
   autoTable(doc, {
     startY: y,
-    margin: { left: margin, right: margin },
+    margin: { left: margin, right: margin, top: 44, bottom: 44 },
     head: [['Category', 'Transactions', 'Share of Total', 'Total Outflow']],
     body: sortedCatRows,
     theme: 'grid',
     headStyles: {
-      fillColor: [30, 41, 59],
+      fillColor: cNavy,
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 9,
+      fontSize: 8.5,
+      cellPadding: 6,
     },
     bodyStyles: {
       fontSize: 8.5,
-      textColor: [51, 65, 85],
+      textColor: [40, 50, 62],
+      cellPadding: 6,
+      lineColor: cBorder,
+    },
+    alternateRowStyles: {
+      fillColor: cIvory,
     },
     columnStyles: {
-      0: { cellWidth: 'auto' },
-      1: { halign: 'center', cellWidth: 80 },
-      2: { halign: 'center', cellWidth: 90 },
-      3: { halign: 'right', cellWidth: 100, fontStyle: 'bold' },
+      0: { cellWidth: 'auto', fontStyle: 'bold' },
+      1: { halign: 'center', cellWidth: 72 },
+      2: { halign: 'right', cellWidth: 112 },
+      3: { halign: 'right', cellWidth: 96, fontStyle: 'bold', textColor: cNavy },
+    },
+    didDrawCell: (hookData) => {
+      if (
+        hookData.section === 'body' &&
+        hookData.column.index === 2 &&
+        sortedCatEntries.length > 0
+      ) {
+        const pct = catSharePcts[hookData.row.index] ?? 0;
+        const barW = 46;
+        const barH = 4.5;
+        const bx = hookData.cell.x + 8;
+        const by = hookData.cell.y + hookData.cell.height / 2 - barH / 2;
+
+        doc.setFillColor(cTrack[0], cTrack[1], cTrack[2]);
+        doc.roundedRect(bx, by, barW, barH, 2, 2, 'F');
+
+        if (pct > 0) {
+          doc.setFillColor(cTerra[0], cTerra[1], cTerra[2]);
+          doc.roundedRect(bx, by, Math.max(3, (barW * Math.min(100, pct)) / 100), barH, 2, 2, 'F');
+        }
+      }
     },
   });
 
@@ -304,18 +469,18 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     internal: { getNumberOfPages: () => number };
   };
   const finalCatY = docExt.lastAutoTable?.finalY || y + 100;
-  y = finalCatY + 24;
+  y = finalCatY + 22;
 
   // Check page height for complete ledger section
-  if (y + 120 > pageHeight) {
+  if (y + 110 > pageHeight - 44) {
     doc.addPage();
-    y = margin;
+    y = 48;
   }
 
   // ── Complete Transaction / Expense Ledger (ALL Records) ─────────
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.setTextColor(cDark[0], cDark[1], cDark[2]);
+  doc.setFontSize(12);
+  doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
   doc.text(
     `${sectionNumber}. Complete Expense Ledger (${activeLedgerExpenses.length} ${
       activeLedgerExpenses.length === 1 ? 'Transaction' : 'Transactions'
@@ -325,61 +490,119 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   );
   y += 10;
 
-  const ledgerRows = activeLedgerExpenses.map((e) => {
+  const rowIsIncome: boolean[] = [];
+  const ledgerRows: string[][] = activeLedgerExpenses.map((e) => {
     const cat = categoriesMap.get(e.categoryId);
     const ms = getExpenseTimeMs(e);
     const dateStr = ms ? format(new Date(ms), 'dd MMM yyyy') : 'N/A';
     const isIncome = e.type === 'income';
+    rowIsIncome.push(isIncome);
     return [
       dateStr,
       cat?.name || 'General',
       e.note || 'No description provided',
-      `${isIncome ? '+' : ''}INR ${e.amount.toLocaleString('en-IN')}`,
+      formatAccountMode(e.accountId, accountsMap),
+      `${isIncome ? '+' : ''}${formatInr(e.amount)}`,
     ];
   });
 
-  if (ledgerRows.length === 0) {
-    ledgerRows.push(['-', 'No Records', 'Zero expense records for this statement period', 'INR 0']);
+  const hasLedgerRows = ledgerRows.length > 0;
+  if (hasLedgerRows) {
+    ledgerRows.push([
+      'TOTAL',
+      `${activeLedgerExpenses.length} items`,
+      monthlyIncome > 0
+        ? `Income: ${formatInr(monthlyIncome)}  •  Expenses: ${formatInr(totalSpent)}`
+        : 'All expenses shown for statement period',
+      '',
+      formatInr(totalSpent),
+    ]);
+  } else {
+    ledgerRows.push(['-', 'No Records', 'Zero expense records for this statement period', '-', 'INR 0']);
   }
+
+  const totalRowIdx = hasLedgerRows ? ledgerRows.length - 1 : -1;
 
   autoTable(doc, {
     startY: y,
-    margin: { left: margin, right: margin, bottom: 38 },
+    margin: { left: margin, right: margin, top: 44, bottom: 44 },
     showHead: 'everyPage',
-    head: [['Date', 'Category', 'Description / Note', 'Amount']],
+    rowPageBreak: 'avoid',
+    head: [['Date', 'Category', 'Description / Note', 'Mode', 'Amount']],
     body: ledgerRows,
     theme: 'striped',
     headStyles: {
-      fillColor: [30, 41, 59], // Match executive slate table header cleanly
+      fillColor: cNavy,
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 9,
+      fontSize: 8.5,
+      cellPadding: 6,
     },
     bodyStyles: {
-      fontSize: 8.5,
-      textColor: [51, 65, 85],
+      fontSize: 8.2,
+      textColor: [40, 50, 62],
+      cellPadding: 5.5,
+    },
+    alternateRowStyles: {
+      fillColor: cIvory,
     },
     columnStyles: {
-      0: { cellWidth: 85 },
-      1: { cellWidth: 100 },
+      0: { cellWidth: 72 },
+      1: { cellWidth: 86 },
       2: { cellWidth: 'auto' },
-      3: { halign: 'right', cellWidth: 90, fontStyle: 'bold' },
+      3: { cellWidth: 54, halign: 'center' },
+      4: { halign: 'right', cellWidth: 84, fontStyle: 'bold' },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section !== 'body') return;
+
+      if (hookData.row.index === totalRowIdx) {
+        hookData.cell.styles.fillColor = cTrack;
+        hookData.cell.styles.textColor = cNavy;
+        hookData.cell.styles.fontStyle = 'bold';
+        return;
+      }
+
+      if (hookData.column.index === 4) {
+        hookData.cell.styles.textColor = rowIsIncome[hookData.row.index] ? cSuccess : cNavy;
+      }
     },
   });
 
-  // ── Footer ────────────────────────────────────────────────────
+  // ── Running Header (Pages 2+) & Editorial Footer (All Pages) ───
   const pageCount = docExt.internal.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+
+    if (i > 1) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
+      doc.text('SpendDeck  •  Ledger Statement Continuation', margin, 24);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
+      doc.text(monthName, pageWidth - margin, 24, { align: 'right' });
+      doc.setDrawColor(cBorder[0], cBorder[1], cBorder[2]);
+      doc.setLineWidth(0.6);
+      doc.line(margin, 32, pageWidth - margin, 32);
+    }
+
+    doc.setDrawColor(cBorder[0], cBorder[1], cBorder[2]);
+    doc.setLineWidth(0.6);
+    doc.line(margin, pageHeight - 32, pageWidth - margin, pageHeight - 32);
+
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7.8);
     doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
     doc.text(
-      'SpendDeck Personal Treasury • 100% Deterministic Mathematical Ledger • Certified Authentic',
+      `SpendDeck Personal Treasury  •  ${userDisplayName} (${householdName})`,
       margin,
-      pageHeight - 20
+      pageHeight - 18
     );
-    doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 20, { align: 'right' });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
+    doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 18, { align: 'right' });
   }
 
   // Trigger browser download
