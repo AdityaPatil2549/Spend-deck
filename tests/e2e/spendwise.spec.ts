@@ -358,11 +358,14 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
   test('Contender B: Budgets Control Center merges limits & progress bars and redirects legacy routes', async ({ page }) => {
     await enterGuestDemo(page);
 
-    // /custom redirects to /transactions?date=custom with Activity heading
+    // /custom redirects to /transactions?date=custom with Activity heading and month tabs (no count strip)
     await page.goto('/custom');
     await page.waitForURL('**/transactions**date=custom**', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
     await expect(page.getByTestId('transactions-filters-panel')).toBeVisible();
+    await expect(page.getByTestId('activity-count-summary')).toHaveCount(0);
+    await expect(page.getByTestId('activity-month-tab-all')).toBeVisible();
+    await expect(page.getByTestId('activity-select-month-trigger')).toBeVisible();
 
     // /settings/limits redirects to /expenses?edit=limits with editor open
     await page.goto('/settings/limits');

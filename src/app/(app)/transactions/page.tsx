@@ -25,7 +25,7 @@ import {
   endOfMonth,
 } from 'date-fns';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
-import { formatCurrency } from '@/lib/utils';
+import { MonthTimelineSelector } from '@/components/shared/MonthTimelineSelector';
 import { downloadCsvFile } from '@/lib/export/csvExport';
 import { normalizeAccounts } from '@/lib/accounts/normalize';
 import { CURRENCY_SYMBOL } from '@/config/constants';
@@ -89,6 +89,8 @@ function TransactionsContent() {
   const rawQuick = searchParams.get('quick');
   const initialQuick: 'all' | 'upi' | 'cash' | 'high' =
     rawQuick === 'upi' || rawQuick === 'cash' || rawQuick === 'high' ? rawQuick : 'all';
+  const rawMonth = searchParams.get('month') || '';
+  const initialMonthFilter = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : 'all';
 
   const [search, setSearch] = useState(initialSearch);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
@@ -102,6 +104,7 @@ function TransactionsContent() {
   const [selectedTag, setSelectedTag] = useState(initialTag);
   const [sortBy, setSortBy] = useState<ExpenseSortOrder>(initialSort);
   const [quickFilter, setQuickFilter] = useState<'all' | 'upi' | 'cash' | 'high'>(initialQuick);
+  const [monthFilter, setMonthFilter] = useState<string>(initialMonthFilter);
 
   const activeAdvancedCount =
     (selectedCategory !== 'all' ? 1 : 0) +
@@ -115,7 +118,7 @@ function TransactionsContent() {
   const [showFilters, setShowFilters] = useState(activeAdvancedCount > 0);
 
   const isFiltered = Boolean(
-    search.trim() || quickFilter !== 'all' || activeAdvancedCount > 0
+    search.trim() || quickFilter !== 'all' || monthFilter !== 'all' || activeAdvancedCount > 0
   );
 
   const handleClearFilters = () => {
@@ -131,6 +134,21 @@ function TransactionsContent() {
     setSelectedTag('all');
     setSortBy('newest');
     setQuickFilter('all');
+    setMonthFilter('all');
+  };
+
+  const handleMonthTabChange = (nextMonth: string) => {
+    setMonthFilter(nextMonth);
+    if (nextMonth !== 'all') {
+      if (!loadedMonths.includes(nextMonth)) {
+        addLoadedMonth(nextMonth);
+      }
+      if (datePreset !== 'all') {
+        setDatePreset('all');
+        setFromDate('');
+        setToDate('');
+      }
+    }
   };
 
   const [extraLoadedCount, setExtraLoadedCount] = useState(0);
@@ -177,6 +195,7 @@ function TransactionsContent() {
       if (selectedTag !== 'all') params.set('tag', selectedTag);
       if (sortBy !== 'newest') params.set('sort', sortBy);
       if (quickFilter !== 'all') params.set('quick', quickFilter);
+      if (monthFilter !== 'all') params.set('month', monthFilter);
 
       const queryString = params.toString();
       const targetUrl = queryString ? `${pathname}?${queryString}` : pathname;
@@ -197,6 +216,7 @@ function TransactionsContent() {
     selectedTag,
     sortBy,
     quickFilter,
+    monthFilter,
     pathname,
     router,
   ]);
@@ -234,6 +254,13 @@ function TransactionsContent() {
     }
     return months;
   }, [datePreset, fromDate, toDate]);
+
+  useEffect(() => {
+    if (!householdId) return;
+    if (monthFilter !== 'all' && !loadedMonths.includes(monthFilter)) {
+      addLoadedMonth(monthFilter);
+    }
+  }, [householdId, monthFilter, loadedMonths, addLoadedMonth]);
 
   useEffect(() => {
     if (!householdId || customRangeMonths.length === 0) return;
@@ -291,6 +318,10 @@ function TransactionsContent() {
 
     const filtered = expenses.filter((e) => {
       if (e.isDeleted) return false;
+
+      if (monthFilter !== 'all' && e.month !== monthFilter) {
+        return false;
+      }
 
       // 1. Text Search (note or amount)
       if (
@@ -375,6 +406,7 @@ function TransactionsContent() {
     maxAmount,
     selectedTag,
     quickFilter,
+    monthFilter,
     sortBy,
     accountTypeMap,
   ]);
@@ -403,6 +435,7 @@ function TransactionsContent() {
     datePreset === 'lastMonth';
 
   const canLoadOlderMonths =
+    monthFilter === 'all' &&
     !isDateWindowFixed &&
     !(datePreset === 'custom' && fromDate && oldestLoadedMonth <= fromDate.slice(0, 7));
 
@@ -468,23 +501,6 @@ function TransactionsContent() {
       setIsLoadingMore(true);
     }
   };
-
-  const filteredSummary = useMemo(() => {
-    let spentPaise = 0;
-    let incomePaise = 0;
-    for (const e of filteredExpenses) {
-      const amtPaise = Math.round(e.amount * 100);
-      if (e.type === 'income') {
-        incomePaise += amtPaise;
-      } else {
-        spentPaise += amtPaise;
-      }
-    }
-    return {
-      spent: spentPaise / 100,
-      income: incomePaise / 100,
-    };
-  }, [filteredExpenses]);
 
   const handleExportFilteredCSV = () => {
     if (filteredExpenses.length === 0) return;
@@ -650,46 +666,16 @@ function TransactionsContent() {
           </button>
         </div>
 
-        {/* Live Filter Count & Subtotal Indicator */}
-        <div className="mt-3 px-3.5 py-2 rounded-xl bg-theme-surface/50 border border-theme-border/40 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-theme-secondary" data-testid="activity-count-summary">
-            Showing{' '}
-            <strong className="text-theme-primary font-semibold">
-              {visibleExpenses.length}
-            </strong>
-            {(hasMoreLoaded || (Boolean(nextOlderMonth) && canLoadOlderMonths)) && (
-              <>
-                {' '}
-                of{' '}
-                <strong className="text-theme-primary font-semibold">
-                  {filteredExpenses.length}
-                  {nextOlderMonth && canLoadOlderMonths ? '+' : ''}
-                </strong>
-              </>
-            )}{' '}
-            transaction{visibleExpenses.length !== 1 ? 's' : ''}
-          </span>
-          <div className="flex items-center gap-3 font-mono tabular-nums">
-            {txType !== 'income' && (
-              <span className="text-theme-secondary">
-                Spent:{' '}
-                <strong className="text-theme-primary font-bold">
-                  {formatCurrency(filteredSummary.spent)}
-                </strong>
-              </span>
-            )}
-            {(txType === 'income' ||
-              (txType === 'all' &&
-                (filteredSummary.income > 0 || datePreset === 'custom'))) && (
-              <span className="text-theme-secondary">
-                Income:{' '}
-                <strong className="text-theme-positive font-bold">
-                  +{formatCurrency(filteredSummary.income)}
-                </strong>
-              </span>
-            )}
-          </div>
-        </div>
+        {/* Month-wise Sorting Strip (matches Budgets selector) */}
+        <MonthTimelineSelector
+          value={monthFilter}
+          onChange={handleMonthTabChange}
+          householdId={householdId}
+          showAllTab
+          allTabLabel="All"
+          testIdPrefix="activity"
+          className="mt-3.5"
+        />
 
         {/* Filters Panel */}
         {showFilters && (
@@ -750,7 +736,13 @@ function TransactionsContent() {
                 </span>
                 <AnimatedSelect
                   value={datePreset}
-                  onChange={(val) => setDatePreset(val as DateRangePreset)}
+                  onChange={(val) => {
+                    const next = val as DateRangePreset;
+                    setDatePreset(next);
+                    if (next !== 'all') {
+                      setMonthFilter('all');
+                    }
+                  }}
                   options={[
                     { label: 'All Loaded Dates', value: 'all' },
                     { label: 'Today', value: 'today' },
