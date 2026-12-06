@@ -9,13 +9,11 @@ import {
   SlidersHorizontal,
   Hash,
   DownloadSimple as Download,
-  CalendarBlank as CalendarRange,
   Palette,
   ArrowRight,
   Target,
   UsersThree as Users,
   DeviceMobile as Smartphone,
-  Wallet,
   X,
 } from '@phosphor-icons/react/dist/ssr';
 import { useStore } from '@/store';
@@ -212,14 +210,14 @@ export default function MoreToolsPage() {
       iconBg: 'bg-theme-warning/10'
     },
     {
-      title: 'Budget Limits',
-      description: 'Set your overall monthly budget and per-category spend caps.',
-      href: '/settings/limits',
+      title: 'Budgets & Limits',
+      description: 'Set your monthly cap, tune category limits, and monitor spending pace.',
+      href: '/expenses',
       icon: SlidersHorizontal,
       badge: 'Limits',
       iconColor: 'text-theme-danger',
       iconBg: 'bg-theme-danger/10',
-      stat: `${formatCurrency(budget?.budgetAmount || 0)} Total Budget`
+      stat: `${formatCurrency(budget?.budgetAmount || 0)} Monthly Limit`
     }
   ];
 
@@ -237,22 +235,6 @@ export default function MoreToolsPage() {
       description: 'Export all your spending history to Excel spreadsheets, CSVs, or print-ready PDF.',
       href: '/settings/export',
       icon: Download,
-      iconColor: 'text-theme-accent',
-      iconBg: 'bg-theme-accent/10'
-    },
-    {
-      title: 'Custom Date Range',
-      description: 'Filter and inspect financial transactions across any custom date interval.',
-      href: '/custom',
-      icon: CalendarRange,
-      iconColor: 'text-theme-accent',
-      iconBg: 'bg-theme-accent/10'
-    },
-    {
-      title: 'Budget Overview',
-      description: 'Monthly summary KPIs, category pacing, and cycle breakdowns.',
-      href: '/expenses',
-      icon: Wallet,
       iconColor: 'text-theme-accent',
       iconBg: 'bg-theme-accent/10'
     },
@@ -345,7 +327,7 @@ export default function MoreToolsPage() {
             ))}
           </div>
           {/* Desktop Bento Grid (>= 768px, unchanged) */}
-          <div className="hidden md:grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="hidden md:grid sm:grid-cols-3 gap-3.5">
             {SECONDARY_TOOLS.map((tool) => (
               <ToolCard key={tool.title} {...tool} />
             ))}

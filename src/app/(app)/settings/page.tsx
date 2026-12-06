@@ -181,7 +181,7 @@ export default function SettingsPage() {
 
             <button
               type="button"
-              onClick={() => router.push('/settings/limits')}
+              onClick={() => router.push('/expenses?edit=limits')}
               className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-3.5 text-theme-primary">

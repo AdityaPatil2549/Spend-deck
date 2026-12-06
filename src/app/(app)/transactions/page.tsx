@@ -469,19 +469,22 @@ function TransactionsContent() {
     }
   };
 
-  const visibleTotal = useMemo(() => {
-    let paise = 0;
-    for (const e of visibleExpenses) {
-      if (txType === 'income') {
-        if (e.type === 'income') {
-          paise += Math.round(e.amount * 100);
-        }
-      } else if (e.type !== 'income') {
-        paise += Math.round(e.amount * 100);
+  const filteredSummary = useMemo(() => {
+    let spentPaise = 0;
+    let incomePaise = 0;
+    for (const e of filteredExpenses) {
+      const amtPaise = Math.round(e.amount * 100);
+      if (e.type === 'income') {
+        incomePaise += amtPaise;
+      } else {
+        spentPaise += amtPaise;
       }
     }
-    return paise / 100;
-  }, [visibleExpenses, txType]);
+    return {
+      spent: spentPaise / 100,
+      income: incomePaise / 100,
+    };
+  }, [filteredExpenses]);
 
   const handleExportFilteredCSV = () => {
     if (filteredExpenses.length === 0) return;
@@ -507,8 +510,8 @@ function TransactionsContent() {
     return (
       <div className="w-full space-y-6">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-theme-primary tracking-tight mb-4">
-            Transactions
+          <h1 className="text-xl md:text-3xl font-semibold text-theme-primary tracking-tight font-sans mb-4">
+            Activity
           </h1>
           <div className="h-12 w-full rounded-xl bg-theme-surface/50 border border-theme-border/30 animate-pulse" />
         </div>
@@ -524,10 +527,10 @@ function TransactionsContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 md:gap-4 mb-3 md:mb-4">
           <div>
             <h1 className="text-xl md:text-3xl font-semibold text-theme-primary tracking-tight font-sans">
-              Transactions
+              Activity
             </h1>
             <p className="hidden md:block text-sm text-theme-secondary mt-0.5">
-              All recorded expenses, income entries, categories, and payment accounts.
+              Search, filter by custom dates, and review all recorded transactions.
             </p>
           </div>
 
@@ -648,7 +651,7 @@ function TransactionsContent() {
         </div>
 
         {/* Live Filter Count & Subtotal Indicator */}
-        <div className="mt-3 px-3.5 py-2 rounded-xl bg-theme-surface/50 border border-theme-border/40 flex items-center justify-between text-xs">
+        <div className="mt-3 px-3.5 py-2 rounded-xl bg-theme-surface/50 border border-theme-border/40 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-theme-secondary" data-testid="activity-count-summary">
             Showing{' '}
             <strong className="text-theme-primary font-semibold">
@@ -666,12 +669,26 @@ function TransactionsContent() {
             )}{' '}
             transaction{visibleExpenses.length !== 1 ? 's' : ''}
           </span>
-          <span className="text-theme-secondary font-mono tabular-nums">
-            {txType === 'income' ? 'Income Total:' : 'Total:'}{' '}
-            <strong className="text-theme-primary font-bold">
-              {formatCurrency(visibleTotal)}
-            </strong>
-          </span>
+          <div className="flex items-center gap-3 font-mono tabular-nums">
+            {txType !== 'income' && (
+              <span className="text-theme-secondary">
+                Spent:{' '}
+                <strong className="text-theme-primary font-bold">
+                  {formatCurrency(filteredSummary.spent)}
+                </strong>
+              </span>
+            )}
+            {(txType === 'income' ||
+              (txType === 'all' &&
+                (filteredSummary.income > 0 || datePreset === 'custom'))) && (
+              <span className="text-theme-secondary">
+                Income:{' '}
+                <strong className="text-theme-positive font-bold">
+                  +{formatCurrency(filteredSummary.income)}
+                </strong>
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Filters Panel */}
@@ -936,8 +953,8 @@ export default function TransactionsPage() {
       fallback={
         <div className="w-full space-y-6">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-theme-primary tracking-tight mb-4">
-              Transactions Ledger
+            <h1 className="text-xl md:text-3xl font-semibold text-theme-primary tracking-tight font-sans mb-4">
+              Activity
             </h1>
             <div className="h-12 w-full rounded-xl bg-theme-surface/50 border border-theme-border/30 animate-pulse" />
           </div>

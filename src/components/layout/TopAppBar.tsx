@@ -277,7 +277,7 @@ export function TopAppBar() {
               icon: 'pie_chart',
               color: 'text-amber-500 bg-amber-500/10',
               isActionable: true,
-              actionUrl: '/settings/limits'
+              actionUrl: '/expenses?edit=limits'
             });
           }
         }

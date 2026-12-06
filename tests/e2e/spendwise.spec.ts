@@ -92,6 +92,14 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
       if (route === '/analytics') {
         await expect(page.locator('svg').first()).toBeVisible();
       }
+
+      if (route === '/expenses' || route === '/settings/limits') {
+        await expect(page.getByRole('heading', { name: 'Budgets', exact: true })).toBeVisible();
+      }
+
+      if (route === '/custom') {
+        await expect(page.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
+      }
     }
 
     expect(pageErrors).toEqual([]);
@@ -131,7 +139,7 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
 
     await enterGuestDemo(page);
 
-    for (const route of ['/dashboard', '/analytics', '/split', '/settings/limits', '/settings']) {
+    for (const route of ['/dashboard', '/analytics', '/expenses', '/transactions', '/split', '/settings']) {
       await page.goto(route);
       await page.waitForLoadState('domcontentloaded');
       await page.waitForTimeout(500);
@@ -345,5 +353,35 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     await page.waitForLoadState('domcontentloaded');
     await expect(page.getByRole('button', { name: /Auto Ride/i }).first()).toBeVisible();
     await expect(page.locator('body')).toContainText('45');
+  });
+
+  test('Contender B: Budgets Control Center merges limits & progress bars and redirects legacy routes', async ({ page }) => {
+    await enterGuestDemo(page);
+
+    // /custom redirects to /transactions?date=custom with Activity heading
+    await page.goto('/custom');
+    await page.waitForURL('**/transactions**date=custom**', { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
+    await expect(page.getByTestId('transactions-filters-panel')).toBeVisible();
+
+    // /settings/limits redirects to /expenses?edit=limits with editor open
+    await page.goto('/settings/limits');
+    await page.waitForURL('**/expenses?edit=limits', { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Budgets', exact: true })).toBeVisible();
+    await expect(page.getByTestId('overall-budget-editor')).toBeVisible();
+
+    // Adjust overall budget and a category cap directly inside Budgets
+    const overallInput = page.getByLabel('Overall monthly budget');
+    await overallInput.fill('12000');
+    const firstCapInput = page.locator('input[aria-label^="Monthly limit for "]').first();
+    await firstCapInput.fill('2500');
+
+    await page.getByRole('button', { name: /Save Budget & Category Limits/i }).click();
+    await expect(page.getByTestId('overall-budget-editor')).toHaveCount(0);
+    await expect(page.getByText('Monthly budget updated!').or(page.getByText('Budget & category limits updated!'))).toBeVisible();
+
+    // Overview shows progress bars and zero duplicate transaction feed
+    await expect(page.getByRole('progressbar').first()).toBeVisible();
+    await expect(page.getByPlaceholder('Search expenses...')).toHaveCount(0);
   });
 });

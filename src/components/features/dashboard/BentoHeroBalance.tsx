@@ -92,7 +92,7 @@ export const BentoHeroBalance: React.FC<BentoHeroBalanceProps> = ({
             </button>
           }
           items={[
-            { label: 'Adjust Budget Limits', icon: 'edit_note', href: '/settings/limits' },
+            { label: 'Adjust Budget Limits', icon: 'edit_note', href: '/expenses?edit=limits' },
             { label: 'Deep Spend Analytics', icon: 'analytics', href: '/analytics' },
             { label: 'Export Tax & Statement', icon: 'download', href: '/settings/export' },
           ]}
