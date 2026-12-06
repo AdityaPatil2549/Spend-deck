@@ -95,49 +95,6 @@
   }
 
   /* =========================================================================
-     THEME 3: WARM PAPER (Japanese Washi & Kinfolk Editorial — Light)
-     60% Linen Paper (#F6F0E4) • 30% Sumi Charcoal (#1C1917) • 10% Vermilion (#A22E0A)
-     ========================================================================= */
-  .atelier-paper {
-    --theme-base: 246 240 228;
-    --theme-surface: 252 249 242;
-    --theme-surface-hover: 239 231 216;
-    --theme-elevated: 236 227 211;
-    --theme-elevated-hover: 224 212 191;
-    --theme-border: 214 201 180;
-
-    --theme-font-sans: var(--font-work-sans);
-    --theme-font-display: var(--font-fraunces);
-    --theme-weight-body: 400;
-    --theme-weight-display: 600;
-    --theme-tracking-body: -0.005em;
-    --theme-tracking-display: -0.02em;
-    --theme-line-height-body: 1.55;
-    --theme-casing-display: none;
-    --theme-style-display: normal;
-    --theme-radius-card: 1rem;
-
-    --theme-primary: 28 25 23;
-    --theme-secondary: 87 78 69;
-    --theme-tertiary: 104 93 82;
-    --theme-accent: 162 46 10;
-    --theme-accent-hover: 138 38 8;
-    --theme-accent-light: 249 232 224;
-    --theme-on-accent: 255 255 255;
-    --theme-on-primary: 250 247 242;
-
-    --theme-positive: 18 108 52;
-    --theme-positive-light: 220 252 231;
-    --theme-warning: 148 66 5;
-    --theme-warning-light: 254 243 199;
-    --theme-danger: 168 22 22;
-    --theme-danger-light: 254 226 226;
-
-    --theme-white: 252 249 242;
-    --theme-inverse: 250 247 242;
-  }
-
-  /* =========================================================================
      THEME 4: NAVY ROSE (Savile Row Tailoring + Punk Silk Lining — Dark)
      60% Suit Wool Navy (#070E1E) • 30% Chalk White (#FFFFFF) • 10% Magenta (#FF3B8D)
      ========================================================================= */
@@ -350,49 +307,6 @@
 
     --theme-white: 13 40 30;
     --theme-inverse: 6 24 18;
-  }
-
-  /* =========================================================================
-     THEME 9: CLAY CREAM (Tuscan Farmhouse Pottery — Light)
-     60% Kiln Blush (#EFE5D8) • 30% Espresso (#2B1C14) • 10% Fired Sienna (#B33F1B)
-     ========================================================================= */
-  .earthy {
-    --theme-base: 239 229 216;
-    --theme-surface: 250 246 240;
-    --theme-surface-hover: 234 221 204;
-    --theme-elevated: 229 214 195;
-    --theme-elevated-hover: 215 196 172;
-    --theme-border: 203 183 158;
-
-    --theme-font-sans: var(--font-nunito);
-    --theme-font-display: var(--font-merriweather);
-    --theme-weight-body: 500;
-    --theme-weight-display: 700;
-    --theme-tracking-body: 0em;
-    --theme-tracking-display: -0.015em;
-    --theme-line-height-body: 1.55;
-    --theme-casing-display: none;
-    --theme-style-display: normal;
-    --theme-radius-card: 1.5rem;
-
-    --theme-primary: 43 28 20;
-    --theme-secondary: 92 68 56;
-    --theme-tertiary: 117 91 77;
-    --theme-accent: 179 63 27;
-    --theme-accent-hover: 148 50 19;
-    --theme-accent-light: 247 224 214;
-    --theme-on-accent: 255 255 255;
-    --theme-on-primary: 250 246 240;
-
-    --theme-positive: 21 128 61;
-    --theme-positive-light: 220 252 231;
-    --theme-warning: 161 98 7;
-    --theme-warning-light: 254 243 199;
-    --theme-danger: 185 28 28;
-    --theme-danger-light: 254 226 226;
-
-    --theme-white: 250 246 240;
-    --theme-inverse: 250 246 240;
   }
 
   /* =========================================================================
@@ -879,9 +793,7 @@
   :root,
   .porcelain,
   .light,
-  .atelier-paper,
   .riviera-maritime,
-  .earthy,
   .matcha,
   .sakura,
   .arctic {

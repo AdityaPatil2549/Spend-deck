@@ -21,6 +21,7 @@ import {
   ShieldCheck,
 } from '@phosphor-icons/react/dist/ssr';
 import { ThemeSelector } from '@/components/shared/ThemeSelector';
+import { THEME_CATALOG } from '@/lib/themes/catalog';
 import { QuickAddManager } from '@/components/features/settings/QuickAddManager';
 import { UserAvatar } from '@/components/shared/UserAvatar';
 import { resetAppTour } from '@/components/features/tour/AppTour';
@@ -102,7 +103,7 @@ export default function SettingsPage() {
                   Theme Studio
                 </h2>
                 <p className="text-xs text-theme-secondary">
-                  20 distinct personal styles with calibrated contrast, typography &amp; mood
+                  {THEME_CATALOG.length} distinct personal styles with calibrated contrast, typography &amp; mood
                 </p>
               </div>
             </div>

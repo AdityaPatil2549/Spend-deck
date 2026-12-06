@@ -68,20 +68,6 @@ export const THEME_CATALOG: ThemeDefinition[] = [
     pillClass: 'bg-[#38BDF8]/15 text-[#38BDF8]',
   },
   {
-    id: 'atelier-paper',
-    name: 'Warm Paper',
-    badge: 'Print Editorial',
-    isDark: false,
-    displayFont: 'Fraunces',
-    bodyFont: 'Work Sans',
-    radiusLabel: '14px Book',
-    ideology: 'Japanese hand-laid washi stationery paired with artisan vermilion ink seals.',
-    psychology: 'Warm cream slows knee-jerk reactions and encourages thoughtful reflection on spending.',
-    swatches: { base: '#F6F0E4', surface: '#FCF9F2', primary: '#1C1917', accent: '#A22E0A' },
-    iconKey: 'scroll',
-    pillClass: 'bg-[#A22E0A]/15 text-[#A22E0A]',
-  },
-  {
     id: 'savile-rebel',
     name: 'Navy Rose',
     badge: 'Tailored Bold',
@@ -150,20 +136,6 @@ export const THEME_CATALOG: ThemeDefinition[] = [
     swatches: { base: '#061812', surface: '#0D281E', primary: '#E6F7EE', accent: '#C084FC' },
     iconKey: 'flask',
     pillClass: 'bg-[#C084FC]/15 text-[#C084FC]',
-  },
-  {
-    id: 'earthy',
-    name: 'Clay Cream',
-    badge: 'Ceramic Studio',
-    isDark: false,
-    displayFont: 'Merriweather',
-    bodyFont: 'Nunito',
-    radiusLabel: '20px Organic',
-    ideology: 'Tuscan kiln-baked stoneware pottery with roasted espresso typography.',
-    psychology: 'Earthy ochre and soft rounded cards nurture patient, grounded budgeting habits.',
-    swatches: { base: '#EFE5D8', surface: '#FAF6F0', primary: '#2B1C14', accent: '#B33F1B' },
-    iconKey: 'sun',
-    pillClass: 'bg-[#B33F1B]/15 text-[#B33F1B]',
   },
   {
     id: 'matcha',
@@ -337,7 +309,7 @@ export function isLightTheme(themeId?: string): boolean {
 export function getThemeDefinition(themeId?: string): ThemeDefinition {
   return (
     THEME_CATALOG.find((t) => t.id === themeId) ??
-    THEME_CATALOG.find((t) => t.id === 'atelier-paper') ??
-    THEME_CATALOG[2]
+    THEME_CATALOG.find((t) => t.id === 'riviera-maritime') ??
+    THEME_CATALOG[0]
   );
 }

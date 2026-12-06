@@ -47,12 +47,12 @@ export default function LoginPage() {
     setMounted(true);
   }, []);
 
-  // True theme state across all 20 registered themes (default: Warm Paper light)
+  // True theme state across all registered themes (default: Riviera light)
   const isLight = mounted ? isLightTheme(resolvedTheme || theme) : true;
   const isDark = !isLight;
 
   const toggleTheme = () => {
-    setTheme(isDark ? 'atelier-paper' : 'forest');
+    setTheme(isDark ? 'riviera-maritime' : 'forest');
   };
   
   // Element Refs

@@ -83,19 +83,17 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <ThemeProvider 
           attribute="class" 
-          defaultTheme="atelier-paper" 
+          defaultTheme="riviera-maritime" 
           enableSystem={false}
           themes={[
             'light', 
             'dark', 
             'midnight',
-            'atelier-paper',
             'savile-rebel',
             'dune-terminal',
             'cyber-velocity',
             'riviera-maritime',
             'bio-alchemical',
-            'earthy', 
             'matcha', 
             'sakura', 
             'solaris', 

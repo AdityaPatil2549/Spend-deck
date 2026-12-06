@@ -28,6 +28,8 @@ import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useHaptic } from '@/hooks/useHaptic';
 import {
+  DARK_THEME_IDS,
+  LIGHT_THEME_IDS,
   THEME_CATALOG,
   type ThemeDefinition,
   getThemeDefinition,
@@ -103,9 +105,9 @@ export const ThemeSelector = () => {
         <div className="inline-flex items-center p-1 rounded-xl bg-theme-elevated/70 border border-theme-border/60 self-start">
           {(
             [
-              { id: 'all', label: 'All (20)' },
-              { id: 'light', label: 'Day (7)' },
-              { id: 'dark', label: 'Night (13)' },
+              { id: 'all', label: `All (${THEME_CATALOG.length})` },
+              { id: 'light', label: `Day (${LIGHT_THEME_IDS.size})` },
+              { id: 'dark', label: `Night (${DARK_THEME_IDS.size})` },
             ] as const
           ).map((tab) => (
             <button
