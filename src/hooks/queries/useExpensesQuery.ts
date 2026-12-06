@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { query, where, getDocs } from 'firebase/firestore';
 import { expensesColRef } from '@/lib/firebase/firestore';
-import { EXPENSES_PAGE_SIZE } from '@/config/constants';
+import { chunkMonths } from '@/lib/expenses/activityPagination';
 import type { ExpenseDocument } from '@/types/firestore';
 import { useStore } from '@/store';
 import { getExpensesQueryKey } from './keys';
@@ -23,24 +23,31 @@ export async function fetchExpenses(
     return useStore.getState().expenses;
   }
 
-  const uniqueMonths = Array.from(new Set(months)).sort().slice(0, 10);
-  if (uniqueMonths.length === 0) return [];
+  const monthChunks = chunkMonths(months);
+  if (monthChunks.length === 0) return [];
 
-  const q = query(
-    expensesColRef(householdId),
-    where('month', 'in', uniqueMonths)
+  const snapshots = await Promise.all(
+    monthChunks.map((chunk) =>
+      getDocs(query(expensesColRef(householdId), where('month', 'in', chunk)))
+    )
   );
 
-  const snap = await getDocs(q);
-  const expenses: ExpenseDocument[] = snap.docs.map((d) => ({
-    ...d.data(),
-    id: d.id,
-  } as ExpenseDocument));
+  const mergedById = new Map<string, ExpenseDocument>();
+  for (const snap of snapshots) {
+    for (const d of snap.docs) {
+      const expense = {
+        ...d.data(),
+        id: d.id,
+      } as ExpenseDocument;
+      if (!expense.isDeleted) {
+        mergedById.set(expense.id, expense);
+      }
+    }
+  }
 
-  return expenses
-    .filter((e) => !e.isDeleted)
-    .sort((a, b) => b.date.toMillis() - a.date.toMillis())
-    .slice(0, EXPENSES_PAGE_SIZE * uniqueMonths.length);
+  return Array.from(mergedById.values()).sort(
+    (a, b) => b.date.toMillis() - a.date.toMillis()
+  );
 }
 
 /**

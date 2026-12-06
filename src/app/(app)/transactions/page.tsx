@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useStore } from '@/store';
 import { ExpenseList, type ExpenseSortOrder } from '@/components/features/expenses/ExpenseList';
@@ -28,6 +28,13 @@ import { formatCurrency } from '@/lib/utils';
 import { downloadCsvFile } from '@/lib/export/csvExport';
 import { normalizeAccounts } from '@/lib/accounts/normalize';
 import { CURRENCY_SYMBOL } from '@/config/constants';
+import {
+  ACTIVITY_VIEW_MORE_STEP,
+  computeInitialActivityLimit,
+  findNextOlderExpenseMonth,
+  getLastTwoMonthKeys,
+  paginateActivityEntries,
+} from '@/lib/expenses/activityPagination';
 
 type TransactionTypeFilter = 'all' | 'expense' | 'income';
 type DateRangePreset = 'all' | 'today' | 'week' | 'month' | 'lastMonth' | 'custom';
@@ -44,6 +51,8 @@ function TransactionsContent() {
   const router = useRouter();
   const pathname = usePathname();
 
+  const user = useStore((s) => s.user);
+  const householdId = useStore((s) => s.householdId);
   const expenses = useStore((s) => s.expenses);
   const categories = useStore((s) => s.categories);
   const openBottomSheet = useStore((s) => s.openBottomSheet);
@@ -123,7 +132,33 @@ function TransactionsContent() {
     setQuickFilter('all');
   };
 
-  const loaderRef = useRef<HTMLDivElement>(null);
+  const [extraLoadedCount, setExtraLoadedCount] = useState(0);
+  const [nextOlderMonth, setNextOlderMonth] = useState<string | null | undefined>(undefined);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const userKey = user?.uid ?? householdId ?? 'anonymous';
+
+  useEffect(() => {
+    setExtraLoadedCount(0);
+    setNextOlderMonth(undefined);
+    setIsLoadingMore(false);
+  }, [userKey]);
+
+  const lastTwoMonths = useMemo(() => getLastTwoMonthKeys(), []);
+  const hasLastTwoMonthsLoaded = useMemo(
+    () => lastTwoMonths.every((monthKey) => loadedMonths.includes(monthKey)),
+    [lastTwoMonths, loadedMonths]
+  );
+
+  // Ensure the last 2 calendar months are always loaded first on Activity open
+  useEffect(() => {
+    if (!householdId) return;
+    for (const monthKey of lastTwoMonths) {
+      if (!loadedMonths.includes(monthKey)) {
+        addLoadedMonth(monthKey);
+      }
+    }
+  }, [householdId, lastTwoMonths, loadedMonths, addLoadedMonth]);
 
   // Debounce URL query parameters synchronization to avoid history thrashing on keystrokes
   useEffect(() => {
@@ -165,7 +200,7 @@ function TransactionsContent() {
     router,
   ]);
 
-  // Find the oldest loaded month to know what to load next
+  // Find the oldest loaded month to know where older history queries should start
   const oldestLoadedMonth = useMemo(() => {
     if (loadedMonths.length === 0) return format(new Date(), 'yyyy-MM');
     return loadedMonths.reduce(
@@ -173,31 +208,6 @@ function TransactionsContent() {
       loadedMonths[0]
     );
   }, [loadedMonths]);
-
-  const hasMoreMonths = loadedMonths.length < 10;
-
-  // Setup intersection observer for infinite scroll
-  useEffect(() => {
-    if (!loaderRef.current || !hasMoreMonths || isExpensesLoading) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          // Anchor to day 1 so day-29..31 never overflows shorter months like February
-          const oldestDate = parse(oldestLoadedMonth, 'yyyy-MM', new Date(2000, 0, 1));
-          const prevMonth = format(subMonths(oldestDate, 1), 'yyyy-MM');
-          addLoadedMonth(prevMonth);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    observer.observe(loaderRef.current);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [oldestLoadedMonth, hasMoreMonths, isExpensesLoading, addLoadedMonth]);
 
   const normalizedAccounts = useMemo(() => normalizeAccounts(accounts), [accounts]);
 
@@ -334,9 +344,99 @@ function TransactionsContent() {
     accountTypeMap,
   ]);
 
-  const filteredTotal = useMemo(() => {
+  const activeExpenses = useMemo(() => expenses.filter((e) => !e.isDeleted), [expenses]);
+
+  const initialActivityLimit = useMemo(
+    () => computeInitialActivityLimit(activeExpenses),
+    [activeExpenses]
+  );
+
+  const {
+    visibleEntries: visibleExpenses,
+    displayLimit,
+    hasMoreLoaded,
+    remainingLoadedCount,
+  } = useMemo(
+    () => paginateActivityEntries(filteredExpenses, initialActivityLimit, extraLoadedCount),
+    [filteredExpenses, initialActivityLimit, extraLoadedCount]
+  );
+
+  const isDateWindowFixed =
+    datePreset === 'today' ||
+    datePreset === 'week' ||
+    datePreset === 'month' ||
+    datePreset === 'lastMonth';
+
+  const canLoadOlderMonths =
+    !isDateWindowFixed &&
+    !(datePreset === 'custom' && fromDate && oldestLoadedMonth <= fromDate.slice(0, 7));
+
+  // Auto-load older months on open if last 2 months have < 30 entries,
+  // or continue filling when View More requests additional entries until the end of all history.
+  useEffect(() => {
+    if (!householdId || !hasLastTwoMonthsLoaded || isExpensesLoading) return;
+
+    let cancelled = false;
+    const needsInitialMin = activeExpenses.length < initialActivityLimit;
+    const needsMoreForRequestedPage =
+      isLoadingMore && canLoadOlderMonths && filteredExpenses.length < displayLimit;
+
+    const syncHistory = async () => {
+      const nextMonth = await findNextOlderExpenseMonth(householdId, oldestLoadedMonth);
+      if (cancelled) return;
+
+      setNextOlderMonth(nextMonth);
+
+      if (
+        nextMonth &&
+        !loadedMonths.includes(nextMonth) &&
+        (needsInitialMin || needsMoreForRequestedPage)
+      ) {
+        addLoadedMonth(nextMonth);
+        return;
+      }
+
+      if (isLoadingMore) {
+        setIsLoadingMore(false);
+      }
+    };
+
+    void syncHistory();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    householdId,
+    userKey,
+    hasLastTwoMonthsLoaded,
+    isExpensesLoading,
+    oldestLoadedMonth,
+    loadedMonths,
+    activeExpenses.length,
+    initialActivityLimit,
+    isLoadingMore,
+    canLoadOlderMonths,
+    filteredExpenses.length,
+    displayLimit,
+    addLoadedMonth,
+  ]);
+
+  const handleViewMore = () => {
+    const nextDisplayLimit = displayLimit + ACTIVITY_VIEW_MORE_STEP;
+    setExtraLoadedCount((prev) => prev + ACTIVITY_VIEW_MORE_STEP);
+    if (
+      canLoadOlderMonths &&
+      filteredExpenses.length < nextDisplayLimit &&
+      nextOlderMonth !== null
+    ) {
+      setIsLoadingMore(true);
+    }
+  };
+
+  const visibleTotal = useMemo(() => {
     let paise = 0;
-    for (const e of filteredExpenses) {
+    for (const e of visibleExpenses) {
       if (txType === 'income') {
         if (e.type === 'income') {
           paise += Math.round(e.amount * 100);
@@ -346,7 +446,7 @@ function TransactionsContent() {
       }
     }
     return paise / 100;
-  }, [filteredExpenses, txType]);
+  }, [visibleExpenses, txType]);
 
   const handleExportFilteredCSV = () => {
     if (filteredExpenses.length === 0) return;
@@ -514,17 +614,27 @@ function TransactionsContent() {
 
         {/* Live Filter Count & Subtotal Indicator */}
         <div className="mt-3 px-3.5 py-2 rounded-xl bg-theme-surface/50 border border-theme-border/40 flex items-center justify-between text-xs">
-          <span className="text-theme-secondary">
+          <span className="text-theme-secondary" data-testid="activity-count-summary">
             Showing{' '}
             <strong className="text-theme-primary font-semibold">
-              {filteredExpenses.length}
-            </strong>{' '}
-            transaction{filteredExpenses.length !== 1 ? 's' : ''}
+              {visibleExpenses.length}
+            </strong>
+            {(hasMoreLoaded || (Boolean(nextOlderMonth) && canLoadOlderMonths)) && (
+              <>
+                {' '}
+                of{' '}
+                <strong className="text-theme-primary font-semibold">
+                  {filteredExpenses.length}
+                  {nextOlderMonth && canLoadOlderMonths ? '+' : ''}
+                </strong>
+              </>
+            )}{' '}
+            transaction{visibleExpenses.length !== 1 ? 's' : ''}
           </span>
           <span className="text-theme-secondary font-mono tabular-nums">
             {txType === 'income' ? 'Income Total:' : 'Total:'}{' '}
             <strong className="text-theme-primary font-bold">
-              {formatCurrency(filteredTotal)}
+              {formatCurrency(visibleTotal)}
             </strong>
           </span>
         </div>
@@ -730,28 +840,52 @@ function TransactionsContent() {
               initialCategoryId: expense.categoryId,
             })
           }
-          expenses={filteredExpenses}
+          expenses={visibleExpenses}
           isFiltered={isFiltered}
           onClearFilters={handleClearFilters}
           sortBy={sortBy}
         />
 
-        {/* Infinite Scroll Loader */}
-        {hasMoreMonths && (
-          <div ref={loaderRef} className="w-full py-8 flex justify-center items-center">
-            {isExpensesLoading ? (
-              <Loader2 className="w-6 h-6 text-theme-accent animate-spin" />
-            ) : (
-              <div className="w-2 h-2 rounded-full bg-theme-tertiary animate-pulse" />
-            )}
+        {/* View More Pagination Footer */}
+        {(hasMoreLoaded || (nextOlderMonth !== null && canLoadOlderMonths && nextOlderMonth !== undefined)) && (
+          <div className="w-full py-6 flex justify-center items-center">
+            <button
+              type="button"
+              data-testid="activity-view-more"
+              onClick={handleViewMore}
+              disabled={isExpensesLoading || isLoadingMore}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-theme-surface hover:bg-theme-elevated border border-theme-border text-sm font-semibold text-theme-primary shadow-sm transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {isExpensesLoading || isLoadingMore ? (
+                <>
+                  <Loader2 className="w-4 h-4 text-theme-accent animate-spin" />
+                  <span>Loading more entries...</span>
+                </>
+              ) : (
+                <span>
+                  View More
+                  {remainingLoadedCount > 0
+                    ? ` (Next ${Math.min(ACTIVITY_VIEW_MORE_STEP, remainingLoadedCount)}${nextOlderMonth && canLoadOlderMonths ? '+' : ''})`
+                    : ''}
+                </span>
+              )}
+            </button>
           </div>
         )}
 
-        {!hasMoreMonths && (
-          <div className="w-full py-8 text-center text-sm text-theme-tertiary">
-            Maximum history loaded (10 months)
-          </div>
-        )}
+        {!hasMoreLoaded &&
+          (nextOlderMonth === null || !canLoadOlderMonths) &&
+          visibleExpenses.length > 0 &&
+          !isExpensesLoading &&
+          !isLoadingMore && (
+            <div
+              data-testid="activity-end-of-history"
+              className="w-full py-6 text-center text-xs font-medium text-theme-tertiary"
+            >
+              Showing all {filteredExpenses.length}{' '}
+              {filteredExpenses.length === 1 ? 'entry' : 'entries'}
+            </div>
+          )}
       </div>
     </div>
   );

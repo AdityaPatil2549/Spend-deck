@@ -1,24 +1,29 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@/store';
 import { AnimatedNumber } from '@/components/ui/motion/animated-number';
 import { AnimatedGroup } from '@/components/ui/motion/animated-group';
 import { TransactionCard } from '@/components/features/expenses/TransactionCard';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
-import { format, isToday, isYesterday, isThisWeek, subMonths } from 'date-fns';
+import { format, isToday, isYesterday, isThisWeek, parse, startOfMonth, subMonths } from 'date-fns';
 import { ScrollProgress } from '@/components/ui/motion/scroll-progress';
 import { AnimatedBackground } from '@/components/ui/motion/animated-background';
 import { EditExpenseMorph } from '@/components/features/expenses/EditExpenseMorph';
 import { EmptyMonthState } from '@/components/ui/EmptyMonthState';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
 import { calculateFinancialSummary, calculateVelocityMetrics } from '@/lib/finance-math';
+import { getRecentMonthTabs, listOlderSavedMonths } from '@/lib/expenses/activityPagination';
 import { formatCurrency } from '@/lib/utils';
 import { sumRupees } from '@/lib/money';
 import { useHydrated } from '@/hooks/useHydrated';
 import type { ExpenseDocument } from '@/types/firestore';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import {
+  CalendarDots as CalendarIcon,
+  CaretDown,
+  CaretLeft,
+  CaretRight,
   MagnifyingGlass as Search,
   TrendUp as TrendingUp,
 } from '@phosphor-icons/react/dist/ssr';
@@ -60,7 +65,20 @@ export default function ExpensesPage() {
   const isHydrated = useHydrated();
   const [timeFilter, setTimeFilter] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const { openBottomSheet, expenses, budget, isExpensesLoading, categoriesMap, setSelectedMonth, selectedMonth } = useStore();
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const [olderSavedMonths, setOlderSavedMonths] = useState<string[]>([]);
+  const [isLoadingOlderMonths, setIsLoadingOlderMonths] = useState(false);
+  const monthPickerRef = useRef<HTMLDivElement>(null);
+  const {
+    householdId,
+    openBottomSheet,
+    expenses,
+    budget,
+    isExpensesLoading,
+    categoriesMap,
+    setSelectedMonth,
+    selectedMonth,
+  } = useStore();
  
   // Filter out deleted + income entries for expenditure analytics
   const monthExpenseOnly = useMemo(
@@ -162,19 +180,89 @@ export default function ExpensesPage() {
  };
  }, [displayExpenses, categoriesMap, totalSpent]);
 
-  // Generate last 6 months for the timeline filter
-  const recentMonths = useMemo(() => {
-    const months = [];
-    const now = new Date();
-    for (let i = 0; i < 6; i++) {
-      const d = subMonths(now, i);
-      months.push({
-        label: format(d, 'MMMM'),
-        value: format(d, 'yyyy-MM')
-      });
+  // Generate last 6 months for quick timeline tabs; older months remain accessible via Select Month
+  const recentMonths = useMemo(() => getRecentMonthTabs(6), []);
+  const currentMonthKey = recentMonths[0]?.value ?? format(new Date(), 'yyyy-MM');
+  const oldestQuickMonth = recentMonths[recentMonths.length - 1]?.value ?? currentMonthKey;
+
+  const selectedMonthDate = useMemo(() => {
+    const key = selectedMonth || currentMonthKey;
+    return parse(key, 'yyyy-MM', new Date(2000, 0, 1));
+  }, [selectedMonth, currentMonthKey]);
+
+  const currentYear = Number(currentMonthKey.slice(0, 4)) || new Date().getFullYear();
+  const [pickerYear, setPickerYear] = useState<number>(() => selectedMonthDate.getFullYear());
+
+  useEffect(() => {
+    setPickerYear(selectedMonthDate.getFullYear());
+  }, [selectedMonthDate]);
+
+  useEffect(() => {
+    if (!isMonthPickerOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (monthPickerRef.current && !monthPickerRef.current.contains(event.target as Node)) {
+        setIsMonthPickerOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMonthPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMonthPickerOpen]);
+
+  useEffect(() => {
+    if (!householdId || !oldestQuickMonth) {
+      setOlderSavedMonths([]);
+      setIsLoadingOlderMonths(false);
+      return;
     }
-    return months;
-  }, []);
+
+    let cancelled = false;
+    setIsLoadingOlderMonths(true);
+    listOlderSavedMonths(householdId, oldestQuickMonth)
+      .then((months) => {
+        if (!cancelled) {
+          setOlderSavedMonths(months);
+          setIsLoadingOlderMonths(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setOlderSavedMonths([]);
+          setIsLoadingOlderMonths(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [householdId, oldestQuickMonth]);
+
+  const savedOlderMonthSet = useMemo(() => new Set(olderSavedMonths), [olderSavedMonths]);
+  const isOlderMonthSelected = useMemo(
+    () => Boolean(selectedMonth) && !recentMonths.some((m) => m.value === selectedMonth),
+    [selectedMonth, recentMonths]
+  );
+
+  const selectedMonthEmptyLabel = useMemo(() => {
+    if (selectedMonthDate.getFullYear() !== currentYear) {
+      return format(selectedMonthDate, 'MMMM yyyy');
+    }
+    return format(selectedMonthDate, 'MMMM');
+  }, [selectedMonthDate, currentYear]);
+
+  const handleSelectMonth = (monthKey: string) => {
+    setSelectedMonth(monthKey);
+    setTimeFilter('All');
+    setIsMonthPickerOpen(false);
+  };
 
   const totalFrac = totalSpent % 1 !== 0 ? (totalSpent % 1).toFixed(2).substring(1) : '';
   const topFrac = topCategory.amount % 1 !== 0 ? (topCategory.amount % 1).toFixed(2).substring(1) : '';
@@ -208,28 +296,157 @@ export default function ExpensesPage() {
           </div>
           <div className="flex flex-col md:flex-row justify-between items-center gap-2.5 md:gap-4 pb-3 md:pb-4 border-b border-theme-border/30">
             {/* Timeline Filter */}
-            <div className="relative w-full md:w-auto">
-              <nav className="flex gap-4 overflow-x-auto w-full md:w-auto hide-scrollbar snap-x">
-              {recentMonths.map((m) => {
-                const isActive = selectedMonth === m.value;
-                return (
-                  <button 
-                    key={m.value}
-                    onClick={() => {
-                      setSelectedMonth(m.value);
-                      setTimeFilter('All');
-                    }}
-                    className={`snap-start whitespace-nowrap pb-2 font-sans text-xs uppercase tracking-wider font-semibold transition-colors cursor-pointer ${
-                      isActive 
-                        ? 'text-theme-accent border-b-2 border-theme-accent' 
-                        : 'text-theme-secondary hover:text-theme-primary'
+            <div className="relative w-full md:w-auto flex items-center gap-4">
+              <nav className="flex gap-4 overflow-x-auto min-w-0 hide-scrollbar snap-x">
+                {recentMonths.map((m) => {
+                  const isActive = selectedMonth === m.value;
+                  return (
+                    <button
+                      key={m.value}
+                      type="button"
+                      onClick={() => handleSelectMonth(m.value)}
+                      className={`snap-start whitespace-nowrap pb-2 font-sans text-xs uppercase tracking-wider font-semibold transition-colors cursor-pointer ${
+                        isActive
+                          ? 'text-theme-accent border-b-2 border-theme-accent'
+                          : 'text-theme-secondary hover:text-theme-primary'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Older Months Selector (beyond last 6 months) */}
+              <div ref={monthPickerRef} className="relative flex-shrink-0">
+                <button
+                  type="button"
+                  data-testid="budget-select-month-trigger"
+                  aria-expanded={isMonthPickerOpen}
+                  aria-haspopup="dialog"
+                  onClick={() => setIsMonthPickerOpen((prev) => !prev)}
+                  className={`whitespace-nowrap pb-2 inline-flex items-center gap-1.5 font-sans text-xs uppercase tracking-wider font-semibold transition-colors cursor-pointer ${
+                    isOlderMonthSelected || isMonthPickerOpen
+                      ? 'text-theme-accent border-b-2 border-theme-accent'
+                      : 'text-theme-secondary hover:text-theme-primary'
+                  }`}
+                >
+                  <CalendarIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {isOlderMonthSelected
+                      ? format(selectedMonthDate, 'MMM yyyy')
+                      : 'Select Month'}
+                  </span>
+                  <CaretDown
+                    className={`w-3 h-3 transition-transform duration-150 ${
+                      isMonthPickerOpen ? 'rotate-180' : ''
                     }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {isMonthPickerOpen && (
+                  <div
+                    role="dialog"
+                    aria-label="Select budget month"
+                    data-testid="budget-month-picker-popover"
+                    className="absolute right-0 md:left-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] z-40 rounded-2xl bg-theme-surface border border-theme-border shadow-xl p-3.5 space-y-3"
                   >
-                    {m.label}
-                  </button>
-                );
-              })}
-            </nav>
+                    {olderSavedMonths.length > 0 && (
+                      <div className="space-y-1.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-theme-tertiary">
+                          Saved Older Months
+                        </p>
+                        <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                          {olderSavedMonths.map((monthKey) => {
+                            const active = selectedMonth === monthKey;
+                            const parsed = parse(monthKey, 'yyyy-MM', new Date(2000, 0, 1));
+                            return (
+                              <button
+                                key={monthKey}
+                                type="button"
+                                data-testid={`saved-older-month-${monthKey}`}
+                                onClick={() => handleSelectMonth(monthKey)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                                  active
+                                    ? 'bg-theme-accent text-theme-on-accent font-semibold'
+                                    : 'bg-theme-base hover:bg-theme-elevated border border-theme-border/60 text-theme-primary'
+                                }`}
+                              >
+                                {format(parsed, 'MMM yyyy')}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {isLoadingOlderMonths && olderSavedMonths.length === 0 && (
+                      <p className="text-[11px] text-theme-tertiary">Checking saved months...</p>
+                    )}
+
+                    <div className="space-y-2 pt-1 border-t border-theme-border/40">
+                      <div className="flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => setPickerYear((y) => y - 1)}
+                          aria-label="Previous year"
+                          className="p-1.5 rounded-lg hover:bg-theme-elevated text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+                        >
+                          <CaretLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-xs font-mono font-semibold text-theme-primary">
+                          {pickerYear}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPickerYear((y) => Math.min(currentYear, y + 1))}
+                          disabled={pickerYear >= currentYear}
+                          aria-label="Next year"
+                          className="p-1.5 rounded-lg hover:bg-theme-elevated text-theme-secondary hover:text-theme-primary disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          <CaretRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {Array.from({ length: 12 }, (_, idx) => {
+                          const monthKey = `${pickerYear}-${String(idx + 1).padStart(2, '0')}`;
+                          const isFuture = monthKey > currentMonthKey;
+                          const isSelected = selectedMonth === monthKey;
+                          const hasSavedEntries = savedOlderMonthSet.has(monthKey);
+                          const shortLabel = format(new Date(pickerYear, idx, 1), 'MMM');
+
+                          return (
+                            <button
+                              key={monthKey}
+                              type="button"
+                              disabled={isFuture}
+                              data-testid={`month-grid-${monthKey}`}
+                              onClick={() => handleSelectMonth(monthKey)}
+                              className={`relative py-1.5 px-2 rounded-lg text-xs font-medium transition-colors ${
+                                isSelected
+                                  ? 'bg-theme-accent text-theme-on-accent font-semibold cursor-pointer'
+                                  : isFuture
+                                    ? 'text-theme-tertiary/40 cursor-not-allowed'
+                                    : 'text-theme-primary hover:bg-theme-elevated bg-theme-base/60 cursor-pointer'
+                              }`}
+                            >
+                              <span>{shortLabel}</span>
+                              {hasSavedEntries && !isSelected && (
+                                <span
+                                  className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-theme-accent"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
   {/* Search/Category Filter */}
   <div className="relative w-full md:w-72 group">
@@ -328,9 +545,9 @@ export default function ExpensesPage() {
         if (!val) return;
         setTimeFilter(val);
         if (val === 'Last Month') {
-          const lastMonthDate = subMonths(new Date(), 1);
+          const lastMonthDate = subMonths(startOfMonth(new Date()), 1);
           setSelectedMonth(format(lastMonthDate, 'yyyy-MM'));
-        } else {
+        } else if (val === 'This Week') {
           setSelectedMonth(format(new Date(), 'yyyy-MM'));
         }
       }}
@@ -355,7 +572,7 @@ export default function ExpensesPage() {
           ) : Object.keys(groupedExpenses).length === 0 ? (
             <div className="mt-8">
               <EmptyMonthState 
-                monthName={format(new Date(), 'MMMM')} 
+                monthName={selectedMonthEmptyLabel} 
                 onAddClick={() => openBottomSheet()} 
               />
             </div>

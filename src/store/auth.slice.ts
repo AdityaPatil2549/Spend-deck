@@ -1,5 +1,6 @@
 import type { StateCreator } from 'zustand';
 import type { User } from 'firebase/auth';
+import { format } from 'date-fns';
 import type { AppStore } from './index';
 
 import type { QuickAddPreset } from '@/types/firestore';
@@ -27,6 +28,16 @@ export const createAuthSlice: StateCreator<AppStore, [], [], AuthSlice> = (set) 
   setUser: (user) => set({ user }),
   setAuthLoading: (isAuthLoading) => set({ isAuthLoading }),
   setOnboardingComplete: (isOnboardingComplete) => set({ isOnboardingComplete }),
-  setHouseholdId: (householdId) => set({ householdId }),
+  setHouseholdId: (householdId) =>
+    set((state) => {
+      if (state.householdId === householdId) return {};
+      const currMonth = format(new Date(), 'yyyy-MM');
+      return {
+        householdId,
+        expenses: [],
+        loadedMonths: [currMonth],
+        isExpensesLoading: Boolean(householdId),
+      };
+    }),
   setQuickAddPresets: (quickAddPresets) => set({ quickAddPresets }),
 });
