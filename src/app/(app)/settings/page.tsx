@@ -12,7 +12,6 @@ import {
   UploadSimple as Upload,
   Palette,
   SquaresFour as FolderKanban,
-  SlidersHorizontal,
   CaretRight as ChevronRight,
   Tag as Tags,
   Compass,
@@ -173,23 +172,6 @@ export default function SettingsPage() {
                   <span className="font-semibold text-sm block">Manage Categories</span>
                   <span className="text-xs text-theme-secondary">
                     Customize icons, colors, and income categories
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-theme-secondary opacity-70" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => router.push('/expenses?edit=limits')}
-              className="w-full flex items-center justify-between p-3.5 hover:bg-theme-surface-hover rounded-2xl transition-all cursor-pointer group"
-            >
-              <div className="flex items-center gap-3.5 text-theme-primary">
-                <SlidersHorizontal className="w-4 h-4 text-theme-secondary group-hover:text-theme-accent transition-colors" />
-                <div className="text-left">
-                  <span className="font-semibold text-sm block">Budget & Category Limits</span>
-                  <span className="text-xs text-theme-secondary">
-                    Tune monthly allowance and per-category caps
                   </span>
                 </div>
               </div>

@@ -17,7 +17,7 @@ export interface BudgetSlice {
  /** Optimistically set the overall monthly budget amount */
  setBudgetAmountOptimistic: (budgetAmount: number, month?: string) => void;
  /** Optimistically set a category budget */
- setCategoryBudgetOptimistic: (categoryId: string, amount: number) => void;
+ setCategoryBudgetOptimistic: (categoryId: string, amount: number, month?: string) => void;
  /** Derived: remaining budget in INR */
  getBudgetRemaining: () => number;
  /** Derived: budget health state for color coding */
@@ -80,11 +80,13 @@ export const createBudgetSlice: StateCreator<AppStore, [], [], BudgetSlice> = (s
  return { budget: nextBudget };
  }),
 
- setCategoryBudgetOptimistic: (categoryId, amount) =>
+ setCategoryBudgetOptimistic: (categoryId, amount, month) =>
  set((state) => {
+ const targetMonth = month || state.budget?.id || get().selectedMonth;
  const nowTs = Timestamp.now();
- const baseBudget: BudgetDocument = state.budget ?? {
- id: get().selectedMonth,
+ const matchingCurrent = state.budget && (!month || state.budget.id === targetMonth) ? state.budget : null;
+ const baseBudget: BudgetDocument = matchingCurrent ?? {
+ id: targetMonth,
  budgetAmount: 0,
  budgetAmountPaise: 0,
  totalSpent: 0,

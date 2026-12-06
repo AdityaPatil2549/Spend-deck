@@ -164,6 +164,7 @@ function BudgetsControlCenterContent() {
   const [overallError, setOverallError] = useState<string>('');
   const [categoryCapInputs, setCategoryCapInputs] = useState<Record<string, string>>({});
   const [isSavingOverall, setIsSavingOverall] = useState(false);
+  const [savingCategoryId, setSavingCategoryId] = useState<string | null>(null);
   const [isSavingAll, setIsSavingAll] = useState(false);
 
   const syncEditorFromStore = useCallback(() => {
@@ -309,7 +310,7 @@ function BudgetsControlCenterContent() {
         setBudgetAmountOptimistic(nextOverall, activeMonthKey);
       }
       for (const { catId, amount } of categoryUpdates) {
-        setCategoryBudgetOptimistic(catId, amount);
+        setCategoryBudgetOptimistic(catId, amount, activeMonthKey);
       }
 
       addToast({
@@ -330,6 +331,46 @@ function BudgetsControlCenterContent() {
     }
   };
 
+  const handleSaveCategoryCap = async (catId: string, catName: string) => {
+    if (!user) return;
+    const raw = (categoryCapInputs[catId] ?? '').trim();
+    const parsed = raw === '' ? 0 : Number(raw);
+    if (Number.isNaN(parsed) || parsed < 0 || !Number.isFinite(parsed)) {
+      addToast({ type: 'error', message: `Enter a valid limit for ${catName} (0 or more).` });
+      return;
+    }
+
+    const amount = Math.round(parsed * 100) / 100;
+    const saved = activeBudgetDoc?.categoryBudgets?.[catId] ?? 0;
+    if (amount === saved && activeBudgetDoc) return;
+
+    const targetHousehold = householdId || user.uid;
+    const isGuestDemo = targetHousehold === 'guest_demo_household';
+
+    setSavingCategoryId(catId);
+    try {
+      if (!isGuestDemo) {
+        await setCategoryBudget(targetHousehold, catId, amount, activeMonthKey);
+      }
+      setCategoryBudgetOptimistic(catId, amount, activeMonthKey);
+      setCategoryCapInputs((prev) => ({
+        ...prev,
+        [catId]: amount > 0 ? String(amount) : '',
+      }));
+      addToast({
+        type: 'success',
+        message:
+          amount > 0
+            ? `${catName} limit saved (${formatCurrency(amount)})`
+            : `${catName} cap cleared`,
+      });
+    } catch {
+      addToast({ type: 'error', message: `Failed to save ${catName} limit` });
+    } finally {
+      setSavingCategoryId(null);
+    }
+  };
+
   const handleToggleEditLimits = () => {
     if (isEditingLimits) {
       syncEditorFromStore();
@@ -344,29 +385,47 @@ function BudgetsControlCenterContent() {
     }
   };
 
-  // Build Category Envelope models with daily headroom and smart overview sorting
+  // Build Category Envelope models with daily headroom, live draft preview, and smart overview sorting
   const allCategoryModels = useMemo(() => {
     return expenseCategories.map((cat) => {
       const spent = categorySpentMap.get(cat.id) ?? 0;
       const savedLimit = activeBudgetDoc?.categoryBudgets?.[cat.id] ?? 0;
-      const capPct = savedLimit > 0 ? calculateSpendPercentage(spent, savedLimit) : 0;
+      const rawDraft = (categoryCapInputs[cat.id] ?? '').trim();
+      const parsedDraft = rawDraft === '' ? 0 : Number(rawDraft);
+      const draftLimit =
+        !Number.isNaN(parsedDraft) && parsedDraft >= 0 && Number.isFinite(parsedDraft)
+          ? Math.round(parsedDraft * 100) / 100
+          : savedLimit;
+      const effectiveLimit = isEditingLimits ? draftLimit : savedLimit;
+      const capPct = effectiveLimit > 0 ? calculateSpendPercentage(spent, effectiveLimit) : 0;
       const sharePct = totalSpent > 0 ? calculateSpendPercentage(spent, totalSpent) : 0;
-      const remaining = fromPaise(toPaise(savedLimit) - toPaise(spent));
+      const remaining = fromPaise(toPaise(effectiveLimit) - toPaise(spent));
       const safePerDay =
-        savedLimit > 0 && remaining > 0
+        effectiveLimit > 0 && remaining > 0
           ? Math.floor(remaining / Math.max(velocity.daysRemaining, 1))
           : 0;
       return {
         cat,
         spent,
         savedLimit,
+        draftLimit,
+        effectiveLimit,
+        isCapDirty: draftLimit !== savedLimit,
         capPct,
         sharePct,
         remaining,
         safePerDay,
       };
     });
-  }, [expenseCategories, categorySpentMap, activeBudgetDoc?.categoryBudgets, totalSpent, velocity.daysRemaining]);
+  }, [
+    expenseCategories,
+    categorySpentMap,
+    activeBudgetDoc?.categoryBudgets,
+    categoryCapInputs,
+    isEditingLimits,
+    totalSpent,
+    velocity.daysRemaining,
+  ]);
 
   const categoryRows = useMemo(() => {
     const filtered = allCategoryModels.filter((row) => {
@@ -998,9 +1057,9 @@ function BudgetsControlCenterContent() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {categoryRows.map(({ cat, spent, savedLimit, capPct, sharePct, remaining, safePerDay }) => {
-                  const hasCap = savedLimit > 0;
-                  const progressMax = hasCap ? savedLimit : Math.max(totalSpent, spent, 1);
+                {categoryRows.map(({ cat, spent, savedLimit, effectiveLimit, isCapDirty, capPct, sharePct, remaining, safePerDay }) => {
+                  const hasCap = effectiveLimit > 0;
+                  const progressMax = hasCap ? effectiveLimit : Math.max(totalSpent, spent, 1);
                   const progressVariant = getProgressVariant(capPct, hasCap);
                   const drilldownHref = `/transactions?cat=${encodeURIComponent(cat.id)}&month=${activeMonthKey}`;
                   const envelopeTone: 'positive' | 'warning' | 'danger' | 'neutral' = !hasCap
@@ -1023,7 +1082,13 @@ function BudgetsControlCenterContent() {
                             : 'border-theme-border hover:border-theme-accent/40'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div
+                        className={
+                          isEditingLimits
+                            ? 'flex flex-col sm:flex-row sm:items-center justify-between gap-3'
+                            : 'flex items-start justify-between gap-3'
+                        }
+                      >
                         <div className="flex items-center gap-3 min-w-0">
                           <div
                             className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-theme-border/30"
@@ -1049,7 +1114,7 @@ function BudgetsControlCenterContent() {
                                   <strong className="text-theme-primary font-semibold">
                                     {formatCurrency(spent)}
                                   </strong>{' '}
-                                  / {formatCurrency(savedLimit)}
+                                  / {formatCurrency(effectiveLimit)}
                                 </>
                               ) : (
                                 <>
@@ -1074,24 +1139,52 @@ function BudgetsControlCenterContent() {
                               : 'Uncapped'}
                           </StatusPill>
                         ) : (
-                          <div className="w-28 sm:w-32 shrink-0">
-                            <Input
-                              type="number"
-                              min="0"
-                              step="any"
-                              inputMode="decimal"
-                              prefix={CURRENCY_SYMBOL}
-                              placeholder="0"
-                              aria-label={`Monthly limit for ${cat.name}`}
-                              value={categoryCapInputs[cat.id] || ''}
-                              onChange={(e) =>
-                                setCategoryCapInputs((prev) => ({
-                                  ...prev,
-                                  [cat.id]: e.target.value,
-                                }))
-                              }
-                              className="!text-right text-sm font-mono font-semibold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                            />
+                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                            <div className="w-28">
+                              <Input
+                                type="number"
+                                min="0"
+                                step="any"
+                                inputMode="decimal"
+                                prefix={CURRENCY_SYMBOL}
+                                placeholder="0"
+                                aria-label={`Monthly limit for ${cat.name}`}
+                                value={categoryCapInputs[cat.id] || ''}
+                                onChange={(e) =>
+                                  setCategoryCapInputs((prev) => ({
+                                    ...prev,
+                                    [cat.id]: e.target.value,
+                                  }))
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && isCapDirty) {
+                                    e.preventDefault();
+                                    void handleSaveCategoryCap(cat.id, cat.name);
+                                  }
+                                }}
+                                className="!text-right text-sm font-mono font-semibold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={isCapDirty ? 'primary' : 'outline'}
+                              data-testid={`save-category-cap-${cat.id}`}
+                              aria-label={`Save limit for ${cat.name}`}
+                              isLoading={savingCategoryId === cat.id}
+                              disabled={!isCapDirty || isSavingAll}
+                              onClick={() => handleSaveCategoryCap(cat.id, cat.name)}
+                              className="px-2.5 shrink-0"
+                            >
+                              {!isCapDirty && savedLimit > 0 ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
+                                  <span className="sr-only">Saved</span>
+                                </>
+                              ) : (
+                                <span>Save</span>
+                              )}
+                            </Button>
                           </div>
                         )}
                       </div>

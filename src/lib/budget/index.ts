@@ -84,17 +84,21 @@ export const setCategoryBudget = async (
 ): Promise<void> => {
  const targetMonth = month ?? getCurrentMonth();
  const ref = budgetDocRef(householdId, targetMonth);
- await setDoc(
- ref,
- {
- id: targetMonth,
- categoryBudgets: {
- [categoryId]: amount
- },
- updatedAt: serverTimestamp(),
- },
- { merge: true }
- );
+  await setDoc(
+    ref,
+    {
+      id: targetMonth,
+      budgetAmount: increment(0),
+      budgetAmountPaise: increment(0),
+      totalSpent: increment(0),
+      totalSpentPaise: increment(0),
+      categoryBudgets: {
+        [categoryId]: amount,
+      },
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
 };
 
 /**

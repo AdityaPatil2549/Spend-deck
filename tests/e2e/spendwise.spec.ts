@@ -373,11 +373,14 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     await expect(page.getByRole('heading', { name: 'Budgets', exact: true })).toBeVisible();
     await expect(page.getByTestId('overall-budget-editor')).toBeVisible();
 
-    // Adjust overall budget and a category cap directly inside Budgets
-    const overallInput = page.getByLabel('Overall monthly budget');
-    await overallInput.fill('12000');
+    // Adjust a category cap with its inline Save button and overall budget directly inside Budgets
     const firstCapInput = page.locator('input[aria-label^="Monthly limit for "]').first();
     await firstCapInput.fill('2500');
+    await page.locator('[data-testid^="save-category-cap-"]').first().click();
+    await expect(page.getByText(/limit saved/i)).toBeVisible();
+
+    const overallInput = page.getByLabel('Overall monthly budget');
+    await overallInput.fill('12000');
 
     await page.getByRole('button', { name: /Save Budget & Category Limits/i }).click();
     await expect(page.getByTestId('overall-budget-editor')).toHaveCount(0);
@@ -386,5 +389,9 @@ test.describe('SpendDeck Production E2E & Accessibility Suite', () => {
     // Overview shows progress bars and zero duplicate transaction feed
     await expect(page.getByRole('progressbar').first()).toBeVisible();
     await expect(page.getByPlaceholder('Search expenses...')).toHaveCount(0);
+
+    // /settings no longer contains the redundant Budget & Category Limits box
+    await page.goto('/settings');
+    await expect(page.getByText('Budget & Category Limits')).toHaveCount(0);
   });
 });
