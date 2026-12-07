@@ -18,17 +18,20 @@ import { DEFAULT_CATEGORY_ID } from '@/config/categories';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import { calculateSpendPercentage, calculateVelocityMetrics } from '@/lib/finance-math';
 import { fromPaise, sumRupees, toPaise } from '@/lib/money';
+import { isMonthlyBudgetExpense } from '@/lib/expenses/filters';
 import { setBudgetAmount, setCategoryBudget } from '@/lib/budget';
 import { formatCurrency } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
 import {
   ArrowRight,
   Check,
+  PencilSimple,
   ShieldCheck,
   SlidersHorizontal,
   Target,
   TrendUp as TrendingUp,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react/dist/ssr';
 
 const MONTHLY_BUDGET_PRESETS = [5000, 10000, 15000, 25000];
@@ -51,6 +54,8 @@ function BudgetsControlCenterContent() {
   const [isEditingLimits, setIsEditingLimits] = useState<boolean>(
     searchParams.get('edit') === 'limits'
   );
+  const [isEditingOverall, setIsEditingOverall] = useState<boolean>(false);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
 
   const user = useStore((s) => s.user);
   const householdId = useStore((s) => s.householdId);
@@ -85,11 +90,11 @@ function BudgetsControlCenterContent() {
   const isCurrentBudgetDoc = Boolean(budget && (!selectedMonth || budget.id === selectedMonth));
   const activeBudgetDoc = isCurrentBudgetDoc ? budget : null;
 
-  // Month expenditure (non-deleted expenses only)
+  // Month expenditure (non-deleted Monthly Budget expenses only; excludes From Savings)
   const monthExpenseOnly = useMemo(
     () =>
       expenses.filter(
-        (e) => !e.isDeleted && e.type !== 'income' && (!selectedMonth || e.month === selectedMonth)
+        (e) => isMonthlyBudgetExpense(e) && (!selectedMonth || e.month === selectedMonth)
       ),
     [expenses, selectedMonth]
   );
@@ -98,7 +103,7 @@ function BudgetsControlCenterContent() {
     () => sumRupees(monthExpenseOnly.map((e) => e.amount)),
     [monthExpenseOnly]
   );
-  const totalSpent = activeBudgetDoc?.totalSpent ?? monthSpentSum;
+  const totalSpent = monthSpentSum || activeBudgetDoc?.totalSpent || 0;
   const savedOverallAmount = Number(activeBudgetDoc?.budgetAmount ?? 0);
 
   const summaryReferenceDate = useMemo(() => {
@@ -261,6 +266,7 @@ function BudgetsControlCenterContent() {
       if (overallChanged || !activeBudgetDoc) {
         setBudgetAmountOptimistic(nextOverall, activeMonthKey);
       }
+      setIsEditingOverall(false);
       addToast({ type: 'success', message: 'Overall monthly budget saved!' });
     } catch {
       addToast({ type: 'error', message: 'Failed to update overall monthly budget' });
@@ -357,6 +363,9 @@ function BudgetsControlCenterContent() {
         ...prev,
         [catId]: amount > 0 ? String(amount) : '',
       }));
+      if (editingCategoryId === catId) {
+        setEditingCategoryId(null);
+      }
       addToast({
         type: 'success',
         message:
@@ -371,15 +380,45 @@ function BudgetsControlCenterContent() {
     }
   };
 
+  const handleStartSingleCategoryEdit = (catId: string, savedLimit: number) => {
+    setCategoryCapInputs((prev) => ({
+      ...prev,
+      [catId]: savedLimit > 0 ? String(savedLimit) : '',
+    }));
+    setEditingCategoryId(catId);
+  };
+
+  const handleCancelSingleCategoryEdit = (catId: string, savedLimit: number) => {
+    setCategoryCapInputs((prev) => ({
+      ...prev,
+      [catId]: savedLimit > 0 ? String(savedLimit) : '',
+    }));
+    setEditingCategoryId(null);
+  };
+
+  const handleStartOverallEdit = () => {
+    syncEditorFromStore();
+    setIsEditingOverall(true);
+  };
+
+  const handleCancelOverallEdit = () => {
+    syncEditorFromStore();
+    setIsEditingOverall(false);
+  };
+
   const handleToggleEditLimits = () => {
     if (isEditingLimits) {
       syncEditorFromStore();
       setIsEditingLimits(false);
+      setIsEditingOverall(false);
+      setEditingCategoryId(null);
       if (searchParams.get('edit') === 'limits') {
         router.replace(pathname, { scroll: false });
       }
     } else {
       syncEditorFromStore();
+      setIsEditingOverall(false);
+      setEditingCategoryId(null);
       setCategoryFilter('all');
       setIsEditingLimits(true);
     }
@@ -396,7 +435,8 @@ function BudgetsControlCenterContent() {
         !Number.isNaN(parsedDraft) && parsedDraft >= 0 && Number.isFinite(parsedDraft)
           ? Math.round(parsedDraft * 100) / 100
           : savedLimit;
-      const effectiveLimit = isEditingLimits ? draftLimit : savedLimit;
+      const isRowEditing = isEditingLimits || editingCategoryId === cat.id;
+      const effectiveLimit = isRowEditing ? draftLimit : savedLimit;
       const capPct = effectiveLimit > 0 ? calculateSpendPercentage(spent, effectiveLimit) : 0;
       const sharePct = totalSpent > 0 ? calculateSpendPercentage(spent, totalSpent) : 0;
       const remaining = fromPaise(toPaise(effectiveLimit) - toPaise(spent));
@@ -423,13 +463,14 @@ function BudgetsControlCenterContent() {
     activeBudgetDoc?.categoryBudgets,
     categoryCapInputs,
     isEditingLimits,
+    editingCategoryId,
     totalSpent,
     velocity.daysRemaining,
   ]);
 
   const categoryRows = useMemo(() => {
     const filtered = allCategoryModels.filter((row) => {
-      if (isEditingLimits || categoryFilter === 'all') return true;
+      if (isEditingLimits || editingCategoryId === row.cat.id || categoryFilter === 'all') return true;
       if (categoryFilter === 'capped') return row.savedLimit > 0;
       return row.spent > 0 || row.savedLimit > 0;
     });
@@ -448,7 +489,7 @@ function BudgetsControlCenterContent() {
       }
       return b.spent - a.spent;
     });
-  }, [allCategoryModels, isEditingLimits, categoryFilter]);
+  }, [allCategoryModels, isEditingLimits, editingCategoryId, categoryFilter]);
 
   // Actionable planner insights: uncapped spend leakage & hottest watchlist envelope
   const plannerInsights = useMemo(() => {
@@ -575,10 +616,11 @@ function BudgetsControlCenterContent() {
                     {savedOverallAmount > 0 && (
                       <button
                         type="button"
-                        onClick={() => setIsEditingLimits(true)}
+                        data-testid="overall-budget-adjust-btn"
+                        onClick={isEditingOverall ? handleCancelOverallEdit : handleStartOverallEdit}
                         className="text-xs font-mono font-semibold text-theme-secondary hover:text-theme-accent transition-colors cursor-pointer"
                       >
-                        Cap: {formatCurrency(savedOverallAmount)} · Adjust
+                        {isEditingOverall ? 'Close Editor' : `Cap: ${formatCurrency(savedOverallAmount)} · Adjust`}
                       </button>
                     )}
                   </div>
@@ -672,7 +714,12 @@ function BudgetsControlCenterContent() {
                       <p className="text-xs text-theme-secondary">
                         Set a monthly cap to unlock daily safe-spend guidance and envelope pace tracking.
                       </p>
-                      <Button type="button" size="sm" onClick={() => setIsEditingLimits(true)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid="overall-budget-set-btn"
+                        onClick={handleStartOverallEdit}
+                      >
                         Set Monthly Cap
                       </Button>
                     </div>
@@ -811,8 +858,8 @@ function BudgetsControlCenterContent() {
               </div>
             )}
 
-          {/* Inline Overall Monthly Limit Editor (shown when editing limits) */}
-          {isEditingLimits && (
+          {/* Inline Overall Monthly Limit Editor (independent from category cards) */}
+          {(isEditingOverall || isEditingLimits) && (
             <section
               aria-labelledby="overall-monthly-budget-heading"
               data-testid="overall-budget-editor"
@@ -836,24 +883,39 @@ function BudgetsControlCenterContent() {
                   </div>
                 </div>
 
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={!activeBudgetDoc || hasOverallChange ? 'primary' : 'outline'}
-                  onClick={handleSaveOverall}
-                  isLoading={isSavingOverall}
-                  disabled={isSavingAll}
-                  className="shrink-0"
-                >
-                  {!hasOverallChange && activeBudgetDoc ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
-                      <span>Saved</span>
-                    </>
-                  ) : (
-                    <span>Save Limit</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isEditingOverall && !isEditingLimits && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleCancelOverallEdit}
+                      disabled={isSavingOverall}
+                      aria-label="Cancel editing overall monthly budget"
+                      className="px-2.5"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
                   )}
-                </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={!activeBudgetDoc || hasOverallChange ? 'primary' : 'outline'}
+                    data-testid="save-overall-budget-btn"
+                    onClick={handleSaveOverall}
+                    isLoading={isSavingOverall}
+                    disabled={isSavingAll}
+                  >
+                    {!hasOverallChange && activeBudgetDoc ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" weight="bold" aria-hidden="true" />
+                        <span>Saved</span>
+                      </>
+                    ) : (
+                      <span>Save Limit</span>
+                    )}
+                  </Button>
+                </div>
               </div>
 
               <div>
@@ -1059,6 +1121,7 @@ function BudgetsControlCenterContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {categoryRows.map(({ cat, spent, savedLimit, effectiveLimit, isCapDirty, capPct, sharePct, remaining, safePerDay }) => {
                   const hasCap = effectiveLimit > 0;
+                  const isRowEditing = isEditingLimits || editingCategoryId === cat.id;
                   const progressMax = hasCap ? effectiveLimit : Math.max(totalSpent, spent, 1);
                   const progressVariant = getProgressVariant(capPct, hasCap);
                   const drilldownHref = `/transactions?cat=${encodeURIComponent(cat.id)}&month=${activeMonthKey}`;
@@ -1079,12 +1142,14 @@ function BudgetsControlCenterContent() {
                           ? 'border-theme-danger/45'
                           : hasCap && capPct >= 85
                             ? 'border-theme-warning/45'
-                            : 'border-theme-border hover:border-theme-accent/40'
+                            : isRowEditing
+                              ? 'border-theme-accent/60'
+                              : 'border-theme-border hover:border-theme-accent/40'
                       }`}
                     >
                       <div
                         className={
-                          isEditingLimits
+                          isRowEditing
                             ? 'flex flex-col sm:flex-row sm:items-center justify-between gap-3'
                             : 'flex items-start justify-between gap-3'
                         }
@@ -1104,7 +1169,7 @@ function BudgetsControlCenterContent() {
                               aria-label={`View ${cat.name} transactions for ${monthLabel}`}
                             >
                               <span className="truncate">{cat.name}</span>
-                              {!isEditingLimits && (
+                              {!isRowEditing && (
                                 <ArrowRight className="w-3.5 h-3.5 opacity-60 shrink-0" aria-hidden="true" />
                               )}
                             </Link>
@@ -1128,7 +1193,7 @@ function BudgetsControlCenterContent() {
                           </div>
                         </div>
 
-                        {!isEditingLimits ? (
+                        {!isRowEditing ? (
                           <StatusPill variant={envelopeTone} className="shrink-0">
                             {hasCap
                               ? remaining < 0
@@ -1139,13 +1204,14 @@ function BudgetsControlCenterContent() {
                               : 'Uncapped'}
                           </StatusPill>
                         ) : (
-                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                          <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
                             <div className="w-28">
                               <Input
                                 type="number"
                                 min="0"
                                 step="any"
                                 inputMode="decimal"
+                                autoFocus={editingCategoryId === cat.id}
                                 prefix={CURRENCY_SYMBOL}
                                 placeholder="0"
                                 aria-label={`Monthly limit for ${cat.name}`}
@@ -1160,6 +1226,9 @@ function BudgetsControlCenterContent() {
                                   if (e.key === 'Enter' && isCapDirty) {
                                     e.preventDefault();
                                     void handleSaveCategoryCap(cat.id, cat.name);
+                                  } else if (e.key === 'Escape' && editingCategoryId === cat.id) {
+                                    e.preventDefault();
+                                    handleCancelSingleCategoryEdit(cat.id, savedLimit);
                                   }
                                 }}
                                 className="!text-right text-sm font-mono font-semibold tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -1185,6 +1254,18 @@ function BudgetsControlCenterContent() {
                                 <span>Save</span>
                               )}
                             </Button>
+                            {editingCategoryId === cat.id && !isEditingLimits && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                aria-label={`Cancel editing limit for ${cat.name}`}
+                                onClick={() => handleCancelSingleCategoryEdit(cat.id, savedLimit)}
+                                className="px-2 shrink-0"
+                              >
+                                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                              </Button>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1213,13 +1294,26 @@ function BudgetsControlCenterContent() {
                                   ? `Over by ${formatCurrency(Math.abs(remaining))}`
                                   : `${formatCurrency(remaining)} left`}
                               </span>
-                              <span className="font-mono tabular-nums text-theme-tertiary">
-                                {isCurrentCalendarMonth && remaining > 0
-                                  ? `${formatCurrency(safePerDay)}/day safe`
-                                  : hasCap
-                                    ? `${capPct}% used`
-                                    : ''}
-                              </span>
+                              <div className="flex items-center gap-2.5 shrink-0">
+                                <span className="font-mono tabular-nums text-theme-tertiary">
+                                  {isCurrentCalendarMonth && remaining > 0
+                                    ? `${formatCurrency(safePerDay)}/day safe`
+                                    : hasCap
+                                      ? `${capPct}% used`
+                                      : ''}
+                                </span>
+                                {!isRowEditing && (
+                                  <button
+                                    type="button"
+                                    data-testid={`edit-category-cap-${cat.id}`}
+                                    onClick={() => handleStartSingleCategoryEdit(cat.id, savedLimit)}
+                                    className="inline-flex items-center gap-1 text-theme-accent font-semibold hover:underline cursor-pointer"
+                                  >
+                                    <PencilSimple className="w-3 h-3" aria-hidden="true" />
+                                    <span>Edit cap</span>
+                                  </button>
+                                )}
+                              </div>
                             </>
                           ) : (
                             <>
@@ -1228,10 +1322,11 @@ function BudgetsControlCenterContent() {
                                   ? `${Math.round(sharePct)}% of total spend`
                                   : 'No spending this month'}
                               </span>
-                              {!isEditingLimits && (
+                              {!isRowEditing && (
                                 <button
                                   type="button"
-                                  onClick={handleToggleEditLimits}
+                                  data-testid={`set-category-cap-${cat.id}`}
+                                  onClick={() => handleStartSingleCategoryEdit(cat.id, savedLimit)}
                                   className="text-theme-accent font-semibold hover:underline cursor-pointer"
                                 >
                                   Set cap

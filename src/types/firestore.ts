@@ -103,6 +103,8 @@ export interface ExpenseDocument {
  accountId?: string;
  /** When true, also updates the linked /accounts Savings Reserve balance. Defaults to false (Monthly Budget only). */
  affectAccountBalance?: boolean;
+ /** When true, this transaction was spent from the Savings Reserve and does NOT count against Monthly Budget. */
+ fromSavings?: boolean;
  /** Household ID this expense belongs to */
  householdId?: string;
 }
@@ -134,7 +136,7 @@ export interface CategoryDocument {
 export interface AccountDocument {
   id: string;
   name: string;
-  type: 'bank' | 'cash' | 'credit';
+  type: 'bank' | 'cash' | 'credit' | 'savings';
   balance: number;
   balancePaise?: number;
   createdAt: Timestamp;

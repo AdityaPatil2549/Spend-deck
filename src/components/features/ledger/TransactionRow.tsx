@@ -10,6 +10,7 @@ interface TransactionRowProps {
   categoryColor: string;
   iconName?: string;
   type?: 'expense' | 'income';
+  fromSavings?: boolean;
   isStandalone?: boolean;
 }
 
@@ -21,13 +22,14 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   categoryColor,
   iconName,
   type = 'expense',
+  fromSavings = false,
   isStandalone = false,
 }) => {
   const isIncome = type === 'income';
 
   return (
     <div
-      className={`flex items-center justify-between py-2.5 px-3 md:py-3 md:px-4 transition-colors hover:bg-theme-surface-hover/70 ${
+      className={`flex items-center justify-between py-2.5 px-3 md:py-3 md:px-4 transition-colors hover:bg-theme-surface-hover ${
         isStandalone
           ? 'rounded-2xl bg-theme-surface/70 border border-theme-border/40 shadow-sm'
           : 'bg-transparent'
@@ -46,9 +48,16 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
           <CategoryIcon iconName={iconName} size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-sans font-medium text-sm text-theme-primary truncate">
-            {title}
-          </p>
+          <div className="flex items-center gap-2 min-w-0">
+            <p className="font-sans font-medium text-sm text-theme-primary truncate">
+              {title}
+            </p>
+            {fromSavings && (
+              <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-theme-accent/15 text-theme-accent border border-theme-accent/30">
+                From Savings
+              </span>
+            )}
+          </div>
           <p className="font-sans text-xs text-theme-secondary flex items-center gap-1.5 mt-0.5">
             <span>{categoryName}</span>
             <span className="text-theme-tertiary/60">•</span>

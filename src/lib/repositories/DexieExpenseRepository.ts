@@ -39,6 +39,8 @@ export class DexieExpenseRepository implements IExpenseRepository {
     const clientTimestamp = Timestamp.fromDate(parsedDate);
     const nowTimestamp = Timestamp.now();
 
+    const isFromSavings = Boolean(input.fromSavings) && input.type !== 'income';
+    const shouldAffectAccount = isFromSavings || Boolean(input.affectAccountBalance);
     const expenseDoc: ExpenseDocument = {
       id: localId,
       amount: input.amount,
@@ -50,8 +52,9 @@ export class DexieExpenseRepository implements IExpenseRepository {
       type: input.type || 'expense',
       createdAt: nowTimestamp,
       createdBy: userId,
-      accountId: input.accountId || 'bank',
-      ...(input.affectAccountBalance ? { affectAccountBalance: true } : {}),
+      accountId: input.accountId || (isFromSavings ? 'savings' : 'bank'),
+      ...(shouldAffectAccount ? { affectAccountBalance: true } : {}),
+      ...(isFromSavings ? { fromSavings: true } : {}),
       householdId,
     };
 
@@ -96,10 +99,13 @@ export class DexieExpenseRepository implements IExpenseRepository {
     previousMonth: string,
     previousType: 'expense' | 'income' = 'expense',
     previousAccountId: string = 'cash',
-    previousAffectAccountBalance: boolean = false
+    previousAffectAccountBalance: boolean = false,
+    previousFromSavings: boolean = false
   ): Promise<void> {
     const parsedDate = parseExpenseDate(input.date);
     const month = getLocalMonthString(parsedDate);
+    const isFromSavings = Boolean(input.fromSavings) && input.type !== 'income';
+    const shouldAffectAccount = isFromSavings || Boolean(input.affectAccountBalance);
 
     const isGuest = householdId === 'guest_demo_household';
 
@@ -113,8 +119,9 @@ export class DexieExpenseRepository implements IExpenseRepository {
         date: parsedDate.getTime(),
         month,
         type: input.type || 'expense',
-        accountId: input.accountId || 'cash',
-        affectAccountBalance: input.affectAccountBalance ? 1 : 0,
+        accountId: input.accountId || (isFromSavings ? 'savings' : 'cash'),
+        affectAccountBalance: shouldAffectAccount ? 1 : 0,
+        fromSavings: isFromSavings ? 1 : 0,
         updatedAt: Date.now(),
         syncStatus: isGuest ? 'synced' : 'pending',
       });
@@ -134,6 +141,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
         previousType,
         previousAccountId,
         previousAffectAccountBalance,
+        previousFromSavings,
       },
       createdAt: Date.now(),
       attempts: 0,
@@ -155,7 +163,8 @@ export class DexieExpenseRepository implements IExpenseRepository {
     month: string,
     type: 'expense' | 'income' = 'expense',
     accountId: string = 'cash',
-    affectAccountBalance: boolean = false
+    affectAccountBalance: boolean = false,
+    fromSavings: boolean = false
   ): Promise<void> {
     const isGuest = householdId === 'guest_demo_household';
 
@@ -183,6 +192,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
         expType: type,
         accountId,
         affectAccountBalance,
+        fromSavings,
       },
       createdAt: Date.now(),
       attempts: 0,
@@ -204,7 +214,8 @@ export class DexieExpenseRepository implements IExpenseRepository {
     month: string,
     type: 'expense' | 'income' = 'expense',
     accountId: string = 'cash',
-    affectAccountBalance: boolean = false
+    affectAccountBalance: boolean = false,
+    fromSavings: boolean = false
   ): Promise<void> {
     const isGuest = householdId === 'guest_demo_household';
 
@@ -232,6 +243,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
         expType: type,
         accountId,
         affectAccountBalance,
+        fromSavings,
       },
       createdAt: Date.now(),
       attempts: 0,

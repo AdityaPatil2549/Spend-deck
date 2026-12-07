@@ -44,7 +44,7 @@ export const WaterfallMoneyFlow: React.FC<WaterfallMoneyFlowProps> = ({
     let totalSpend = 0;
 
     expenses.forEach((e) => {
-      if (e.type !== 'income') {
+      if (e.type !== 'income' && !e.fromSavings) {
         categoryTotals[e.categoryId] = (categoryTotals[e.categoryId] || 0) + e.amount;
         totalSpend += e.amount;
       }

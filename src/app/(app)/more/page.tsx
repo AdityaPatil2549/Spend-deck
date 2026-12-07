@@ -163,14 +163,14 @@ export default function MoreToolsPage() {
 
   const PRIMARY_TOOLS: ToolCardProps[] = [
     {
-      title: 'Savings & Accounts',
-      description: 'Manage persistent cash reserves and UPI balances across your lifetime funds.',
+      title: 'Savings',
+      description: 'Manage your dedicated savings reserve and spend from savings without affecting Monthly Budget.',
       href: '/accounts',
       icon: PiggyBank,
-      badge: 'Cumulative',
+      badge: 'Reserve',
       iconColor: 'text-theme-positive',
       iconBg: 'bg-theme-positive/10',
-      stat: `${formatCurrency(totalBalance)} Total Reserve`
+      stat: `${formatCurrency(totalBalance)} Savings Balance`
     },
     {
       title: 'Savings Goals',

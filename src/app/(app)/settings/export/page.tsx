@@ -139,7 +139,9 @@ export default function ExportPage() {
       const accountsMap = new Map(
         normalizeAccounts(accounts).map((a) => [a.id, { name: a.name }])
       );
-      const rangedExpenses = await loadExpensesInRange(resolved.startDate, resolved.endDate);
+      const rangedExpenses = (await loadExpensesInRange(resolved.startDate, resolved.endDate)).filter(
+        (e) => !e.fromSavings
+      );
       if (rangedExpenses.length === 0) {
         addToast({ type: 'warning', message: 'No transactions found in this date range.' });
         return;

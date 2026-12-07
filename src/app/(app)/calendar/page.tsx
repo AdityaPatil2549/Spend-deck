@@ -116,7 +116,7 @@ export default function CalendarPage() {
   // Map expenses to days
   const expensesByDay = useMemo(() => {
     return expenses.reduce((acc, expense) => {
-      if (!expense.isDeleted && expense.type !== 'income' && expense.date) {
+      if (!expense.isDeleted && expense.type !== 'income' && !expense.fromSavings && expense.date) {
         const dayStr = format(expense.date.toDate(), dateFormat);
         if (!acc[dayStr]) acc[dayStr] = { total: 0, count: 0, items: [] };
         acc[dayStr].total = Math.round((acc[dayStr].total + expense.amount) * 100) / 100;

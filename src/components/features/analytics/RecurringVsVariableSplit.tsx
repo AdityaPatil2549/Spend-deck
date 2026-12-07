@@ -34,7 +34,7 @@ export const RecurringVsVariableSplit: React.FC<RecurringVsVariableSplitProps> =
       const vMap: Record<string, number> = {};
 
       expenses.forEach((e) => {
-        if (e.type !== 'income') {
+        if (e.type !== 'income' && !e.fromSavings) {
           const cat = categoriesMap.get(e.categoryId);
           const name = (cat?.name || '').toLowerCase();
           const isRecurring = RECURRING_KEYWORDS.some((kw) => name.includes(kw));

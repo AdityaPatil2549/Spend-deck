@@ -20,7 +20,7 @@ const GUEST_WORKSPACE_STORAGE_KEY = 'spenddeck_guest_workspace_v1';
 interface SerializedAccount {
   id: string;
   name: string;
-  type: 'cash' | 'bank' | 'credit';
+  type: 'cash' | 'bank' | 'credit' | 'savings';
   balance: number;
   balancePaise?: number;
   createdAtMs: number;

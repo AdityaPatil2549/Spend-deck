@@ -7,6 +7,7 @@ import { useHydrated } from '@/hooks/useHydrated';
 import { useStore } from '@/store';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
 import { sumRupees } from '@/lib/money';
+import { isMonthlyBudgetExpense } from '@/lib/expenses/filters';
 import { EditExpenseMorph } from '@/components/features/expenses/EditExpenseMorph';
 import { TransactionRow } from '@/components/features/ledger/TransactionRow';
 import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
@@ -29,14 +30,13 @@ export default function DashboardPage() {
     () =>
       expenses.filter(
         (e) =>
-          !e.isDeleted &&
-          e.type !== 'income' &&
+          isMonthlyBudgetExpense(e) &&
           (!budget?.id || e.month === budget.id)
       ),
     [expenses, budget?.id]
   );
 
-  const totalSpent = budget?.totalSpent ?? sumRupees(monthExpenseOnly.map((e) => e.amount));
+  const totalSpent = sumRupees(monthExpenseOnly.map((e) => e.amount));
   const budgetAmount = budget?.budgetAmount || 0;
   const totalIncome = budget?.totalIncome || 0;
   const balance = budgetAmount - totalSpent;
@@ -189,6 +189,7 @@ export default function DashboardPage() {
                         categoryColor={cardProps.iconColor}
                         iconName={cardProps.icon}
                         type={cardProps.type === 'income' ? 'income' : 'expense'}
+                        fromSavings={Boolean(originalExpense.fromSavings)}
                       />
                     </EditExpenseMorph>
                   );

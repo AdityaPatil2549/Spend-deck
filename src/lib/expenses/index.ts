@@ -61,10 +61,11 @@ export const addExpense = async (
   const month = getLocalMonthString(parsedDate);
   const expenseRef = doc(expensesColRef(householdId));
   const budgetRef = budgetDocRef(householdId, month);
-  const accountId = input.accountId || 'bank';
-  const accountRef = doc(db, 'households', householdId, 'accounts', accountId);
-
   const isIncome = input.type === 'income';
+  const isFromSavings = Boolean(input.fromSavings) && !isIncome;
+  const shouldAffectAccount = isFromSavings || input.affectAccountBalance === true;
+  const accountId = input.accountId || (isFromSavings ? 'savings' : 'bank');
+  const accountRef = doc(db, 'households', householdId, 'accounts', accountId);
   const clientNow = Timestamp.now();
   const amountPaise = toPaise(input.amount);
 
@@ -80,36 +81,39 @@ export const addExpense = async (
     createdAt: serverTimestamp() as Timestamp,
     createdBy: userId,
     accountId,
-    ...(input.affectAccountBalance ? { affectAccountBalance: true } : {}),
+    ...(shouldAffectAccount ? { affectAccountBalance: true } : {}),
+    ...(isFromSavings ? { fromSavings: true } : {}),
   };
 
   const batch = writeBatch(db);
   batch.set(expenseRef, expenseData);
-  
-  const budgetUpdate = isIncome 
-    ? {
-        totalIncome: increment(input.amount),
-        totalIncomePaise: increment(amountPaise),
-        updatedAt: serverTimestamp(),
-      }
-    : {
-        totalSpent: increment(input.amount),
-        totalSpentPaise: increment(amountPaise),
-        updatedAt: serverTimestamp(),
-      };
 
-  batch.set(
-    budgetRef,
-    {
-      id: month,
-      budgetAmount: increment(0),
-      budgetAmountPaise: increment(0),
-      ...budgetUpdate,
-    },
-    { merge: true }
-  );
+  if (!isFromSavings) {
+    const budgetUpdate = isIncome
+      ? {
+          totalIncome: increment(input.amount),
+          totalIncomePaise: increment(amountPaise),
+          updatedAt: serverTimestamp(),
+        }
+      : {
+          totalSpent: increment(input.amount),
+          totalSpentPaise: increment(amountPaise),
+          updatedAt: serverTimestamp(),
+        };
 
-  if (input.affectAccountBalance === true) {
+    batch.set(
+      budgetRef,
+      {
+        id: month,
+        budgetAmount: increment(0),
+        budgetAmountPaise: increment(0),
+        ...budgetUpdate,
+      },
+      { merge: true }
+    );
+  }
+
+  if (shouldAffectAccount) {
     const balanceChange = isIncome ? input.amount : -input.amount;
     const balanceChangePaise = isIncome ? amountPaise : -amountPaise;
     const accountPatch: Record<string, unknown> = {
@@ -124,6 +128,10 @@ export const addExpense = async (
       accountPatch.id = 'bank';
       accountPatch.name = 'UPI';
       accountPatch.type = 'bank';
+    } else if (accountId === 'savings') {
+      accountPatch.id = 'savings';
+      accountPatch.name = 'Savings';
+      accountPatch.type = 'savings';
     }
     batch.set(accountRef, accountPatch, { merge: true });
   }
@@ -148,18 +156,21 @@ export const editExpense = async (
   previousMonth: string,
   previousType: 'expense' | 'income' = 'expense',
   previousAccountId: string = 'cash',
-  previousAffectAccountBalance: boolean = false
+  previousAffectAccountBalance: boolean = false,
+  previousFromSavings: boolean = false
 ): Promise<void> => {
   const parsedDate = parseExpenseDate(input.date);
   const newMonth = getLocalMonthString(parsedDate);
   const newType = input.type || 'expense';
-  const newAccountId = input.accountId || 'cash';
-  const nextAffectAccountBalance = Boolean(input.affectAccountBalance);
+  const isNewFromSavings = Boolean(input.fromSavings) && newType !== 'income';
+  const newAccountId = input.accountId || (isNewFromSavings ? 'savings' : 'cash');
+  const nextAffectAccountBalance = isNewFromSavings || Boolean(input.affectAccountBalance);
   const expenseRef = expenseDocRef(householdId, input.id);
   const batch = writeBatch(db);
 
   batch.update(expenseRef, {
     amount: input.amount,
+    amountPaise: toPaise(input.amount),
     categoryId: input.categoryId,
     note: input.note?.trim() || null,
     date: Timestamp.fromDate(parsedDate),
@@ -168,53 +179,60 @@ export const editExpense = async (
     updatedAt: serverTimestamp(),
     accountId: newAccountId,
     affectAccountBalance: nextAffectAccountBalance,
+    fromSavings: isNewFromSavings,
   });
 
   const isOldIncome = previousType === 'income';
   const isNewIncome = newType === 'income';
+  const isOldBudgetTracked = !isOldIncome && !previousFromSavings;
+  const isNewBudgetTracked = !isNewIncome && !isNewFromSavings;
 
   if (newMonth !== previousMonth) {
-    // If the month changed, remove the old amount from the old month, and add the new amount to the new month
     const oldBudgetRef = budgetDocRef(householdId, previousMonth);
     const newBudgetRef = budgetDocRef(householdId, newMonth);
-    
-    batch.set(
-      oldBudgetRef,
-      isOldIncome ? { totalIncome: increment(-previousAmount), updatedAt: serverTimestamp() } : { totalSpent: increment(-previousAmount), updatedAt: serverTimestamp() },
-      { merge: true }
-    );
-    
-    batch.set(
-      newBudgetRef,
-      isNewIncome ? { totalIncome: increment(input.amount), updatedAt: serverTimestamp() } : { totalSpent: increment(input.amount), updatedAt: serverTimestamp() },
-      { merge: true }
-    );
-  } else {
-    // If the month is the same, check if the type changed
-    if (previousType !== newType) {
-      // Type switched! Remove from old type, add to new type
-      const budgetRef = budgetDocRef(householdId, newMonth);
+    const prevPaise = toPaise(previousAmount);
+    const nextPaise = toPaise(input.amount);
+
+    if (isOldIncome || isOldBudgetTracked) {
       batch.set(
-        budgetRef,
-        isOldIncome 
-          ? { totalIncome: increment(-previousAmount), totalSpent: increment(input.amount), updatedAt: serverTimestamp() }
-          : { totalSpent: increment(-previousAmount), totalIncome: increment(input.amount), updatedAt: serverTimestamp() },
+        oldBudgetRef,
+        isOldIncome
+          ? { totalIncome: increment(-previousAmount), totalIncomePaise: increment(-prevPaise), updatedAt: serverTimestamp() }
+          : { totalSpent: increment(-previousAmount), totalSpentPaise: increment(-prevPaise), updatedAt: serverTimestamp() },
         { merge: true }
       );
-    } else {
-      // Same month, same type. Just apply the delta cleanly via integer paise
-      const amountDelta = subtractRupees(input.amount, previousAmount);
-      const paiseDelta = toSignedPaise(amountDelta);
-      if (paiseDelta !== 0) {
-        const budgetRef = budgetDocRef(householdId, newMonth);
-        batch.set(
-          budgetRef,
-          isNewIncome
-            ? { totalIncome: increment(amountDelta), totalIncomePaise: increment(paiseDelta), updatedAt: serverTimestamp() }
-            : { totalSpent: increment(amountDelta), totalSpentPaise: increment(paiseDelta), updatedAt: serverTimestamp() },
-          { merge: true }
-        );
+    }
+
+    if (isNewIncome || isNewBudgetTracked) {
+      batch.set(
+        newBudgetRef,
+        isNewIncome
+          ? { totalIncome: increment(input.amount), totalIncomePaise: increment(nextPaise), updatedAt: serverTimestamp() }
+          : { totalSpent: increment(input.amount), totalSpentPaise: increment(nextPaise), updatedAt: serverTimestamp() },
+        { merge: true }
+      );
+    }
+  } else {
+    const incomeDelta = (isNewIncome ? input.amount : 0) - (isOldIncome ? previousAmount : 0);
+    const incomeDeltaPaise = toSignedPaise(incomeDelta);
+    const spentDelta = subtractRupees(
+      isNewBudgetTracked ? input.amount : 0,
+      isOldBudgetTracked ? previousAmount : 0
+    );
+    const spentDeltaPaise = toSignedPaise(spentDelta);
+
+    if (incomeDeltaPaise !== 0 || spentDeltaPaise !== 0) {
+      const budgetRef = budgetDocRef(householdId, newMonth);
+      const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
+      if (incomeDeltaPaise !== 0) {
+        patch.totalIncome = increment(incomeDelta);
+        patch.totalIncomePaise = increment(incomeDeltaPaise);
       }
+      if (spentDeltaPaise !== 0) {
+        patch.totalSpent = increment(spentDelta);
+        patch.totalSpentPaise = increment(spentDeltaPaise);
+      }
+      batch.set(budgetRef, patch, { merge: true });
     }
   }
 
@@ -255,7 +273,8 @@ export const softDeleteExpense = async (
   month: string,
   type: 'expense' | 'income' = 'expense',
   accountId: string = 'cash',
-  affectAccountBalance: boolean = false
+  affectAccountBalance: boolean = false,
+  fromSavings: boolean = false
 ): Promise<void> => {
   const expenseRef = expenseDocRef(householdId, expenseId);
   const budgetRef = budgetDocRef(householdId, month);
@@ -273,24 +292,32 @@ export const softDeleteExpense = async (
       updatedAt: serverTimestamp(),
     });
 
-    const budgetUpdate =
-      type === 'income'
-        ? {
-            totalIncome: increment(-amount),
-            totalIncomePaise: increment(-amountPaise),
-            updatedAt: serverTimestamp(),
-          }
-        : {
-            totalSpent: increment(-amount),
-            totalSpentPaise: increment(-amountPaise),
-            updatedAt: serverTimestamp(),
-          };
-    tx.set(budgetRef, budgetUpdate, { merge: true });
+    const isFromSavings =
+      snap.data()?.fromSavings !== undefined
+        ? Boolean(snap.data()?.fromSavings)
+        : Boolean(fromSavings);
+
+    if (type === 'income' || !isFromSavings) {
+      const budgetUpdate =
+        type === 'income'
+          ? {
+              totalIncome: increment(-amount),
+              totalIncomePaise: increment(-amountPaise),
+              updatedAt: serverTimestamp(),
+            }
+          : {
+              totalSpent: increment(-amount),
+              totalSpentPaise: increment(-amountPaise),
+              updatedAt: serverTimestamp(),
+            };
+      tx.set(budgetRef, budgetUpdate, { merge: true });
+    }
 
     const shouldAffectAccount =
-      snap.data()?.affectAccountBalance !== undefined
+      isFromSavings ||
+      (snap.data()?.affectAccountBalance !== undefined
         ? Boolean(snap.data()?.affectAccountBalance)
-        : Boolean(affectAccountBalance);
+        : Boolean(affectAccountBalance));
 
     if (shouldAffectAccount) {
       const balanceChange = type === 'income' ? -amount : amount;
@@ -314,7 +341,8 @@ export const restoreExpense = async (
   month: string,
   type: 'expense' | 'income' = 'expense',
   accountId: string = 'cash',
-  affectAccountBalance: boolean = false
+  affectAccountBalance: boolean = false,
+  fromSavings: boolean = false
 ): Promise<void> => {
   const expenseRef = expenseDocRef(householdId, expenseId);
   const budgetRef = budgetDocRef(householdId, month);
@@ -332,24 +360,32 @@ export const restoreExpense = async (
       updatedAt: serverTimestamp(),
     });
 
-    const budgetUpdate =
-      type === 'income'
-        ? {
-            totalIncome: increment(amount),
-            totalIncomePaise: increment(amountPaise),
-            updatedAt: serverTimestamp(),
-          }
-        : {
-            totalSpent: increment(amount),
-            totalSpentPaise: increment(amountPaise),
-            updatedAt: serverTimestamp(),
-          };
-    tx.set(budgetRef, budgetUpdate, { merge: true });
+    const isFromSavings =
+      snap.data()?.fromSavings !== undefined
+        ? Boolean(snap.data()?.fromSavings)
+        : Boolean(fromSavings);
+
+    if (type === 'income' || !isFromSavings) {
+      const budgetUpdate =
+        type === 'income'
+          ? {
+              totalIncome: increment(amount),
+              totalIncomePaise: increment(amountPaise),
+              updatedAt: serverTimestamp(),
+            }
+          : {
+              totalSpent: increment(amount),
+              totalSpentPaise: increment(amountPaise),
+              updatedAt: serverTimestamp(),
+            };
+      tx.set(budgetRef, budgetUpdate, { merge: true });
+    }
 
     const shouldAffectAccount =
-      snap.data()?.affectAccountBalance !== undefined
+      isFromSavings ||
+      (snap.data()?.affectAccountBalance !== undefined
         ? Boolean(snap.data()?.affectAccountBalance)
-        : Boolean(affectAccountBalance);
+        : Boolean(affectAccountBalance));
 
     if (shouldAffectAccount) {
       const balanceChange = type === 'income' ? amount : -amount;

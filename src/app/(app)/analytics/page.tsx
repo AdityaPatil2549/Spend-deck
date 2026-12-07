@@ -188,7 +188,7 @@ export default function AnalyticsPage() {
     const dayMap: Record<string, number> = {};
 
     currentMonthExpenses.forEach((expense) => {
-      if (expense.type !== 'income') {
+      if (expense.type !== 'income' && !expense.fromSavings) {
         total += expense.amount;
         totals[expense.categoryId] = (totals[expense.categoryId] || 0) + expense.amount;
 
@@ -257,7 +257,7 @@ export default function AnalyticsPage() {
     const counts = [0, 0, 0, 0, 0, 0, 0];
 
     currentMonthExpenses.forEach((e) => {
-      if (e.type !== 'income') {
+      if (e.type !== 'income' && !e.fromSavings) {
         try {
           const dayIdx = getDay(e.date.toDate());
           totals[dayIdx] += e.amount;

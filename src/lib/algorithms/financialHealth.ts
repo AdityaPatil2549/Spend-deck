@@ -22,7 +22,7 @@ export interface FinancialHealthInputs {
   dailySpending: number[]; // non-income spend per day elapsed
   daysElapsed: number;
   totalDaysInMonth: number;
-  expenses: { amount: number; categoryId: string; type?: string }[];
+  expenses: { amount: number; categoryId: string; type?: string; fromSavings?: boolean }[];
   categoriesMap: Map<string, { name: string; isDefault?: boolean }>;
   prevMonthSpent?: number;
 }
@@ -228,7 +228,7 @@ export function calculateFinancialHealth(inputs: FinancialHealthInputs): Financi
   // --------------------------------------------------------------------------
   let essentialSpend = 0;
   expenses.forEach(e => {
-    if (e.type !== 'income') {
+    if (e.type !== 'income' && !e.fromSavings) {
       const cat = categoriesMap.get(e.categoryId);
       const name = (cat?.name || '').toLowerCase();
       const isEssential = ESSENTIAL_KEYWORDS.some(kw => name.includes(kw));

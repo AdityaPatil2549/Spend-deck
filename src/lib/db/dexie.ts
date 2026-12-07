@@ -16,6 +16,7 @@ export interface LocalExpenseRecord {
   type: 'expense' | 'income';
   accountId: string;
   affectAccountBalance?: number;
+  fromSavings?: number;
   createdBy: string;
   createdAt: number; // epoch ms
   updatedAt: number | null;
@@ -78,6 +79,7 @@ export function toLocalExpense(
     type: doc.type || 'expense',
     accountId: doc.accountId || 'cash',
     affectAccountBalance: doc.affectAccountBalance ? 1 : 0,
+    fromSavings: doc.fromSavings ? 1 : 0,
     createdBy: doc.createdBy || '',
     createdAt: createdAtMs,
     updatedAt: updatedAtMs,
@@ -100,6 +102,7 @@ export function toExpenseDocument(record: LocalExpenseRecord): ExpenseDocument {
     type: record.type,
     accountId: record.accountId,
     ...(record.affectAccountBalance === 1 ? { affectAccountBalance: true } : {}),
+    ...(record.fromSavings === 1 ? { fromSavings: true } : {}),
     createdBy: record.createdBy,
     createdAt: Timestamp.fromMillis(record.createdAt),
     updatedAt: record.updatedAt ? Timestamp.fromMillis(record.updatedAt) : undefined,

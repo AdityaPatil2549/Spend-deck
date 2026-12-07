@@ -71,6 +71,8 @@ export function useAddExpenseMutation() {
       const parsedDate = parseExpenseDate(input.date);
       const month = getLocalMonthString(parsedDate);
 
+      const isFromSavings = Boolean(input.fromSavings) && input.type !== 'income';
+      const shouldAffectAccount = isFromSavings || Boolean(input.affectAccountBalance);
       const optimisticExpense: ExpenseDocument = {
         id: clientId,
         amount: input.amount,
@@ -82,8 +84,9 @@ export function useAddExpenseMutation() {
         type: input.type || 'expense',
         createdAt: Timestamp.now(),
         createdBy: userId,
-        accountId: input.accountId || 'bank',
-        ...(input.affectAccountBalance ? { affectAccountBalance: true } : {}),
+        accountId: input.accountId || (isFromSavings ? 'savings' : 'bank'),
+        ...(shouldAffectAccount ? { affectAccountBalance: true } : {}),
+        ...(isFromSavings ? { fromSavings: true } : {}),
       };
 
       // Optimistically update TanStack Query cache
@@ -128,8 +131,9 @@ export function useDeleteExpenseMutation() {
         expense.amount,
         expense.month,
         expense.type,
-        expense.accountId || 'cash',
-        Boolean(expense.affectAccountBalance)
+        expense.accountId || (expense.fromSavings ? 'savings' : 'cash'),
+        Boolean(expense.affectAccountBalance || expense.fromSavings),
+        Boolean(expense.fromSavings)
       ),
 
     onMutate: async ({ householdId, expense }) => {
@@ -179,8 +183,9 @@ export function useUpdateExpenseMutation() {
         previousExpense.amount,
         previousExpense.month,
         previousExpense.type,
-        previousExpense.accountId || 'cash',
-        Boolean(previousExpense.affectAccountBalance)
+        previousExpense.accountId || (previousExpense.fromSavings ? 'savings' : 'cash'),
+        Boolean(previousExpense.affectAccountBalance || previousExpense.fromSavings),
+        Boolean(previousExpense.fromSavings)
       ),
 
     onMutate: async ({ householdId, input }) => {
@@ -205,8 +210,9 @@ export function useUpdateExpenseMutation() {
                 date: Timestamp.fromDate(parsedDate),
                 month: newMonth,
                 type: input.type || 'expense',
-                accountId: input.accountId || 'cash',
-                affectAccountBalance: Boolean(input.affectAccountBalance),
+                accountId: input.accountId || (input.fromSavings ? 'savings' : 'cash'),
+                affectAccountBalance: Boolean(input.affectAccountBalance || input.fromSavings),
+                fromSavings: Boolean(input.fromSavings) && input.type !== 'income',
               }
             : e
         )
@@ -221,8 +227,9 @@ export function useUpdateExpenseMutation() {
         date: Timestamp.fromDate(parsedDate),
         month: newMonth,
         type: input.type || 'expense',
-        accountId: input.accountId || 'cash',
-        affectAccountBalance: Boolean(input.affectAccountBalance),
+        accountId: input.accountId || (input.fromSavings ? 'savings' : 'cash'),
+        affectAccountBalance: Boolean(input.affectAccountBalance || input.fromSavings),
+        fromSavings: Boolean(input.fromSavings) && input.type !== 'income',
       });
 
       return { previousExpenses, queryKey };
@@ -259,8 +266,9 @@ export function useRestoreExpenseMutation() {
         expense.amount,
         expense.month,
         expense.type,
-        expense.accountId || 'cash',
-        Boolean(expense.affectAccountBalance)
+        expense.accountId || (expense.fromSavings ? 'savings' : 'cash'),
+        Boolean(expense.affectAccountBalance || expense.fromSavings),
+        Boolean(expense.fromSavings)
       ),
 
     onMutate: async ({ householdId, expense }) => {

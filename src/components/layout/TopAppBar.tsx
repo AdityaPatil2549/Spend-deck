@@ -260,7 +260,7 @@ export function TopAppBar() {
       const activeMonth = budget.id;
       const catTotals: Record<string, number> = {};
       expenses.forEach((e) => {
-        if (!e.isDeleted && e.type !== 'income' && (!activeMonth || e.month === activeMonth)) {
+        if (!e.isDeleted && e.type !== 'income' && !e.fromSavings && (!activeMonth || e.month === activeMonth)) {
           catTotals[e.categoryId] = (catTotals[e.categoryId] || 0) + e.amount;
         }
       });

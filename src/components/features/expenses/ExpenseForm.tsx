@@ -39,12 +39,20 @@ import {
  CURRENCY_SYMBOL,
 } from '@/config/constants';
 import { normalizeAccounts } from '@/lib/accounts/normalize';
+import {
+  DEFAULT_SAVINGS_ACCOUNT_ID,
+  buildConsolidatedSavingsState,
+  consolidateAccountsToSavings,
+  getTotalSavingsBalance,
+  resolveSingleSavingsTargetId,
+} from '@/lib/accounts/savings';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
 import { GUEST_HOUSEHOLD_ID } from '@/lib/demo/guestData';
 import type { ExpenseDocument } from '@/types/firestore';
 
 const expenseSchema = z.object({
   type: z.enum(['expense', 'income']),
+  fromSavings: z.boolean().optional(),
   amount: z
     .number()
     .min(MIN_EXPENSE_AMOUNT, 'Amount must be greater than 0')
@@ -82,6 +90,7 @@ export const ExpenseForm = ({
   const addToast = useStore((s) => s.addToast);
   const adjustTotalSpentOptimistic = useStore((s) => s.adjustTotalSpentOptimistic);
   const updateAccountInStore = useStore((s) => s.updateAccountInStore);
+  const setAccounts = useStore((s) => s.setAccounts);
 
   const addExpenseMutation = useAddExpenseMutation();
   const updateExpenseMutation = useUpdateExpenseMutation();
@@ -102,33 +111,36 @@ export const ExpenseForm = ({
 
   const rawAccounts = useStore((s) => s.accounts);
   const accounts = useMemo(() => normalizeAccounts(rawAccounts), [rawAccounts]);
+  const totalSavingsBalance = useMemo(() => getTotalSavingsBalance(accounts), [accounts]);
   const resolvedDefaultAccountId =
     accounts.find((a) => a.id === 'bank' || a.type === 'bank')?.id ||
-    accounts[0]?.id ||
     'bank';
 
   const accountOptions = useMemo(() => {
-    if (!accounts.length) {
+    const paymentAccounts = accounts.filter(
+      (a) => a.id !== DEFAULT_SAVINGS_ACCOUNT_ID && a.type !== 'savings'
+    );
+    if (!paymentAccounts.length) {
       return [
         { label: 'UPI', value: 'bank' },
         { label: 'Cash', value: 'cash' },
       ];
     }
     const labelCounts = new Map<string, number>();
-    accounts.forEach((a) => {
+    paymentAccounts.forEach((a) => {
       const lbl = a.name || (a.type === 'bank' ? 'UPI' : 'Cash');
       labelCounts.set(lbl, (labelCounts.get(lbl) || 0) + 1);
     });
 
     const seenLabels = new Map<string, number>();
-    return accounts.map((a) => {
+    return paymentAccounts.map((a) => {
       const baseLabel = a.name || (a.type === 'bank' ? 'UPI' : 'Cash');
       const count = labelCounts.get(baseLabel) || 0;
       if (count > 1) {
         const index = (seenLabels.get(baseLabel) || 0) + 1;
         seenLabels.set(baseLabel, index);
         return {
-          label: `${baseLabel} (${a.type === 'bank' ? 'Account ' + index : a.id === 'cash' ? 'Primary' : 'Savings ' + index})`,
+          label: `${baseLabel} (${a.type === 'bank' ? 'Account ' + index : 'Wallet ' + index})`,
           value: a.id,
         };
       }
@@ -151,6 +163,7 @@ export const ExpenseForm = ({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
       type: editingExpense?.type || 'expense',
+      fromSavings: Boolean(editingExpense?.fromSavings),
       amount: editingExpense?.amount ?? undefined,
       categoryId: editingExpense?.categoryId ?? initialCategoryId ?? DEFAULT_CATEGORY_ID,
       note: editingExpense?.note ?? '',
@@ -166,8 +179,8 @@ export const ExpenseForm = ({
 
   const currentDateTime = watch('date') || '';
   const currentType = watch('type');
+  const currentFromSavings = Boolean(watch('fromSavings')) && currentType !== 'income';
   const currentAccountId = watch('accountId') || resolvedDefaultAccountId;
-  const currentAffectAccountBalance = watch('affectAccountBalance') ?? false;
   const watchedNote = watch('note');
   const watchedAmount = watch('amount');
   const datePart = currentDateTime.includes('T') ? currentDateTime.split('T')[0] : '';
@@ -214,99 +227,159 @@ export const ExpenseForm = ({
     const previousState = isEdit ? editingExpense : null;
     const currentMonth = useStore.getState().selectedMonth;
     const expenseMonth = getLocalMonthString(parseExpenseDate(data.date));
+    const activeHouseholdId = householdId || user.uid;
+    const isNextFromSavings = Boolean(data.fromSavings) && data.type !== 'income';
 
     try {
       if (isEdit && editingExpense) {
+        const wasFromSavings = Boolean(editingExpense.fromSavings) && editingExpense.type !== 'income';
+        const prevAccId = editingExpense.accountId || (wasFromSavings ? DEFAULT_SAVINGS_ACCOUNT_ID : resolvedDefaultAccountId);
+        let nextAccId = data.accountId || resolvedDefaultAccountId;
+        const nextAffect = isNextFromSavings;
+
+        if (isNextFromSavings) {
+          const requiredAdditional = wasFromSavings ? Math.max(0, data.amount - editingExpense.amount) : data.amount;
+          if (requiredAdditional > totalSavingsBalance) {
+            addToast({
+              type: 'error',
+              message: `Insufficient Savings balance (${formatCurrency(totalSavingsBalance)} available)`,
+            });
+            return;
+          }
+          if (wasFromSavings && prevAccId) {
+            nextAccId = prevAccId;
+          } else {
+            const directTarget = resolveSingleSavingsTargetId(accounts, data.amount);
+            if (directTarget) {
+              nextAccId = directTarget;
+            } else if (activeHouseholdId === GUEST_HOUSEHOLD_ID) {
+              setAccounts(buildConsolidatedSavingsState(accounts));
+              nextAccId = DEFAULT_SAVINGS_ACCOUNT_ID;
+            } else {
+              const consolidated = await consolidateAccountsToSavings(activeHouseholdId, accounts);
+              setAccounts(consolidated);
+              nextAccId = DEFAULT_SAVINGS_ACCOUNT_ID;
+            }
+          }
+        }
+
         await updateExpenseMutation.mutateAsync({
-          householdId: householdId || user.uid,
-          input: { ...data, id: editingExpense.id },
+          householdId: activeHouseholdId,
+          input: {
+            ...data,
+            id: editingExpense.id,
+            accountId: nextAccId,
+            fromSavings: isNextFromSavings,
+            affectAccountBalance: nextAffect,
+          },
           previousExpense: editingExpense,
         });
 
-        if (editingExpense.month === currentMonth && expenseMonth === currentMonth) {
-          if (editingExpense.type === 'income' && data.type === 'expense') {
-            adjustTotalSpentOptimistic(data.amount);
-          } else if (editingExpense.type !== 'income' && data.type === 'income') {
-            adjustTotalSpentOptimistic(-editingExpense.amount);
-          } else if (data.type === 'expense') {
-            adjustTotalSpentOptimistic(data.amount - editingExpense.amount);
-          }
-        } else if (editingExpense.month === currentMonth && editingExpense.type !== 'income') {
-          adjustTotalSpentOptimistic(-editingExpense.amount);
-        } else if (expenseMonth === currentMonth && data.type === 'expense') {
-          adjustTotalSpentOptimistic(data.amount);
+        const wasBudgetTracked = editingExpense.type !== 'income' && !wasFromSavings;
+        const isNextBudgetTracked = data.type !== 'income' && !isNextFromSavings;
+
+        const oldBudgetContrib = editingExpense.month === currentMonth && wasBudgetTracked ? editingExpense.amount : 0;
+        const newBudgetContrib = expenseMonth === currentMonth && isNextBudgetTracked ? data.amount : 0;
+        if (newBudgetContrib - oldBudgetContrib !== 0) {
+          adjustTotalSpentOptimistic(newBudgetContrib - oldBudgetContrib);
         }
 
-        if (householdId === GUEST_HOUSEHOLD_ID) {
-          const prevAccId = editingExpense.accountId || resolvedDefaultAccountId;
-          const nextAccId = data.accountId || resolvedDefaultAccountId;
-          const prevSigned = editingExpense.type === 'income' ? editingExpense.amount : -editingExpense.amount;
-          const nextSigned = data.type === 'income' ? data.amount : -data.amount;
-          const wasAffecting = Boolean(editingExpense.affectAccountBalance);
-          const isNowAffecting = Boolean(data.affectAccountBalance);
+        const prevSigned = editingExpense.type === 'income' ? editingExpense.amount : -editingExpense.amount;
+        const nextSigned = data.type === 'income' ? data.amount : -data.amount;
+        const wasAffecting = wasFromSavings || Boolean(editingExpense.affectAccountBalance);
 
-          if (wasAffecting && isNowAffecting) {
-            if (prevAccId === nextAccId) {
-              updateAccountInStore(nextAccId, nextSigned - prevSigned);
-            } else {
-              updateAccountInStore(prevAccId, -prevSigned);
-              updateAccountInStore(nextAccId, nextSigned);
-            }
-          } else if (wasAffecting && !isNowAffecting) {
+        if (wasAffecting && nextAffect) {
+          if (prevAccId === nextAccId) {
+            updateAccountInStore(nextAccId, nextSigned - prevSigned);
+          } else {
             updateAccountInStore(prevAccId, -prevSigned);
-          } else if (!wasAffecting && isNowAffecting) {
             updateAccountInStore(nextAccId, nextSigned);
           }
+        } else if (wasAffecting && !nextAffect) {
+          updateAccountInStore(prevAccId, -prevSigned);
+        } else if (!wasAffecting && nextAffect) {
+          updateAccountInStore(nextAccId, nextSigned);
         }
 
         haptic.medium();
         addToast({ type: 'success', message: 'Transaction updated!' });
       } else {
-        const chosenAccountId = data.accountId || resolvedDefaultAccountId;
+        let chosenAccountId = data.accountId || resolvedDefaultAccountId;
+        if (isNextFromSavings) {
+          if (data.amount > totalSavingsBalance) {
+            addToast({
+              type: 'error',
+              message: `Insufficient Savings balance (${formatCurrency(totalSavingsBalance)} available)`,
+            });
+            return;
+          }
+          const directTarget = resolveSingleSavingsTargetId(accounts, data.amount);
+          if (directTarget) {
+            chosenAccountId = directTarget;
+          } else if (activeHouseholdId === GUEST_HOUSEHOLD_ID) {
+            setAccounts(buildConsolidatedSavingsState(accounts));
+            chosenAccountId = DEFAULT_SAVINGS_ACCOUNT_ID;
+          } else {
+            const consolidated = await consolidateAccountsToSavings(activeHouseholdId, accounts);
+            setAccounts(consolidated);
+            chosenAccountId = DEFAULT_SAVINGS_ACCOUNT_ID;
+          }
+        }
+
         await addExpenseMutation.mutateAsync({
-          householdId: householdId || user.uid,
+          householdId: activeHouseholdId,
           userId: user.uid,
           input: {
             ...data,
             accountId: chosenAccountId,
+            fromSavings: isNextFromSavings,
+            affectAccountBalance: isNextFromSavings,
           },
         });
 
-        if (data.type === 'expense' && expenseMonth === currentMonth) {
+        if (data.type === 'expense' && !isNextFromSavings && expenseMonth === currentMonth) {
           adjustTotalSpentOptimistic(data.amount);
         }
 
-        if (householdId === GUEST_HOUSEHOLD_ID && data.affectAccountBalance) {
-          updateAccountInStore(chosenAccountId, data.type === 'income' ? data.amount : -data.amount);
+        if (isNextFromSavings) {
+          updateAccountInStore(chosenAccountId, -data.amount);
         }
 
         haptic.success();
-        addToast({ type: 'success', message: data.type === 'income' ? 'Income added' : 'Expense added' });
+        addToast({
+          type: 'success',
+          message: isNextFromSavings
+            ? 'Spent from Savings (logged in Activity)'
+            : data.type === 'income'
+              ? 'Income added'
+              : 'Expense added',
+        });
       }
 
-      // Check category budget thresholds
-      if (data.type === 'expense' && currentMonth === expenseMonth) {
+      // Check category budget thresholds (Monthly Budget expenses only)
+      if (data.type === 'expense' && !isNextFromSavings && currentMonth === expenseMonth) {
         const { budget, expenses, categoriesMap } = useStore.getState();
         const limit = budget?.categoryBudgets?.[data.categoryId];
         if (limit) {
-           const newTotal = expenses
-             .filter((e) => !e.isDeleted && e.categoryId === data.categoryId && e.type !== 'income' && e.month === expenseMonth)
-             .reduce((sum, e) => sum + e.amount, 0);
-             
-           const delta = isEdit ? (data.amount - (previousState?.amount || 0)) : data.amount;
-           const oldTotal = newTotal - delta;
-           
-           const oldPercentage = oldTotal / limit;
-           const newPercentage = newTotal / limit;
-           const catName = categoriesMap.get(data.categoryId)?.name || 'Category';
+          const newTotal = expenses
+            .filter((e) => !e.isDeleted && e.categoryId === data.categoryId && e.type !== 'income' && !e.fromSavings && e.month === expenseMonth)
+            .reduce((sum, e) => sum + e.amount, 0);
 
-           if (oldPercentage < 1 && newPercentage >= 1) {
-             addToast({ type: 'error', message: `You exceeded your ${catName} limit!` });
-           } else if (oldPercentage < 0.9 && newPercentage >= 0.9) {
-             addToast({ type: 'warning', message: `You reached 90% of your ${catName} limit.` });
-           } else if (oldPercentage < 0.5 && newPercentage >= 0.5) {
-             addToast({ type: 'warning', message: `You reached 50% of your ${catName} limit.` });
-           }
+          const wasBudgetExpense = Boolean(previousState && previousState.type !== 'income' && !previousState.fromSavings && previousState.month === expenseMonth);
+          const delta = isEdit ? data.amount - (wasBudgetExpense ? previousState?.amount || 0 : 0) : data.amount;
+          const oldTotal = newTotal - delta;
+
+          const oldPercentage = oldTotal / limit;
+          const newPercentage = newTotal / limit;
+          const catName = categoriesMap.get(data.categoryId)?.name || 'Category';
+
+          if (oldPercentage < 1 && newPercentage >= 1) {
+            addToast({ type: 'error', message: `You exceeded your ${catName} limit!` });
+          } else if (oldPercentage < 0.9 && newPercentage >= 0.9) {
+            addToast({ type: 'warning', message: `You reached 90% of your ${catName} limit.` });
+          } else if (oldPercentage < 0.5 && newPercentage >= 0.5) {
+            addToast({ type: 'warning', message: `You reached 50% of your ${catName} limit.` });
+          }
         }
       }
 
@@ -322,7 +395,8 @@ export const ExpenseForm = ({
   const handleDelete = async () => {
     if (!editingExpense || !householdId || !user) return;
     try {
-      if (editingExpense.type !== 'income') {
+      const wasFromSavings = Boolean(editingExpense.fromSavings);
+      if (editingExpense.type !== 'income' && !wasFromSavings) {
         adjustTotalSpentOptimistic(-editingExpense.amount);
       }
 
@@ -331,8 +405,8 @@ export const ExpenseForm = ({
         expense: editingExpense,
       });
 
-      if (householdId === GUEST_HOUSEHOLD_ID && editingExpense.affectAccountBalance) {
-        const accId = editingExpense.accountId || resolvedDefaultAccountId;
+      if (wasFromSavings || editingExpense.affectAccountBalance) {
+        const accId = editingExpense.accountId || (wasFromSavings ? DEFAULT_SAVINGS_ACCOUNT_ID : resolvedDefaultAccountId);
         updateAccountInStore(
           accId,
           editingExpense.type === 'income' ? -editingExpense.amount : editingExpense.amount
@@ -352,14 +426,17 @@ export const ExpenseForm = ({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      {/* Top Row: Compact Type + Account Quick Pills */}
+      {/* Top Row: Compact Type + Payment Mode Quick Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex bg-theme-surface p-1 rounded-xl border border-theme-border/60">
           <button
             type="button"
-            onClick={() => setValue('type', 'expense')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-              currentType === 'expense'
+            onClick={() => {
+              setValue('type', 'expense');
+              setValue('fromSavings', false);
+            }}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              currentType === 'expense' && !currentFromSavings
                 ? 'bg-theme-base text-theme-primary shadow-sm'
                 : 'text-theme-secondary hover:text-theme-primary'
             }`}
@@ -368,8 +445,11 @@ export const ExpenseForm = ({
           </button>
           <button
             type="button"
-            onClick={() => setValue('type', 'income')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+            onClick={() => {
+              setValue('type', 'income');
+              setValue('fromSavings', false);
+            }}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
               currentType === 'income'
                 ? 'bg-theme-base text-theme-positive shadow-sm'
                 : 'text-theme-secondary hover:text-theme-positive'
@@ -377,40 +457,67 @@ export const ExpenseForm = ({
           >
             Income
           </button>
+          <button
+            type="button"
+            data-testid="expense-type-from-savings"
+            onClick={() => {
+              setValue('type', 'expense');
+              setValue('fromSavings', true);
+              haptic.light();
+            }}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+              currentFromSavings
+                ? 'bg-theme-accent text-theme-on-accent shadow-sm'
+                : 'text-theme-secondary hover:text-theme-accent'
+            }`}
+          >
+            From Savings
+          </button>
         </div>
 
-        <div className="flex items-center gap-1 bg-theme-surface p-1 rounded-xl border border-theme-border/60">
-          {accountOptions.slice(0, 2).map((acc) => {
-            const isSelected = currentAccountId === acc.value;
-            const isCash = acc.value === 'cash' || acc.label.toLowerCase().includes('cash');
-            const isBank = acc.value === 'bank' || acc.label.toLowerCase().includes('upi') || acc.label.toLowerCase().includes('bank');
-            return (
-              <button
-                key={acc.value}
-                type="button"
-                onClick={() => {
-                  setValue('accountId', acc.value, { shouldValidate: true });
-                  haptic.light();
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  isSelected
-                    ? 'bg-theme-accent text-theme-on-accent shadow-sm'
-                    : 'text-theme-secondary hover:text-theme-primary'
-                }`}
-              >
-                {isCash ? (
-                  <Banknote className="w-3.5 h-3.5" />
-                ) : isBank ? (
-                  <Smartphone className="w-3.5 h-3.5" />
-                ) : (
-                  <CreditCard className="w-3.5 h-3.5" />
-                )}
-                <span>{acc.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {!currentFromSavings && (
+          <div className="flex items-center gap-1 bg-theme-surface p-1 rounded-xl border border-theme-border/60">
+            {accountOptions.slice(0, 2).map((acc) => {
+              const isSelected = currentAccountId === acc.value;
+              const isCash = acc.value === 'cash' || acc.label.toLowerCase().includes('cash');
+              const isBank = acc.value === 'bank' || acc.label.toLowerCase().includes('upi') || acc.label.toLowerCase().includes('bank');
+              return (
+                <button
+                  key={acc.value}
+                  type="button"
+                  onClick={() => {
+                    setValue('accountId', acc.value, { shouldValidate: true });
+                    haptic.light();
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    isSelected
+                      ? 'bg-theme-accent text-theme-on-accent shadow-sm'
+                      : 'text-theme-secondary hover:text-theme-primary'
+                  }`}
+                >
+                  {isCash ? (
+                    <Banknote className="w-3.5 h-3.5" />
+                  ) : isBank ? (
+                    <Smartphone className="w-3.5 h-3.5" />
+                  ) : (
+                    <CreditCard className="w-3.5 h-3.5" />
+                  )}
+                  <span>{acc.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
+
+      {currentFromSavings && (
+        <div className="px-3.5 py-2 rounded-xl bg-theme-accent/10 border border-theme-accent/30 text-xs text-theme-secondary flex items-center justify-between gap-2">
+          <span>Logs in Activity without affecting Monthly Budget.</span>
+          <span className="font-mono font-semibold text-theme-primary shrink-0">
+            Savings: {formatCurrency(totalSavingsBalance)}
+          </span>
+        </div>
+      )}
 
       {/* Calculator Expression Hero Amount + Live Readout */}
       <div>
@@ -524,10 +631,10 @@ export const ExpenseForm = ({
         />
       </div>
 
-      {accountOptions.length > 2 && (
+      {!currentFromSavings && accountOptions.length > 2 && (
         <div>
           <label className="text-xs font-medium text-theme-secondary mb-1.5 block font-body">
-            All Accounts
+            Payment Method
           </label>
           <AnimatedSelect
             value={currentAccountId}
@@ -537,68 +644,35 @@ export const ExpenseForm = ({
         </div>
       )}
 
-      {/* Savings Reserve Opt-In Toggle */}
-      <button
-        type="button"
-        role="switch"
-        aria-checked={currentAffectAccountBalance}
-        data-testid="toggle-affect-account-balance"
-        onClick={() => {
-          setValue('affectAccountBalance', !currentAffectAccountBalance, { shouldValidate: true });
-          haptic.light();
-        }}
-        className={`flex items-center justify-between gap-3 w-full px-3.5 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
-          currentAffectAccountBalance
-            ? 'bg-theme-accent/10 border-theme-accent/40'
-            : 'bg-theme-surface/70 border-theme-border/60 hover:border-theme-border'
-        }`}
-      >
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-theme-primary">
-            Also update Savings Reserve
-          </p>
-          <p className="text-[11px] text-theme-secondary mt-0.5 leading-snug">
-            {currentAffectAccountBalance
-              ? `Will ${currentType === 'income' ? 'add to' : 'deduct from'} your Savings & Accounts balance.`
-              : 'Monthly Budget only — Savings & Accounts stays untouched.'}
-          </p>
-        </div>
-        <span
-          aria-hidden="true"
-          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-            currentAffectAccountBalance ? 'bg-theme-accent' : 'bg-theme-border'
-          }`}
-        >
-          <span
-            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-              currentAffectAccountBalance ? 'translate-x-4' : 'translate-x-1'
-            }`}
-          />
-        </span>
-      </button>
-
       {/* Sticky Submit / Actions */}
-      <div className="sticky bottom-0 z-20 flex gap-3 pt-3 pb-1 mt-2 bg-theme-surface/95 backdrop-blur-md border-t border-theme-border/30 -mx-1 px-1 sm:static sm:bg-transparent sm:backdrop-blur-none sm:border-0 sm:p-0 sm:m-0">
+      <div className="sticky bottom-0 z-20 flex items-center gap-2.5 pt-3 pb-2 mt-2 bg-theme-surface border-t border-theme-border/40 -mx-1 px-1 sm:static sm:bg-transparent sm:border-0 sm:p-0 sm:m-0">
         <Button
           type="submit"
           variant="primary"
           size="lg"
-          className="flex-1 font-bold"
+          className="flex-1 min-w-0 font-bold"
           isLoading={isSubmitting}
         >
-          {isEdit ? 'Update Transaction' : currentType === 'income' ? 'Save Income' : 'Save Expense'}
+          {isEdit
+            ? 'Update'
+            : currentFromSavings
+              ? 'Spend from Savings'
+              : currentType === 'income'
+                ? 'Save Income'
+                : 'Save Expense'}
         </Button>
         {isEdit && (
           <Button
             type="button"
-            variant="outline"
+            variant="danger"
             size="lg"
             onClick={handleDelete}
-            className="text-theme-danger border-theme-danger/30 hover:bg-theme-danger/10 hover:border-theme-danger/60 transition-colors px-4 flex-shrink-0"
+            className="bg-theme-danger/10 border-theme-danger/50 text-theme-danger hover:bg-theme-danger/20 px-4 shrink-0"
             disabled={isSubmitting}
-            title="Delete Expense"
+            aria-label="Delete Transaction"
           >
-            <Trash2 className="w-5 h-5" />
+            <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Delete</span>
           </Button>
         )}
       </div>

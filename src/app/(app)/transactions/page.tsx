@@ -28,6 +28,7 @@ import { TransactionSkeletonGroup } from '@/components/ui/Skeleton';
 import { MonthTimelineSelector } from '@/components/shared/MonthTimelineSelector';
 import { downloadCsvFile } from '@/lib/export/csvExport';
 import { normalizeAccounts } from '@/lib/accounts/normalize';
+import { DEFAULT_SAVINGS_ACCOUNT_ID } from '@/lib/accounts/savings';
 import { CURRENCY_SYMBOL } from '@/config/constants';
 import {
   ACTIVITY_VIEW_MORE_STEP,
@@ -37,7 +38,8 @@ import {
   paginateActivityEntries,
 } from '@/lib/expenses/activityPagination';
 
-type TransactionTypeFilter = 'all' | 'expense' | 'income';
+type TransactionTypeFilter = 'all' | 'expense' | 'income' | 'savings';
+type QuickFilter = 'all' | 'upi' | 'cash' | 'savings' | 'high';
 type DateRangePreset = 'all' | 'today' | 'week' | 'month' | 'lastMonth' | 'custom';
 
 function extractHashtags(note: string | null | undefined): string[] {
@@ -68,7 +70,7 @@ function TransactionsContent() {
   const initialMode = searchParams.get('mode') || 'all';
   const rawType = searchParams.get('type');
   const initialType: TransactionTypeFilter =
-    rawType === 'expense' || rawType === 'income' ? rawType : 'all';
+    rawType === 'expense' || rawType === 'income' || rawType === 'savings' ? rawType : 'all';
   const rawDatePreset = searchParams.get('date');
   const initialDatePreset: DateRangePreset =
     rawDatePreset === 'today' ||
@@ -87,8 +89,10 @@ function TransactionsContent() {
   const initialSort: ExpenseSortOrder =
     rawSort === 'oldest' || rawSort === 'highest' || rawSort === 'lowest' ? rawSort : 'newest';
   const rawQuick = searchParams.get('quick');
-  const initialQuick: 'all' | 'upi' | 'cash' | 'high' =
-    rawQuick === 'upi' || rawQuick === 'cash' || rawQuick === 'high' ? rawQuick : 'all';
+  const initialQuick: QuickFilter =
+    rawQuick === 'upi' || rawQuick === 'cash' || rawQuick === 'savings' || rawQuick === 'high'
+      ? rawQuick
+      : 'all';
   const rawMonth = searchParams.get('month') || '';
   const initialMonthFilter = /^\d{4}-\d{2}$/.test(rawMonth) ? rawMonth : 'all';
 
@@ -103,7 +107,7 @@ function TransactionsContent() {
   const [maxAmount, setMaxAmount] = useState(initialMaxAmount);
   const [selectedTag, setSelectedTag] = useState(initialTag);
   const [sortBy, setSortBy] = useState<ExpenseSortOrder>(initialSort);
-  const [quickFilter, setQuickFilter] = useState<'all' | 'upi' | 'cash' | 'high'>(initialQuick);
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>(initialQuick);
   const [monthFilter, setMonthFilter] = useState<string>(initialMonthFilter);
 
   const activeAdvancedCount =
@@ -332,9 +336,13 @@ function TransactionsContent() {
         return false;
       }
       // 2. Transaction Type Filter
-      if (txType !== 'all') {
+      if (txType === 'savings') {
+        if (!e.fromSavings) return false;
+      } else if (txType === 'expense') {
         const entryType = e.type || 'expense';
-        if (entryType !== txType) return false;
+        if (entryType !== 'expense' || e.fromSavings) return false;
+      } else if (txType === 'income') {
+        if (e.type !== 'income') return false;
       }
       // 3. Category Filter
       if (selectedCategory !== 'all' && e.categoryId !== selectedCategory) {
@@ -378,6 +386,7 @@ function TransactionsContent() {
           Boolean(e.accountId && e.accountId.includes('cash'));
         if (!isCash) return false;
       }
+      if (quickFilter === 'savings' && !e.fromSavings) return false;
       if (quickFilter === 'high' && e.amount < 500) return false;
 
       return true;
@@ -510,8 +519,8 @@ function TransactionsContent() {
       format(e.date.toDate(), 'yyyy-MM-dd HH:mm'),
       catMap.get(e.categoryId) || 'Uncategorized',
       e.amount.toFixed(2),
-      e.type || 'expense',
-      e.accountId || 'bank',
+      e.fromSavings ? 'from_savings' : e.type || 'expense',
+      e.fromSavings ? 'savings' : e.accountId || 'bank',
       e.note || '',
     ]);
 
@@ -654,6 +663,19 @@ function TransactionsContent() {
           </button>
           <button
             type="button"
+            data-testid="activity-quick-from-savings"
+            onClick={() => setQuickFilter('savings')}
+            className={`px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 flex-shrink-0 active:scale-[0.98] ${
+              quickFilter === 'savings'
+                ? 'bg-theme-primary text-theme-on-primary shadow-sm'
+                : 'bg-theme-surface/80 border border-theme-border/50 text-theme-secondary hover:text-theme-primary'
+            }`}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+            <span>From Savings</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setQuickFilter('high')}
             className={`px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 flex-shrink-0 active:scale-[0.98] ${
               quickFilter === 'high'
@@ -695,6 +717,7 @@ function TransactionsContent() {
                     { label: 'All Types', value: 'all' },
                     { label: 'Expenses Only', value: 'expense' },
                     { label: 'Income Only', value: 'income' },
+                    { label: 'From Savings', value: 'savings' },
                   ]}
                 />
               </div>
@@ -722,10 +745,12 @@ function TransactionsContent() {
                   onChange={setSelectedMode}
                   options={[
                     { label: 'All Payment Modes', value: 'all' },
-                    ...normalizedAccounts.map((acc) => ({
-                      label: acc.id === 'bank' || acc.name === 'Bank Account' ? 'UPI' : acc.name,
-                      value: acc.id,
-                    })),
+                    ...normalizedAccounts
+                      .filter((acc) => acc.id !== DEFAULT_SAVINGS_ACCOUNT_ID && acc.type !== 'savings')
+                      .map((acc) => ({
+                        label: acc.id === 'bank' || acc.name === 'Bank Account' ? 'UPI' : acc.name,
+                        value: acc.id,
+                      })),
                   ]}
                 />
               </div>

@@ -56,7 +56,7 @@ function formatAccountMode(
 }
 
 function computeFallbackHealthResult(data: MonthlyReportData): FinancialHealthResult {
-  const activeExpenses = data.expenses.filter((e) => !e.isDeleted);
+  const activeExpenses = data.expenses.filter((e) => !e.isDeleted && !e.fromSavings);
   const dailyMap = new Map<string, number>();
   let minMs = Infinity;
   let maxMs = -Infinity;
@@ -121,7 +121,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
       : undefined);
 
   const activeLedgerExpenses = [...expenses]
-    .filter((e) => !e.isDeleted)
+    .filter((e) => !e.isDeleted && !e.fromSavings)
     .sort((a, b) => getExpenseTimeMs(b) - getExpenseTimeMs(a));
 
   const expenseOnlyCount = activeLedgerExpenses.filter((e) => e.type !== 'income').length;

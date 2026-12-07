@@ -74,6 +74,8 @@ import {
   softDeleteExpense,
   restoreExpense,
 } from '@/lib/expenses/index';
+import { isMonthlyBudgetExpense, isFromSavingsExpense } from '@/lib/expenses/filters';
+import { getTotalSavingsBalance, resolveSingleSavingsTargetId } from '@/lib/accounts/savings';
 
 describe('Monthly Budget vs Savings Reserves separation', () => {
   beforeEach(() => {
@@ -169,5 +171,64 @@ describe('Monthly Budget vs Savings Reserves separation', () => {
     const restoreAccWrites = txSetCalls.filter((c) => c.ref.path.includes('/accounts/'));
     expect(restoreAccWrites).toHaveLength(1);
     expect(restoreAccWrites[0].data.balance).toEqual({ __increment: -300 });
+  });
+
+  it('logs fromSavings spends to Activity and deducts Savings Reserve without touching Monthly Budget', async () => {
+    const created = await addExpense('hh_1', 'u_1', {
+      amount: 500,
+      categoryId: 'food',
+      note: 'Bought jacket from savings',
+      date: '2026-12-07',
+      accountId: 'savings',
+      type: 'expense',
+      affectAccountBalance: true,
+      fromSavings: true,
+    });
+
+    expect(created.fromSavings).toBe(true);
+    expect(created.affectAccountBalance).toBe(true);
+
+    // Must NOT modify /budgets/ (Monthly Budget stays untouched)
+    const budgetWrites = batchSetCalls.filter((c) => c.ref.path.includes('/budgets/'));
+    expect(budgetWrites).toHaveLength(0);
+
+    // Must deduct from /accounts/savings
+    const accountWrites = batchSetCalls.filter((c) => c.ref.path.includes('/accounts/'));
+    expect(accountWrites).toHaveLength(1);
+    expect(accountWrites[0].ref.path).toBe('households/hh_1/accounts/savings');
+    expect(accountWrites[0].data.balance).toEqual({ __increment: -500 });
+  });
+
+  it('skips Monthly Budget adjustments when soft-deleting or restoring a fromSavings expense', async () => {
+    mockTransactionDocData = { isDeleted: false, affectAccountBalance: true, fromSavings: true };
+    await softDeleteExpense('hh_1', 'exp_sav_1', 500, '2026-12', 'expense', 'savings', true, true);
+    expect(txSetCalls.filter((c) => c.ref.path.includes('/budgets/'))).toHaveLength(0);
+    const deleteAccWrites = txSetCalls.filter((c) => c.ref.path.includes('/accounts/'));
+    expect(deleteAccWrites).toHaveLength(1);
+    expect(deleteAccWrites[0].data.balance).toEqual({ __increment: 500 });
+
+    txSetCalls.length = 0;
+    mockTransactionDocData = { isDeleted: true, affectAccountBalance: true, fromSavings: true };
+    await restoreExpense('hh_1', 'exp_sav_1', 500, '2026-12', 'expense', 'savings', true, true);
+    expect(txSetCalls.filter((c) => c.ref.path.includes('/budgets/'))).toHaveLength(0);
+    const restoreAccWrites = txSetCalls.filter((c) => c.ref.path.includes('/accounts/'));
+    expect(restoreAccWrites).toHaveLength(1);
+    expect(restoreAccWrites[0].data.balance).toEqual({ __increment: -500 });
+  });
+
+  it('filters fromSavings expenses out of Monthly Budget totals and resolves savings targets accurately', () => {
+    expect(isMonthlyBudgetExpense({ isDeleted: false, type: 'expense' })).toBe(true);
+    expect(isMonthlyBudgetExpense({ isDeleted: false, type: 'expense', fromSavings: true })).toBe(false);
+    expect(isMonthlyBudgetExpense({ isDeleted: false, type: 'income' })).toBe(false);
+    expect(isFromSavingsExpense({ isDeleted: false, fromSavings: true })).toBe(true);
+    expect(isFromSavingsExpense({ isDeleted: true, fromSavings: true })).toBe(false);
+
+    const accounts = [
+      { id: 'bank', balance: 2000 },
+      { id: 'cash', balance: 2270 },
+    ];
+    expect(getTotalSavingsBalance(accounts)).toBe(4270);
+    expect(resolveSingleSavingsTargetId(accounts, 1500)).toBe('cash');
+    expect(resolveSingleSavingsTargetId(accounts, 3000)).toBeNull();
   });
 });

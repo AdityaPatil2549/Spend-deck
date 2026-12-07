@@ -84,6 +84,23 @@ describe('generateMonthlyPDFReport', () => {
       };
     });
 
+    const dt = new Date(2026, 11, 6, 14, 0, 0);
+    expenses.push({
+      id: 'exp-savings-hidden',
+      householdId: 'hh-1',
+      amount: 999,
+      categoryId: 'food',
+      note: 'Secret Savings Spend',
+      date: Timestamp.fromDate(dt),
+      month: '2026-12',
+      isDeleted: false,
+      type: 'expense',
+      accountId: 'savings',
+      fromSavings: true,
+      createdBy: 'u1',
+      createdAt: Timestamp.fromDate(dt),
+    });
+
     const categoriesMap = new Map([
       ['food', { name: 'Food' }],
       ['recharge', { name: 'Recharge' }],

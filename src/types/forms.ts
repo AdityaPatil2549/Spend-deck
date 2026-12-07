@@ -16,6 +16,8 @@ export interface AddExpenseInput {
  accountId?: string;
  /** When true, also updates the linked Savings Reserve balance in /accounts */
  affectAccountBalance?: boolean;
+ /** When true, logs the spend in Activity from Savings without affecting Monthly Budget */
+ fromSavings?: boolean;
  type?: 'expense' | 'income';
  /** Deterministic client-generated ID (local_<uuid>) shared across Zustand, Dexie, and Firestore */
  clientId?: string;

@@ -164,6 +164,10 @@ export async function updateAccountBalance(
     updateData.id = DEFAULT_BANK_ACCOUNT_ID;
     updateData.name = 'UPI';
     updateData.type = 'bank';
+  } else if (normalizedId === 'savings') {
+    updateData.id = 'savings';
+    updateData.name = 'Savings';
+    updateData.type = 'savings';
   }
 
   await setDoc(accountRef, updateData, { merge: true });

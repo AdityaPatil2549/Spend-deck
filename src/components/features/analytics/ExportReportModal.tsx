@@ -48,6 +48,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
   if (!isOpen) return null;
 
   const activeExpenses = expenses.filter((e) => !e.isDeleted);
+  const pdfExpenses = activeExpenses.filter((e) => !e.fromSavings);
   const currentMonthName = format(new Date(), 'MMMM yyyy');
   const currentMonthId = budget?.id || format(new Date(), 'yyyy-MM');
   const monthlyIncome = budget?.totalIncome || 0;
@@ -70,7 +71,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
         totalSpent,
         budgetAmount,
         balance,
-        expenses: activeExpenses,
+        expenses: pdfExpenses,
         categoriesMap,
         accountsMap,
       });
