@@ -41,13 +41,9 @@ import {
 import { normalizeAccounts } from '@/lib/accounts/normalize';
 import {
   DEFAULT_SAVINGS_ACCOUNT_ID,
-  buildConsolidatedSavingsState,
-  consolidateAccountsToSavings,
   getTotalSavingsBalance,
-  resolveSingleSavingsTargetId,
 } from '@/lib/accounts/savings';
 import { DEFAULT_CATEGORY_ID } from '@/config/categories';
-import { GUEST_HOUSEHOLD_ID } from '@/lib/demo/guestData';
 import type { ExpenseDocument } from '@/types/firestore';
 
 const expenseSchema = z.object({
@@ -90,7 +86,6 @@ export const ExpenseForm = ({
   const addToast = useStore((s) => s.addToast);
   const adjustTotalSpentOptimistic = useStore((s) => s.adjustTotalSpentOptimistic);
   const updateAccountInStore = useStore((s) => s.updateAccountInStore);
-  const setAccounts = useStore((s) => s.setAccounts);
 
   const addExpenseMutation = useAddExpenseMutation();
   const updateExpenseMutation = useUpdateExpenseMutation();
@@ -115,6 +110,24 @@ export const ExpenseForm = ({
   const resolvedDefaultAccountId =
     accounts.find((a) => a.id === 'bank' || a.type === 'bank')?.id ||
     'bank';
+
+  const savingsBuckets = useMemo(() => {
+    const bankAcc = accounts.find((a) => a.id === 'bank' || a.type === 'bank');
+    const cashAcc = accounts.find((a) => a.id === 'cash' || a.type === 'cash');
+    const vaultAcc = accounts.find((a) => a.id === DEFAULT_SAVINGS_ACCOUNT_ID);
+    const list = [
+      { id: bankAcc?.id || 'bank', label: 'UPI', balance: Number(bankAcc?.balance) || 0 },
+      { id: cashAcc?.id || 'cash', label: 'Cash', balance: Number(cashAcc?.balance) || 0 },
+    ];
+    if (vaultAcc && (Number(vaultAcc.balance) || 0) !== 0) {
+      list.push({
+        id: vaultAcc.id,
+        label: 'Savings Vault',
+        balance: Number(vaultAcc.balance) || 0,
+      });
+    }
+    return list;
+  }, [accounts]);
 
   const accountOptions = useMemo(() => {
     const paymentAccounts = accounts.filter(
@@ -234,32 +247,23 @@ export const ExpenseForm = ({
       if (isEdit && editingExpense) {
         const wasFromSavings = Boolean(editingExpense.fromSavings) && editingExpense.type !== 'income';
         const prevAccId = editingExpense.accountId || (wasFromSavings ? DEFAULT_SAVINGS_ACCOUNT_ID : resolvedDefaultAccountId);
-        let nextAccId = data.accountId || resolvedDefaultAccountId;
+        const nextAccId = data.accountId || resolvedDefaultAccountId;
         const nextAffect = isNextFromSavings;
 
         if (isNextFromSavings) {
-          const requiredAdditional = wasFromSavings ? Math.max(0, data.amount - editingExpense.amount) : data.amount;
-          if (requiredAdditional > totalSavingsBalance) {
+          const targetBucket = savingsBuckets.find((b) => b.id === nextAccId);
+          const available = targetBucket ? targetBucket.balance : totalSavingsBalance;
+          const requiredAdditional =
+            wasFromSavings && prevAccId === nextAccId
+              ? Math.max(0, data.amount - editingExpense.amount)
+              : data.amount;
+          if (requiredAdditional > available) {
+            const label = targetBucket?.label || 'Savings';
             addToast({
               type: 'error',
-              message: `Insufficient Savings balance (${formatCurrency(totalSavingsBalance)} available)`,
+              message: `Insufficient ${label} Savings (${formatCurrency(available)} available)`,
             });
             return;
-          }
-          if (wasFromSavings && prevAccId) {
-            nextAccId = prevAccId;
-          } else {
-            const directTarget = resolveSingleSavingsTargetId(accounts, data.amount);
-            if (directTarget) {
-              nextAccId = directTarget;
-            } else if (activeHouseholdId === GUEST_HOUSEHOLD_ID) {
-              setAccounts(buildConsolidatedSavingsState(accounts));
-              nextAccId = DEFAULT_SAVINGS_ACCOUNT_ID;
-            } else {
-              const consolidated = await consolidateAccountsToSavings(activeHouseholdId, accounts);
-              setAccounts(consolidated);
-              nextAccId = DEFAULT_SAVINGS_ACCOUNT_ID;
-            }
           }
         }
 
@@ -304,25 +308,17 @@ export const ExpenseForm = ({
         haptic.medium();
         addToast({ type: 'success', message: 'Transaction updated!' });
       } else {
-        let chosenAccountId = data.accountId || resolvedDefaultAccountId;
+        const chosenAccountId = data.accountId || resolvedDefaultAccountId;
         if (isNextFromSavings) {
-          if (data.amount > totalSavingsBalance) {
+          const targetBucket = savingsBuckets.find((b) => b.id === chosenAccountId);
+          const available = targetBucket ? targetBucket.balance : totalSavingsBalance;
+          if (data.amount > available) {
+            const label = targetBucket?.label || 'Savings';
             addToast({
               type: 'error',
-              message: `Insufficient Savings balance (${formatCurrency(totalSavingsBalance)} available)`,
+              message: `Insufficient ${label} Savings (${formatCurrency(available)} available)`,
             });
             return;
-          }
-          const directTarget = resolveSingleSavingsTargetId(accounts, data.amount);
-          if (directTarget) {
-            chosenAccountId = directTarget;
-          } else if (activeHouseholdId === GUEST_HOUSEHOLD_ID) {
-            setAccounts(buildConsolidatedSavingsState(accounts));
-            chosenAccountId = DEFAULT_SAVINGS_ACCOUNT_ID;
-          } else {
-            const consolidated = await consolidateAccountsToSavings(activeHouseholdId, accounts);
-            setAccounts(consolidated);
-            chosenAccountId = DEFAULT_SAVINGS_ACCOUNT_ID;
           }
         }
 
@@ -463,6 +459,13 @@ export const ExpenseForm = ({
             onClick={() => {
               setValue('type', 'expense');
               setValue('fromSavings', true);
+              const preferred =
+                savingsBuckets.find((b) => b.id === currentAccountId && b.balance > 0) ||
+                savingsBuckets.find((b) => b.balance > 0) ||
+                savingsBuckets[0];
+              if (preferred) {
+                setValue('accountId', preferred.id, { shouldValidate: true });
+              }
               haptic.light();
             }}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
@@ -511,11 +514,41 @@ export const ExpenseForm = ({
       </div>
 
       {currentFromSavings && (
-        <div className="px-3.5 py-2 rounded-xl bg-theme-accent/10 border border-theme-accent/30 text-xs text-theme-secondary flex items-center justify-between gap-2">
-          <span>Logs in Activity without affecting Monthly Budget.</span>
-          <span className="font-mono font-semibold text-theme-primary shrink-0">
-            Savings: {formatCurrency(totalSavingsBalance)}
-          </span>
+        <div className="px-3.5 py-2.5 rounded-xl bg-theme-accent/10 border border-theme-accent/30 text-xs text-theme-secondary space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span>Logs in Activity without affecting Monthly Budget.</span>
+            <span className="font-mono font-semibold text-theme-primary shrink-0">
+              Total: {formatCurrency(totalSavingsBalance)}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-theme-secondary mr-1">
+              Deduct from:
+            </span>
+            {savingsBuckets.map((bucket) => {
+              const selected = currentAccountId === bucket.id;
+              return (
+                <button
+                  key={bucket.id}
+                  type="button"
+                  onClick={() => {
+                    setValue('accountId', bucket.id, { shouldValidate: true });
+                    haptic.light();
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-theme-accent text-theme-on-accent border-theme-accent shadow-sm'
+                      : 'bg-theme-base text-theme-secondary border-theme-border/60 hover:text-theme-primary'
+                  }`}
+                >
+                  <span>{bucket.label}</span>
+                  <span className="font-mono tabular-nums opacity-90">
+                    ({formatCurrency(bucket.balance)})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

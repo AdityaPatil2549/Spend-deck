@@ -171,7 +171,11 @@ export const ExpenseListItem = ({ expense, onEdit }: ExpenseListItemProps) => {
                 </p>
                 {expense.fromSavings && (
                   <span className="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-theme-accent/15 text-theme-accent border border-theme-accent/30">
-                    From Savings
+                    {expense.accountId === 'bank'
+                      ? 'From Savings · UPI'
+                      : expense.accountId === 'cash'
+                        ? 'From Savings · Cash'
+                        : 'From Savings'}
                   </span>
                 )}
               </div>

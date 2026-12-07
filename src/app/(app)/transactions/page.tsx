@@ -377,14 +377,14 @@ function TransactionsContent() {
           resolvedType === 'bank' ||
           e.accountId === 'bank' ||
           Boolean(e.accountId && (e.accountId.includes('upi') || e.accountId.includes('sbi') || e.accountId.includes('bank')));
-        if (!isDigital) return false;
+        if (e.fromSavings || !isDigital) return false;
       }
       if (quickFilter === 'cash') {
         const isCash =
           resolvedType === 'cash' ||
           e.accountId === 'cash' ||
           Boolean(e.accountId && e.accountId.includes('cash'));
-        if (!isCash) return false;
+        if (e.fromSavings || !isCash) return false;
       }
       if (quickFilter === 'savings' && !e.fromSavings) return false;
       if (quickFilter === 'high' && e.amount < 500) return false;
