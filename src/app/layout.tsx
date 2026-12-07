@@ -3,6 +3,7 @@ import { Nunito, Inter, Outfit, Work_Sans, Comfortaa, Merriweather, Fraunces, Je
 import { ThemeProvider } from "@/components/ThemeProvider";
 import './globals.css';
 import { GlobalProviders } from '@/components/layout/GlobalProviders';
+import { Analytics } from '@vercel/analytics/next';
 
 const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito', display: 'swap', preload: false });
 
@@ -111,6 +112,7 @@ export default function RootLayout({
             {children}
           </GlobalProviders>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
