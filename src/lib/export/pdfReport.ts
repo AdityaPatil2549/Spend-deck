@@ -13,6 +13,8 @@ import {
   calculateFinancialHealth,
   type FinancialHealthResult,
 } from '@/lib/algorithms/financialHealth';
+import { PDF_FONT_FAMILY, registerPdfFonts } from '@/lib/export/pdfFonts';
+import { drawPdfBrandMark } from '@/lib/export/pdfLogo';
 
 export interface MonthlyReportData {
   monthName: string; // e.g. "October 2026" or custom date range label
@@ -94,7 +96,7 @@ function formatInr(amount: number, showDecimals = false): string {
     minimumFractionDigits: showDecimals ? 2 : 0,
     maximumFractionDigits: showDecimals ? 2 : 2,
   });
-  return `INR ${formatted}`;
+  return `₹ ${formatted}`;
 }
 
 export function generateMonthlyPDFReport(data: MonthlyReportData): void {
@@ -147,6 +149,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     unit: 'pt',
     format: 'a4',
   });
+  registerPdfFonts(doc);
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -167,38 +170,32 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
 
   let y = 38;
 
-  // ── Editorial Masthead & Vector Crest ─────────────────────────
-  // Minimal geometric emblem
-  doc.setFillColor(cNavy[0], cNavy[1], cNavy[2]);
-  doc.roundedRect(margin, y - 2, 28, 28, 6, 6, 'F');
-  doc.setFillColor(cTerra[0], cTerra[1], cTerra[2]);
-  doc.roundedRect(margin + 7, y + 5, 14, 14, 3, 3, 'F');
-  doc.setFillColor(cIvory[0], cIvory[1], cIvory[2]);
-  doc.roundedRect(margin + 11, y + 9, 6, 6, 1.5, 1.5, 'F');
+  // ── Editorial Masthead & App Brand Emblem ─────────────────────
+  drawPdfBrandMark(doc, margin, y - 3, 30);
 
   // Wordmark + subtitle
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(PDF_FONT_FAMILY, 'bold');
   doc.setFontSize(21);
   doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
   doc.text('SpendDeck', margin + 38, y + 13);
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(PDF_FONT_FAMILY, 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(cTerra[0], cTerra[1], cTerra[2]);
   doc.text('PERSONAL TREASURY & LEDGER STATEMENT', margin + 38, y + 25);
 
   // Right Statement Period & Account Metadata
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(PDF_FONT_FAMILY, 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(cLightText[0], cLightText[1], cLightText[2]);
   doc.text('STATEMENT PERIOD', pageWidth - margin, y + 1, { align: 'right' });
 
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(PDF_FONT_FAMILY, 'bold');
   doc.setFontSize(12.5);
   doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
   doc.text(monthName, pageWidth - margin, y + 15, { align: 'right' });
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(PDF_FONT_FAMILY, 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
   doc.text(
@@ -245,7 +242,14 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
       accent: cTerra,
     },
     {
-      label: balance >= 0 ? 'NET SAVINGS' : 'NET OVERAGE',
+      label:
+        monthlyIncome > 0
+          ? balance >= 0
+            ? 'NET BALANCE'
+            : 'NET DEFICIT'
+          : balance >= 0
+            ? 'REMAINING BUDGET'
+            : 'BUDGET OVERAGE',
       value: `${balance >= 0 ? '+' : '-'}${formatInr(balance)}`,
       subtext:
         budgetAmount > 0
@@ -286,19 +290,19 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     doc.roundedRect(x, y + 10, 3, tileHeight - 20, 1.5, 1.5, 'F');
 
     // Label
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(PDF_FONT_FAMILY, 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
     doc.text(kpi.label, x + 10, y + 17);
 
     // Value
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(PDF_FONT_FAMILY, 'bold');
     doc.setFontSize(12);
     doc.setTextColor(kpi.color[0], kpi.color[1], kpi.color[2]);
     doc.text(kpi.value, x + 10, y + 36);
 
     // Subtext context
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(PDF_FONT_FAMILY, 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(cLightText[0], cLightText[1], cLightText[2]);
     doc.text(kpi.subtext, x + 10, y + 52);
@@ -309,14 +313,18 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   // ── Section 1: Executive Financial Health Diagnosis Card ─────
   const hasHealth = Boolean(resolvedHealth && resolvedHealth.hasData);
   if (resolvedHealth && resolvedHealth.hasData) {
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(PDF_FONT_FAMILY, 'bold');
     doc.setFontSize(12);
     doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
     doc.text('1. Deterministic Financial Health Diagnosis', margin, y);
     y += 10;
 
+    const sanitizedAdvisory = resolvedHealth.recommendation
+      .replace(/current savings rate/gi, 'current surplus ratio')
+      .replace(/\bsavings\b/gi, 'reserve');
+
     const splitRecommendation = doc.splitTextToSize(
-      `Advisory: ${resolvedHealth.recommendation}`,
+      `Advisory: ${sanitizedAdvisory}`,
       contentWidth - 26
     );
     const boxHeight = 52 + splitRecommendation.length * 11;
@@ -347,7 +355,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     doc.roundedRect(barX, barY, barW * scoreRatio, barH, 3, 3, 'F');
 
     // Telemetry line next to gauge
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(PDF_FONT_FAMILY, 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
     doc.text(
@@ -357,7 +365,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     );
 
     // Secondary metrics strip
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(PDF_FONT_FAMILY, 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
     const discretionaryPct = ((1 - resolvedHealth.mathematicalFactors.essentialRatio) * 100).toFixed(0);
@@ -368,7 +376,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     );
 
     // Recommendation copy
-    doc.setFont('helvetica', 'italic');
+    doc.setFont(PDF_FONT_FAMILY, 'italic');
     doc.setFontSize(8.5);
     doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
     doc.text(splitRecommendation, barX, y + 48);
@@ -382,7 +390,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     : '1. Category Spending Breakdown';
 
   // ── Category Breakdown Table with Inline Share Bars ───────────
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(PDF_FONT_FAMILY, 'bold');
   doc.setFontSize(12);
   doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
   doc.text(catSectionTitle, margin, y);
@@ -410,7 +418,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   });
 
   if (sortedCatRows.length === 0) {
-    sortedCatRows.push(['No expenses logged this period', '0', '0%', 'INR 0']);
+    sortedCatRows.push(['No expenses logged this period', '0', '0%', formatInr(0)]);
   }
 
   autoTable(doc, {
@@ -419,14 +427,19 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     head: [['Category', 'Transactions', 'Share of Total', 'Total Outflow']],
     body: sortedCatRows,
     theme: 'grid',
+    styles: {
+      font: PDF_FONT_FAMILY,
+    },
     headStyles: {
       fillColor: cNavy,
       textColor: [255, 255, 255],
+      font: PDF_FONT_FAMILY,
       fontStyle: 'bold',
       fontSize: 8.5,
       cellPadding: 6,
     },
     bodyStyles: {
+      font: PDF_FONT_FAMILY,
       fontSize: 8.5,
       textColor: [40, 50, 62],
       cellPadding: 6,
@@ -478,7 +491,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   }
 
   // ── Complete Transaction / Expense Ledger (ALL Records) ─────────
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(PDF_FONT_FAMILY, 'bold');
   doc.setFontSize(12);
   doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
   doc.text(
@@ -518,7 +531,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
       formatInr(totalSpent),
     ]);
   } else {
-    ledgerRows.push(['-', 'No Records', 'Zero expense records for this statement period', '-', 'INR 0']);
+    ledgerRows.push(['-', 'No Records', 'Zero expense records for this statement period', '-', formatInr(0)]);
   }
 
   const totalRowIdx = hasLedgerRows ? ledgerRows.length - 1 : -1;
@@ -531,14 +544,19 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     head: [['Date', 'Category', 'Description / Note', 'Mode', 'Amount']],
     body: ledgerRows,
     theme: 'striped',
+    styles: {
+      font: PDF_FONT_FAMILY,
+    },
     headStyles: {
       fillColor: cNavy,
       textColor: [255, 255, 255],
+      font: PDF_FONT_FAMILY,
       fontStyle: 'bold',
       fontSize: 8.5,
       cellPadding: 6,
     },
     bodyStyles: {
+      font: PDF_FONT_FAMILY,
       fontSize: 8.2,
       textColor: [40, 50, 62],
       cellPadding: 5.5,
@@ -575,11 +593,11 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     doc.setPage(i);
 
     if (i > 1) {
-      doc.setFont('helvetica', 'bold');
+      doc.setFont(PDF_FONT_FAMILY, 'bold');
       doc.setFontSize(8);
       doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
       doc.text('SpendDeck  •  Ledger Statement Continuation', margin, 24);
-      doc.setFont('helvetica', 'normal');
+      doc.setFont(PDF_FONT_FAMILY, 'normal');
       doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
       doc.text(monthName, pageWidth - margin, 24, { align: 'right' });
       doc.setDrawColor(cBorder[0], cBorder[1], cBorder[2]);
@@ -591,7 +609,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     doc.setLineWidth(0.6);
     doc.line(margin, pageHeight - 32, pageWidth - margin, pageHeight - 32);
 
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(PDF_FONT_FAMILY, 'normal');
     doc.setFontSize(7.8);
     doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
     doc.text(
@@ -600,7 +618,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
       pageHeight - 18
     );
 
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(PDF_FONT_FAMILY, 'bold');
     doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
     doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 18, { align: 'right' });
   }

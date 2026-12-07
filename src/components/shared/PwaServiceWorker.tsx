@@ -17,10 +17,11 @@ export const PwaServiceWorker = () => {
 
     const registerWorker = async () => {
       try {
-        await navigator.serviceWorker.register('/sw.js', {
+        const registration = await navigator.serviceWorker.register('/sw.js', {
           scope: '/',
           updateViaCache: 'none',
         });
+        void registration.update().catch(() => {});
       } catch (err) {
         // Silently catch in dev or if sw.js is not yet generated
         console.debug('[PWA] Service Worker registration skipped:', err);
@@ -38,7 +39,12 @@ export const PwaServiceWorker = () => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const handleOnline = () => setIsOffline(false);
+    const handleOnline = () => {
+      setIsOffline(false);
+      if ('serviceWorker' in navigator) {
+        void navigator.serviceWorker.getRegistration('/').then((reg) => reg?.update()).catch(() => {});
+      }
+    };
     const handleOffline = () => setIsOffline(true);
 
     setIsOffline(!navigator.onLine);

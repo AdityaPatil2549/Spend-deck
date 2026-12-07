@@ -4,6 +4,8 @@ import type { ExpenseDocument } from '@/types/firestore';
 
 const mockDocTextCalls: string[] = [];
 const mockRectCalls: unknown[][] = [];
+const mockAddFontCalls: unknown[][] = [];
+const mockAddImageCalls: unknown[][] = [];
 const mockAutoTableCalls: Array<{ head?: unknown[]; body?: unknown[][]; showHead?: string }> = [];
 const mockSaveCalls: string[] = [];
 
@@ -16,6 +18,9 @@ vi.mock('jspdf', () => ({
       },
       getNumberOfPages: () => 2,
     },
+    addFileToVFS: vi.fn(),
+    addFont: (...args: unknown[]) => mockAddFontCalls.push(args),
+    addImage: (...args: unknown[]) => mockAddImageCalls.push(args),
     setFillColor: vi.fn(),
     setDrawColor: vi.fn(),
     setTextColor: vi.fn(),
@@ -47,11 +52,15 @@ vi.mock('jspdf-autotable', () => ({
 }));
 
 import { generateMonthlyPDFReport } from '@/lib/export/pdfReport';
+import { PDF_FONT_FAMILY, registerPdfFonts } from '@/lib/export/pdfFonts';
+import { SPENDDECK_MARK_PNG_DATA_URL } from '@/lib/export/pdfLogo';
 
 describe('generateMonthlyPDFReport', () => {
   beforeEach(() => {
     mockDocTextCalls.length = 0;
     mockRectCalls.length = 0;
+    mockAddFontCalls.length = 0;
+    mockAddImageCalls.length = 0;
     mockAutoTableCalls.length = 0;
     mockSaveCalls.length = 0;
   });
@@ -119,6 +128,32 @@ describe('generateMonthlyPDFReport', () => {
     expect(mockAutoTableCalls[1].body?.[0]?.[3]).toMatch(/SBI UPI|Cash Wallet/);
     expect(mockAutoTableCalls[1].body?.[34]?.[0]).toBe('TOTAL');
     expect(mockAutoTableCalls[1].showHead).toBe('everyPage');
+
+    // Embedded subsetted Unicode Inter fonts + real ₹ glyph (never ASCII INR fallback)
+    expect(mockAddFontCalls).toEqual([
+      ['Inter-Regular.ttf', PDF_FONT_FAMILY, 'normal'],
+      ['Inter-Bold.ttf', PDF_FONT_FAMILY, 'bold'],
+      ['Inter-Italic.ttf', PDF_FONT_FAMILY, 'italic'],
+    ]);
+    expect(mockAddImageCalls).toHaveLength(1);
+    expect(mockAddImageCalls[0]?.[0]).toBe(SPENDDECK_MARK_PNG_DATA_URL);
+    expect(mockAddImageCalls[0]?.[1]).toBe('PNG');
+    expect(mockDocTextCalls.some((t) => t.includes('₹'))).toBe(true);
+    expect(mockDocTextCalls.some((t) => /\bINR\b/.test(t))).toBe(false);
+    expect(mockDocTextCalls.some((t) => /saving/i.test(t))).toBe(false);
+    expect(mockDocTextCalls.some((t) => t === 'REMAINING BUDGET')).toBe(true);
+    expect(String(mockAutoTableCalls[0].body?.[0]?.[3])).toContain('₹');
+    expect(String(mockAutoTableCalls[1].body?.[0]?.[4])).toContain('₹');
     expect(mockSaveCalls).toHaveLength(1);
+  });
+
+  it('embeds subsetted Inter TTF with ₹ glyph into a real jsPDF document', async () => {
+    const { jsPDF: RealJsPDF } = await vi.importActual<typeof import('jspdf')>('jspdf');
+    const doc = new RealJsPDF({ unit: 'pt', format: 'a4' });
+    registerPdfFonts(doc);
+    doc.setFont(PDF_FONT_FAMILY, 'bold');
+    doc.text('₹ 6,200.5', 40, 60);
+    const pdfBytes = doc.output('arraybuffer');
+    expect(pdfBytes.byteLength).toBeGreaterThan(10_000);
   });
 });
