@@ -40,6 +40,8 @@ import { useAddExpenseMutation } from '@/hooks/mutations/useExpenseMutations';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useHaptic } from '@/hooks/useHaptic';
 import { logger } from '@/lib/telemetry/logger';
+import { enqueueOutboxMutation, isNetworkOnline } from '@/lib/sync/outboxWorker';
+import { isTransientNetworkError, withTimeout } from '@/lib/utils/async';
 import { GUEST_HOUSEHOLD_ID } from '@/lib/demo/guestData';
 
 type ReserveModalMode = 'deposit' | 'withdrawal' | 'spend' | null;
@@ -190,17 +192,41 @@ export default function AccountsPage() {
       return;
     }
 
+    const persistAccountChange = async (
+      hid: string,
+      accountId: string,
+      amountChange: number
+    ): Promise<boolean> => {
+      if (!isNetworkOnline()) {
+        await enqueueOutboxMutation(hid, 'account_balance', { accountId, amountChange }, false);
+        return true;
+      }
+      try {
+        await withTimeout(updateAccountBalance(hid, accountId, amountChange), 6_000, 'Account update timed out');
+        return false;
+      } catch (err) {
+        if (!isNetworkOnline() || isTransientNetworkError(err)) {
+          await enqueueOutboxMutation(hid, 'account_balance', { accountId, amountChange }, false);
+          return true;
+        }
+        throw err;
+      }
+    };
+
     if (modalMode === 'deposit') {
       setIsSubmitting(true);
       try {
         updateAccountInStore(selectedBucket.id, numAmount);
+        let queuedOffline = false;
         if (householdId !== GUEST_HOUSEHOLD_ID) {
-          await updateAccountBalance(householdId, selectedBucket.id, numAmount);
+          queuedOffline = await persistAccountChange(householdId, selectedBucket.id, numAmount);
         }
         haptic.success();
         addToast({
           type: 'success',
-          message: `Added ${formatCurrency(numAmount)} to ${selectedBucketLabel} Savings`,
+          message: queuedOffline
+            ? `Added ${formatCurrency(numAmount)} locally (will sync when online)`
+            : `Added ${formatCurrency(numAmount)} to ${selectedBucketLabel} Savings`,
         });
         setModalMode(null);
       } catch (error: unknown) {
@@ -225,13 +251,16 @@ export default function AccountsPage() {
     try {
       if (modalMode === 'withdrawal') {
         updateAccountInStore(selectedBucket.id, -numAmount);
+        let queuedOffline = false;
         if (householdId !== GUEST_HOUSEHOLD_ID) {
-          await updateAccountBalance(householdId, selectedBucket.id, -numAmount);
+          queuedOffline = await persistAccountChange(householdId, selectedBucket.id, -numAmount);
         }
         haptic.success();
         addToast({
           type: 'success',
-          message: `Withdrew ${formatCurrency(numAmount)} from ${selectedBucketLabel} Savings`,
+          message: queuedOffline
+            ? `Withdrew ${formatCurrency(numAmount)} locally (will sync when online)`
+            : `Withdrew ${formatCurrency(numAmount)} from ${selectedBucketLabel} Savings`,
         });
         setModalMode(null);
         return;
@@ -309,14 +338,45 @@ export default function AccountsPage() {
       updateAccountInStore(source.id, -numAmount);
       updateAccountInStore(target.id, numAmount);
 
+      let queuedOffline = false;
       if (householdId !== GUEST_HOUSEHOLD_ID) {
-        await transferAccountBalances(householdId, source.id, target.id, numAmount);
+        if (!isNetworkOnline()) {
+          await enqueueOutboxMutation(
+            householdId,
+            'account_transfer',
+            { sourceAccountId: source.id, targetAccountId: target.id, amount: numAmount },
+            false
+          );
+          queuedOffline = true;
+        } else {
+          try {
+            await withTimeout(
+              transferAccountBalances(householdId, source.id, target.id, numAmount),
+              6_000,
+              'Transfer timed out'
+            );
+          } catch (err) {
+            if (!isNetworkOnline() || isTransientNetworkError(err)) {
+              await enqueueOutboxMutation(
+                householdId,
+                'account_transfer',
+                { sourceAccountId: source.id, targetAccountId: target.id, amount: numAmount },
+                false
+              );
+              queuedOffline = true;
+            } else {
+              throw err;
+            }
+          }
+        }
       }
 
       haptic.success();
       addToast({
         type: 'success',
-        message: `Moved ${formatCurrency(numAmount, numAmount % 1 !== 0)} from ${formatBucketLabel(source.id, source.name)} to ${formatBucketLabel(target.id, target.name)}`,
+        message: queuedOffline
+          ? `Moved ${formatCurrency(numAmount, numAmount % 1 !== 0)} locally (will sync when online)`
+          : `Moved ${formatCurrency(numAmount, numAmount % 1 !== 0)} from ${formatBucketLabel(source.id, source.name)} to ${formatBucketLabel(target.id, target.name)}`,
       });
       setIsTransferOpen(false);
       setTransferAmount('');

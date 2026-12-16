@@ -23,11 +23,21 @@ export interface LocalExpenseRecord {
   syncStatus: SyncStatus;
 }
 
+export type OutboxMutationType =
+  | 'add'
+  | 'edit'
+  | 'delete'
+  | 'restore'
+  | 'budget_amount'
+  | 'category_budget'
+  | 'account_balance'
+  | 'account_transfer';
+
 export interface OutboxMutationRecord {
   id?: number;
   mutationId: string;
   householdId: string;
-  type: 'add' | 'edit' | 'delete' | 'restore';
+  type: OutboxMutationType;
   payload: Record<string, unknown>;
   createdAt: number;
   attempts: number;

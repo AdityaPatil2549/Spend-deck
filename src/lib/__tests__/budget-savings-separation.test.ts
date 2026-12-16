@@ -231,4 +231,17 @@ describe('Monthly Budget vs Savings Reserves separation', () => {
     expect(resolveSingleSavingsTargetId(accounts, 1500)).toBe('cash');
     expect(resolveSingleSavingsTargetId(accounts, 3000)).toBeNull();
   });
+
+  it('reuses input.clientId as canonical Firestore document ID to avoid duplicate expenses', async () => {
+    const created = await addExpense('hh_1', 'u_1', {
+      amount: 95,
+      categoryId: 'food',
+      note: 'Tea',
+      date: '2026-12-16',
+      accountId: 'cash',
+      type: 'expense',
+      clientId: 'local_client_123',
+    });
+    expect(created.id).toBe('local_client_123');
+  });
 });

@@ -1,5 +1,8 @@
 import { StateCreator } from 'zustand';
 import { getCategories, sortCategoriesByOrder } from '@/lib/categories/index';
+import { readCachedCategories, writeCachedCategories } from '@/lib/categories/cache';
+import { isNetworkOnline } from '@/lib/sync/outboxWorker';
+import { withTimeout } from '@/lib/utils/async';
 import type { CategoryDocument } from '@/types/firestore';
 import type { AppStore } from './index';
 import { PRESET_CATEGORIES } from '@/config/categories';
@@ -74,10 +77,35 @@ export const createCategoriesSlice: StateCreator<
       return;
     }
 
+    const cached = readCachedCategories(householdId);
+    if (cached && cached.length > 0) {
+      const mergedCached = buildMergedCategories(cached);
+      set(
+        {
+          categories: mergedCached,
+          categoriesMap: new Map(mergedCached.map((c) => [c.id, c])),
+          isCategoriesLoading: false,
+          categoriesError: null,
+        },
+        false,
+        'categories/loadFromCache'
+      );
+    }
+
+    if (!isNetworkOnline()) {
+      set({ isCategoriesLoading: false });
+      return;
+    }
+
     set({ isCategoriesLoading: true, categoriesError: null }, false, 'categories/loadCategories/start');
     try {
-      const fetched = await getCategories(householdId);
+      const fetched = await withTimeout(
+        getCategories(householdId),
+        8_000,
+        'Categories load timed out'
+      );
       const mergedCategories = buildMergedCategories(fetched);
+      writeCachedCategories(householdId, mergedCategories);
       set(
         {
           categories: mergedCategories,
@@ -119,6 +147,8 @@ export const createCategoriesSlice: StateCreator<
     );
     if (householdId === GUEST_HOUSEHOLD_ID) {
       saveGuestWorkspaceSnapshot({ categories: nextCategories });
+    } else if (householdId) {
+      writeCachedCategories(householdId, nextCategories);
     }
   },
 
@@ -137,6 +167,8 @@ export const createCategoriesSlice: StateCreator<
     );
     if (householdId === GUEST_HOUSEHOLD_ID) {
       saveGuestWorkspaceSnapshot({ categories: nextCategories });
+    } else if (householdId) {
+      writeCachedCategories(householdId, nextCategories);
     }
   },
 
@@ -153,6 +185,8 @@ export const createCategoriesSlice: StateCreator<
     );
     if (householdId === GUEST_HOUSEHOLD_ID) {
       saveGuestWorkspaceSnapshot({ categories: nextCategories });
+    } else if (householdId) {
+      writeCachedCategories(householdId, nextCategories);
     }
   },
 
@@ -186,6 +220,8 @@ export const createCategoriesSlice: StateCreator<
 
     if (householdId === GUEST_HOUSEHOLD_ID) {
       saveGuestWorkspaceSnapshot({ categories: combined });
+    } else if (householdId) {
+      writeCachedCategories(householdId, combined);
     }
     return combined;
   },

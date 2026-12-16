@@ -13,11 +13,11 @@ const SCRIPT_EVAL_DEV_DIRECTIVE =
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${SCRIPT_EVAL_DEV_DIRECTIVE} https://apis.google.com https://www.gstatic.com`,
+  `script-src 'self' 'unsafe-inline'${SCRIPT_EVAL_DEV_DIRECTIVE} https://apis.google.com https://www.gstatic.com https://accounts.google.com https://*.firebaseapp.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com https://firebasestorage.googleapis.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://firestore.googleapis.com https://firebaseinstallations.googleapis.com https://generativelanguage.googleapis.com https://*.googleusercontent.com",
+  "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://firestore.googleapis.com https://firebaseinstallations.googleapis.com https://generativelanguage.googleapis.com https://*.googleusercontent.com https://accounts.google.com https://*.firebaseapp.com",
   "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
   "worker-src 'self'",
   "manifest-src 'self'",

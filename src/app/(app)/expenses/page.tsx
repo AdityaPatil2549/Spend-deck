@@ -20,6 +20,8 @@ import { calculateSpendPercentage, calculateVelocityMetrics } from '@/lib/financ
 import { fromPaise, sumRupees, toPaise } from '@/lib/money';
 import { isMonthlyBudgetExpense } from '@/lib/expenses/filters';
 import { setBudgetAmount, setCategoryBudget } from '@/lib/budget';
+import { enqueueOutboxMutation, isNetworkOnline } from '@/lib/sync/outboxWorker';
+import { isTransientNetworkError, withTimeout } from '@/lib/utils/async';
 import { formatCurrency } from '@/lib/utils';
 import { useHydrated } from '@/hooks/useHydrated';
 import {
@@ -249,6 +251,55 @@ function BudgetsControlCenterContent() {
     return Math.round(parsed * 100) / 100;
   };
 
+  const persistBudgetAmount = async (targetHousehold: string, amount: number, month: string): Promise<boolean> => {
+    if (!isNetworkOnline()) {
+      await enqueueOutboxMutation(targetHousehold, 'budget_amount', { budgetAmount: amount, month }, false);
+      return true;
+    }
+    try {
+      await withTimeout(setBudgetAmount(targetHousehold, amount, month), 6_000, 'Budget save timed out');
+      return false;
+    } catch (err) {
+      if (!isNetworkOnline() || isTransientNetworkError(err)) {
+        await enqueueOutboxMutation(targetHousehold, 'budget_amount', { budgetAmount: amount, month }, false);
+        return true;
+      }
+      throw err;
+    }
+  };
+
+  const persistCategoryBudget = async (
+    targetHousehold: string,
+    catId: string,
+    amount: number,
+    month: string
+  ): Promise<boolean> => {
+    if (!isNetworkOnline()) {
+      await enqueueOutboxMutation(
+        targetHousehold,
+        'category_budget',
+        { categoryId: catId, amount, month },
+        false
+      );
+      return true;
+    }
+    try {
+      await withTimeout(setCategoryBudget(targetHousehold, catId, amount, month), 6_000, 'Category cap save timed out');
+      return false;
+    } catch (err) {
+      if (!isNetworkOnline() || isTransientNetworkError(err)) {
+        await enqueueOutboxMutation(
+          targetHousehold,
+          'category_budget',
+          { categoryId: catId, amount, month },
+          false
+        );
+        return true;
+      }
+      throw err;
+    }
+  };
+
   const handleSaveOverall = async () => {
     if (!user) return;
     const nextOverall = validateOverallBudget();
@@ -260,14 +311,20 @@ function BudgetsControlCenterContent() {
 
     setIsSavingOverall(true);
     try {
+      let queuedOffline = false;
       if (!isGuestDemo && overallChanged) {
-        await setBudgetAmount(targetHousehold, nextOverall, activeMonthKey);
+        queuedOffline = await persistBudgetAmount(targetHousehold, nextOverall, activeMonthKey);
       }
       if (overallChanged || !activeBudgetDoc) {
         setBudgetAmountOptimistic(nextOverall, activeMonthKey);
       }
       setIsEditingOverall(false);
-      addToast({ type: 'success', message: 'Overall monthly budget saved!' });
+      addToast({
+        type: 'success',
+        message: queuedOffline
+          ? 'Monthly budget saved locally (will sync when online)'
+          : 'Overall monthly budget saved!',
+      });
     } catch {
       addToast({ type: 'error', message: 'Failed to update overall monthly budget' });
     } finally {
@@ -299,16 +356,18 @@ function BudgetsControlCenterContent() {
         }
       }
 
+      let queuedOffline = false;
       if (!isGuestDemo) {
-        const tasks: Array<Promise<void>> = [];
+        const tasks: Array<Promise<boolean>> = [];
         if (overallChanged) {
-          tasks.push(setBudgetAmount(targetHousehold, nextOverall, activeMonthKey));
+          tasks.push(persistBudgetAmount(targetHousehold, nextOverall, activeMonthKey));
         }
         for (const { catId, amount } of categoryUpdates) {
-          tasks.push(setCategoryBudget(targetHousehold, catId, amount, activeMonthKey));
+          tasks.push(persistCategoryBudget(targetHousehold, catId, amount, activeMonthKey));
         }
         if (tasks.length > 0) {
-          await Promise.all(tasks);
+          const results = await Promise.all(tasks);
+          queuedOffline = results.some(Boolean);
         }
       }
 
@@ -321,8 +380,9 @@ function BudgetsControlCenterContent() {
 
       addToast({
         type: 'success',
-        message:
-          overallChanged && categoryUpdates.length === 0
+        message: queuedOffline
+          ? 'Budget changes saved locally (will sync when online)'
+          : overallChanged && categoryUpdates.length === 0
             ? 'Monthly budget updated!'
             : 'Budget & category limits updated!',
       });
@@ -355,8 +415,9 @@ function BudgetsControlCenterContent() {
 
     setSavingCategoryId(catId);
     try {
+      let queuedOffline = false;
       if (!isGuestDemo) {
-        await setCategoryBudget(targetHousehold, catId, amount, activeMonthKey);
+        queuedOffline = await persistCategoryBudget(targetHousehold, catId, amount, activeMonthKey);
       }
       setCategoryBudgetOptimistic(catId, amount, activeMonthKey);
       setCategoryCapInputs((prev) => ({
@@ -368,8 +429,9 @@ function BudgetsControlCenterContent() {
       }
       addToast({
         type: 'success',
-        message:
-          amount > 0
+        message: queuedOffline
+          ? `${catName} limit saved locally (will sync when online)`
+          : amount > 0
             ? `${catName} limit saved (${formatCurrency(amount)})`
             : `${catName} cap cleared`,
       });

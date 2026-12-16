@@ -9,12 +9,21 @@ import { syncOutbox, isNetworkOnline } from '@/lib/sync/outboxWorker';
 import { fetchExpenses } from '@/hooks/queries/useExpensesQuery';
 import { parseExpenseDate, getExpensesByDateRange } from '@/lib/expenses';
 import { getLocalMonthString } from '@/lib/date-sharding';
+import { withTimeout } from '@/lib/utils/async';
 import type {
   IExpenseRepository,
   OutboxSyncResult,
 } from './IExpenseRepository';
 import type { ExpenseDocument } from '@/types/firestore';
 import type { AddExpenseInput, EditExpenseInput } from '@/types/forms';
+
+function notifyOutboxQueued(householdId: string): void {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(
+      new CustomEvent('spenddeck:outbox-changed', { detail: { householdId } })
+    );
+  }
+}
 
 function generateLocalId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -83,6 +92,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
       error: null,
       status: 'pending',
     });
+    notifyOutboxQueued(householdId);
 
     // 3. Eager background dispatch if network is available
     if (isNetworkOnline()) {
@@ -149,6 +159,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
       error: null,
       status: 'pending',
     });
+    notifyOutboxQueued(householdId);
 
     // 3. Eager background dispatch if online
     if (isNetworkOnline()) {
@@ -200,6 +211,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
       error: null,
       status: 'pending',
     });
+    notifyOutboxQueued(householdId);
 
     // 3. Eager background dispatch if online
     if (isNetworkOnline()) {
@@ -251,6 +263,7 @@ export class DexieExpenseRepository implements IExpenseRepository {
       error: null,
       status: 'pending',
     });
+    notifyOutboxQueued(householdId);
 
     // 3. Eager background dispatch if online
     if (isNetworkOnline()) {
@@ -295,9 +308,15 @@ export class DexieExpenseRepository implements IExpenseRepository {
     // months in multi-month/custom exports are never omitted by partial local cache.
     if (isNetworkOnline()) {
       try {
-        const remoteDocs = await fetchExpenses(householdId, uniqueMonths);
+        const remoteDocs = await withTimeout(
+          fetchExpenses(householdId, uniqueMonths),
+          8_000,
+          'Remote expenses fetch timed out'
+        );
         const pendingMap = new Map(
-          allMonthRecords.filter((r) => r.syncStatus === 'pending').map((r) => [r.id, r])
+          allMonthRecords
+            .filter((r) => r.syncStatus === 'pending' || r.syncStatus === 'failed')
+            .map((r) => [r.id, r])
         );
         const safeRemote = remoteDocs
           .filter((doc) => !pendingMap.has(doc.id))
@@ -363,9 +382,15 @@ export class DexieExpenseRepository implements IExpenseRepository {
 
     if (isNetworkOnline()) {
       try {
-        const remoteDocs = await getExpensesByDateRange(householdId, startDate, endDate);
+        const remoteDocs = await withTimeout(
+          getExpensesByDateRange(householdId, startDate, endDate),
+          8_000,
+          'Remote range fetch timed out'
+        );
         const pendingMap = new Map(
-          localRangeRecords.filter((r) => r.syncStatus === 'pending').map((r) => [r.id, r])
+          localRangeRecords
+            .filter((r) => r.syncStatus === 'pending' || r.syncStatus === 'failed')
+            .map((r) => [r.id, r])
         );
         const mergedMap = new Map<string, ExpenseDocument>();
 

@@ -126,16 +126,15 @@ describe('generateMonthlyPDFReport', () => {
     // No top accent rectangle bar
     expect(mockRectCalls).toHaveLength(0);
 
-    // Health Index computed cleanly
-    expect(mockDocTextCalls.some((t) => /^\d+\/100 \([A-D+—]+\)$/.test(t))).toBe(true);
-    expect(mockDocTextCalls).not.toContain('N/A');
-    expect(
-      mockDocTextCalls.some((t) => t.includes('1. Deterministic Financial Health Diagnosis'))
-    ).toBe(true);
+    // Zero synthetic Health Score / Advisory; replaced by 100% factual Top Spend Category + statement stats
+    expect(mockDocTextCalls.some((t) => /Health Index|Financial Health Diagnosis|Advisory:/i.test(t))).toBe(false);
+    expect(mockDocTextCalls.some((t) => t === 'TOP SPEND CATEGORY')).toBe(true);
+    expect(mockDocTextCalls.some((t) => t === 'Recharge')).toBe(true);
+    expect(mockDocTextCalls.some((t) => t.includes('1. Category Spending Breakdown'))).toBe(true);
 
     // Complete Expense Ledger renders ALL 34 transactions + 1 TOTAL summary row (35 rows total)
     expect(
-      mockDocTextCalls.some((t) => t.includes('3. Complete Expense Ledger (34 Transactions)'))
+      mockDocTextCalls.some((t) => t.includes('2. Complete Expense Ledger (34 Transactions)'))
     ).toBe(true);
     expect(mockAutoTableCalls).toHaveLength(2);
     expect(mockAutoTableCalls[1].head).toEqual([

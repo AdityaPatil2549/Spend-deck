@@ -9,10 +9,6 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import type { ExpenseDocument } from '@/types/firestore';
-import {
-  calculateFinancialHealth,
-  type FinancialHealthResult,
-} from '@/lib/algorithms/financialHealth';
 import { PDF_FONT_FAMILY, registerPdfFonts } from '@/lib/export/pdfFonts';
 import { drawPdfBrandMark } from '@/lib/export/pdfLogo';
 
@@ -27,7 +23,6 @@ export interface MonthlyReportData {
   expenses: ExpenseDocument[];
   categoriesMap: Map<string, { name: string; color?: string }>;
   accountsMap?: Map<string, { name: string }>;
-  healthResult?: FinancialHealthResult;
 }
 
 function getExpenseTimeMs(expense: ExpenseDocument): number {
@@ -55,42 +50,6 @@ function formatAccountMode(
   return accountId.charAt(0).toUpperCase() + accountId.slice(1);
 }
 
-function computeFallbackHealthResult(data: MonthlyReportData): FinancialHealthResult {
-  const activeExpenses = data.expenses.filter((e) => !e.isDeleted && !e.fromSavings);
-  const dailyMap = new Map<string, number>();
-  let minMs = Infinity;
-  let maxMs = -Infinity;
-
-  for (const exp of activeExpenses) {
-    if (exp.type === 'income') continue;
-    const ms = getExpenseTimeMs(exp);
-    if (!ms) continue;
-    if (ms < minMs) minMs = ms;
-    if (ms > maxMs) maxMs = ms;
-    const dayKey = format(new Date(ms), 'yyyy-MM-dd');
-    dailyMap.set(dayKey, (dailyMap.get(dayKey) || 0) + exp.amount);
-  }
-
-  const dailySpending = Array.from(dailyMap.values());
-  const spanDays =
-    Number.isFinite(minMs) && Number.isFinite(maxMs)
-      ? Math.max(1, Math.round((maxMs - minMs) / 86_400_000) + 1)
-      : 1;
-  const daysElapsed = Math.max(1, spanDays);
-  const totalDaysInMonth = Math.max(daysElapsed, 30);
-
-  return calculateFinancialHealth({
-    monthlyIncome: data.monthlyIncome,
-    totalSpent: data.totalSpent,
-    budgetAmount: data.budgetAmount,
-    dailySpending,
-    daysElapsed,
-    totalDaysInMonth,
-    expenses: activeExpenses,
-    categoriesMap: data.categoriesMap,
-  });
-}
-
 function formatInr(amount: number, showDecimals = false): string {
   const formatted = Math.abs(amount).toLocaleString('en-IN', {
     minimumFractionDigits: showDecimals ? 2 : 0,
@@ -111,14 +70,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
     expenses,
     categoriesMap,
     accountsMap,
-    healthResult,
   } = data;
-
-  const resolvedHealth =
-    healthResult ??
-    (expenses.length > 0 || totalSpent > 0 || monthlyIncome > 0
-      ? computeFallbackHealthResult(data)
-      : undefined);
 
   const activeLedgerExpenses = [...expenses]
     .filter((e) => !e.isDeleted && !e.fromSavings)
@@ -126,15 +78,30 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
 
   const expenseOnlyCount = activeLedgerExpenses.filter((e) => e.type !== 'income').length;
 
-  // Compute peak spend day for insights card
+  // Compute factual category totals and peak spend day from statement ledger
   const dailyOutflowMap = new Map<string, number>();
+  const catTotals: Record<string, { total: number; count: number }> = {};
   for (const e of activeLedgerExpenses) {
     if (e.type === 'income') continue;
+    if (!catTotals[e.categoryId]) catTotals[e.categoryId] = { total: 0, count: 0 };
+    catTotals[e.categoryId].total += e.amount;
+    catTotals[e.categoryId].count += 1;
+
     const ms = getExpenseTimeMs(e);
     if (!ms) continue;
     const k = format(new Date(ms), 'dd MMM yyyy');
     dailyOutflowMap.set(k, (dailyOutflowMap.get(k) || 0) + e.amount);
   }
+  const sortedCatEntries = Object.entries(catTotals).sort((a, b) => b[1].total - a[1].total);
+  const topCatEntry = sortedCatEntries[0];
+  const topCatRawName = topCatEntry
+    ? categoriesMap.get(topCatEntry[0])?.name || 'Miscellaneous'
+    : 'No Outflows';
+  const topCatDisplayName =
+    topCatRawName.length > 16 ? `${topCatRawName.slice(0, 15)}…` : topCatRawName;
+  const topCatSharePct =
+    topCatEntry && totalSpent > 0 ? Math.round((topCatEntry[1].total / totalSpent) * 100) : 0;
+
   let peakDayLabel = 'No outflows';
   let peakDayAmount = 0;
   dailyOutflowMap.forEach((amt, label) => {
@@ -160,7 +127,6 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   const cNavy: [number, number, number] = [13, 40, 71]; // #0D2847 Deep Maritime Navy
   const cTerra: [number, number, number] = [201, 58, 34]; // #C93A22 Riviera Terracotta
   const cIvory: [number, number, number] = [250, 246, 238]; // #FAF6EE Warm Limestone
-  const cSurface: [number, number, number] = [255, 255, 255];
   const cMuted: [number, number, number] = [92, 102, 114];
   const cLightText: [number, number, number] = [132, 142, 154];
   const cBorder: [number, number, number] = [223, 216, 203];
@@ -261,15 +227,11 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
       accent: balance >= 0 ? cSuccess : cDanger,
     },
     {
-      label: 'HEALTH INDEX',
-      value:
-        resolvedHealth && resolvedHealth.hasData
-          ? `${resolvedHealth.score}/100 (${resolvedHealth.grade})`
-          : 'Unrated',
-      subtext:
-        resolvedHealth && resolvedHealth.hasData
-          ? `${resolvedHealth.tier} Tier`
-          : 'Awaiting entries',
+      label: 'TOP SPEND CATEGORY',
+      value: topCatDisplayName,
+      subtext: topCatEntry
+        ? `${formatInr(topCatEntry[1].total)} (${topCatSharePct}% share)`
+        : 'Awaiting entries',
       color: cTerra,
       accent: cNavy,
     },
@@ -310,102 +272,25 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
 
   y += tileHeight + 20;
 
-  // ── Section 1: Executive Financial Health Diagnosis Card ─────
-  const hasHealth = Boolean(resolvedHealth && resolvedHealth.hasData);
-  if (resolvedHealth && resolvedHealth.hasData) {
-    doc.setFont(PDF_FONT_FAMILY, 'bold');
-    doc.setFontSize(12);
-    doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
-    doc.text('1. Deterministic Financial Health Diagnosis', margin, y);
-    y += 10;
-
-    const sanitizedAdvisory = resolvedHealth.recommendation
-      .replace(/current savings rate/gi, 'current surplus ratio')
-      .replace(/\bsavings\b/gi, 'reserve');
-
-    const splitRecommendation = doc.splitTextToSize(
-      `Advisory: ${sanitizedAdvisory}`,
-      contentWidth - 26
-    );
-    const boxHeight = 52 + splitRecommendation.length * 11;
-
-    // Warm container card
-    doc.setFillColor(cSurface[0], cSurface[1], cSurface[2]);
-    doc.roundedRect(margin, y, contentWidth, boxHeight, 6, 6, 'F');
-    doc.setDrawColor(cBorder[0], cBorder[1], cBorder[2]);
-    doc.setLineWidth(0.75);
-    doc.roundedRect(margin, y, contentWidth, boxHeight, 6, 6, 'S');
-
-    // Accent indicator bar inside box
-    doc.setFillColor(cNavy[0], cNavy[1], cNavy[2]);
-    doc.roundedRect(margin, y + 8, 3, boxHeight - 16, 1.5, 1.5, 'F');
-
-    // Score bar track + fill
-    const barX = margin + 14;
-    const barY = y + 14;
-    const barW = 140;
-    const barH = 6;
-    doc.setFillColor(cTrack[0], cTrack[1], cTrack[2]);
-    doc.roundedRect(barX, barY, barW, barH, 3, 3, 'F');
-
-    const scoreRatio = Math.max(0.04, Math.min(1, resolvedHealth.score / 100));
-    const barFillColor =
-      resolvedHealth.score >= 75 ? cSuccess : resolvedHealth.score >= 50 ? cTerra : cDanger;
-    doc.setFillColor(barFillColor[0], barFillColor[1], barFillColor[2]);
-    doc.roundedRect(barX, barY, barW * scoreRatio, barH, 3, 3, 'F');
-
-    // Telemetry line next to gauge
-    doc.setFont(PDF_FONT_FAMILY, 'bold');
-    doc.setFontSize(8.5);
-    doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
-    doc.text(
-      `Score ${resolvedHealth.score}/100 (${resolvedHealth.grade}) • ${resolvedHealth.tier}`,
-      barX + barW + 10,
-      barY + 5.5
-    );
-
-    // Secondary metrics strip
-    doc.setFont(PDF_FONT_FAMILY, 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
-    const discretionaryPct = ((1 - resolvedHealth.mathematicalFactors.essentialRatio) * 100).toFixed(0);
-    doc.text(
-      `Burn Velocity: ${resolvedHealth.mathematicalFactors.velocityFactor.toFixed(2)}x allowable   •   Discretionary Share: ${discretionaryPct}%   •   Peak Day: ${peakDayLabel}${peakDayAmount > 0 ? ` (${formatInr(peakDayAmount)})` : ''}`,
-      barX,
-      y + 34
-    );
-
-    // Recommendation copy
-    doc.setFont(PDF_FONT_FAMILY, 'italic');
-    doc.setFontSize(8.5);
-    doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
-    doc.text(splitRecommendation, barX, y + 48);
-
-    y += boxHeight + 20;
-  }
-
-  const sectionNumber = hasHealth ? 3 : 2;
-  const catSectionTitle = hasHealth
-    ? '2. Category Spending Breakdown'
-    : '1. Category Spending Breakdown';
-
   // ── Category Breakdown Table with Inline Share Bars ───────────
   doc.setFont(PDF_FONT_FAMILY, 'bold');
   doc.setFontSize(12);
   doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
-  doc.text(catSectionTitle, margin, y);
+  doc.text('1. Category Spending Breakdown', margin, y);
+
+  if (peakDayAmount > 0) {
+    doc.setFont(PDF_FONT_FAMILY, 'normal');
+    doc.setFontSize(8.2);
+    doc.setTextColor(cMuted[0], cMuted[1], cMuted[2]);
+    doc.text(
+      `Peak Day: ${peakDayLabel} (${formatInr(peakDayAmount)})  •  Active Spend Days: ${dailyOutflowMap.size}`,
+      pageWidth - margin,
+      y,
+      { align: 'right' }
+    );
+  }
   y += 10;
 
-  const catTotals: Record<string, { total: number; count: number }> = {};
-  activeLedgerExpenses.forEach((e) => {
-    if (e.type !== 'income') {
-      if (!catTotals[e.categoryId]) catTotals[e.categoryId] = { total: 0, count: 0 };
-      catTotals[e.categoryId].total += e.amount;
-      catTotals[e.categoryId].count += 1;
-    }
-  });
-
-  const sortedCatEntries = Object.entries(catTotals).sort((a, b) => b[1].total - a[1].total);
   const catSharePcts = sortedCatEntries.map(([, item]) =>
     totalSpent > 0 ? (item.total / totalSpent) * 100 : 0
   );
@@ -495,7 +380,7 @@ export function generateMonthlyPDFReport(data: MonthlyReportData): void {
   doc.setFontSize(12);
   doc.setTextColor(cNavy[0], cNavy[1], cNavy[2]);
   doc.text(
-    `${sectionNumber}. Complete Expense Ledger (${activeLedgerExpenses.length} ${
+    `2. Complete Expense Ledger (${activeLedgerExpenses.length} ${
       activeLedgerExpenses.length === 1 ? 'Transaction' : 'Transactions'
     })`,
     margin,

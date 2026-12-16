@@ -1,6 +1,8 @@
 import {
  GoogleAuthProvider,
  signInWithPopup,
+ signInWithRedirect,
+ getRedirectResult,
  signInWithEmailAndPassword,
  createUserWithEmailAndPassword,
  sendEmailVerification,
@@ -31,22 +33,100 @@ export const setAuthPersistence = async (rememberMe: boolean): Promise<void> => 
  await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
 };
 
-/**
- * Sign in with Google OAuth popup.
- * Creates or updates the user profile document in Firestore.
- */
-export const signInWithGoogle = async (): Promise<User> => {
- const result = await signInWithPopup(auth, googleProvider);
- const googlePhoto = resolveGooglePhotoUrl(result.user);
- if (googlePhoto && !result.user.photoURL) {
-  try {
-   await updateProfile(result.user, { photoURL: googlePhoto });
-  } catch {
-   // Non-fatal if Auth client denies immediate profile patch
+export type GoogleSignInResult =
+  | { status: 'signed_in'; user: User }
+  | { status: 'redirecting' };
+
+async function finalizeGoogleUser(user: User): Promise<User> {
+  const googlePhoto = resolveGooglePhotoUrl(user);
+  if (googlePhoto && !user.photoURL) {
+    try {
+      await updateProfile(user, { photoURL: googlePhoto });
+    } catch {
+      // Non-fatal if Auth client denies immediate profile patch
+    }
   }
- }
- await upsertUserProfile(result.user, googlePhoto);
- return result.user;
+  await upsertUserProfile(user, googlePhoto);
+  return user;
+}
+
+function shouldFallbackToRedirect(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  return (
+    code === 'auth/popup-blocked' ||
+    code === 'auth/operation-not-supported-in-this-environment'
+  );
+}
+
+/**
+ * Formats Firebase Auth Google sign-in errors into actionable user messages.
+ * Returns null when the user intentionally dismissed the popup or a duplicate request was cancelled.
+ */
+export function formatGoogleAuthError(err: unknown, hostname?: string): string | null {
+  const errorObj = err as { code?: string; message?: string } | null;
+  const code = errorObj?.code;
+
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return null;
+  }
+  if (code === 'auth/unauthorized-domain') {
+    const hostLabel = hostname ? ` (${hostname})` : '';
+    return `This domain${hostLabel} is not authorized in Firebase Authentication → Settings → Authorized domains.`;
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Google Sign-In is not enabled in Firebase Authentication → Sign-in method.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Pop-up was blocked by your browser. Please allow pop-ups for this site and try again.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error contacting Google Sign-In. Check your connection and try again.';
+  }
+  if (code === 'auth/account-exists-with-different-credential') {
+    return 'An account already exists with this email using email/password sign-in.';
+  }
+  if (code === 'auth/user-disabled') {
+    return 'This account has been disabled.';
+  }
+  if (code === 'auth/web-storage-unsupported') {
+    return 'Browser storage/cookies are blocked. Please enable site data and try again.';
+  }
+
+  return code
+    ? `Google sign-in failed (${code}). Please try again.`
+    : 'Google sign-in was interrupted. Please try again.';
+}
+
+/**
+ * Sign in with Google OAuth popup (preserving click user activation),
+ * falling back to redirect flow if the browser blocks popups or runs in standalone PWA mode.
+ */
+export const signInWithGoogle = async (): Promise<GoogleSignInResult> => {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    const user = await finalizeGoogleUser(result.user);
+    return { status: 'signed_in', user };
+  } catch (err: unknown) {
+    if (shouldFallbackToRedirect(err)) {
+      logger.warn('[Auth] Popup blocked or unsupported; falling back to Google redirect flow', {
+        code: (err as { code?: string })?.code,
+      });
+      await signInWithRedirect(auth, googleProvider);
+      return { status: 'redirecting' };
+    }
+    throw err;
+  }
+};
+
+/**
+ * Completes a pending Google OAuth redirect sign-in on page reload.
+ */
+export const completeGoogleRedirectSignIn = async (): Promise<User | null> => {
+  const result = await getRedirectResult(auth);
+  if (!result?.user) {
+    return null;
+  }
+  return finalizeGoogleUser(result.user);
 };
 
 /**

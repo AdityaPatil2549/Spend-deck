@@ -28,7 +28,16 @@ import {
   Check,
   DeviceMobile as Smartphone,
 } from '@phosphor-icons/react/dist/ssr';
-import { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, setAuthPersistence } from '@/lib/firebase/auth';
+import {
+  signInWithGoogle,
+  completeGoogleRedirectSignIn,
+  formatGoogleAuthError,
+  signInWithEmail,
+  signUpWithEmail,
+  sendPasswordReset,
+  setAuthPersistence,
+} from '@/lib/firebase/auth';
+import { logger } from '@/lib/telemetry/logger';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { LoginShowcaseBanner } from '@/components/features/auth/LoginShowcaseBanner';
 import { LegalDocumentView } from '@/components/legal/LegalDocumentView';
@@ -46,6 +55,34 @@ export default function LoginPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Complete any returning Google OAuth redirect sign-in on mount
+  useEffect(() => {
+    let cancelled = false;
+    completeGoogleRedirectSignIn()
+      .then((redirectUser) => {
+        if (cancelled || !redirectUser) return;
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('spendwise_guest_mode');
+        }
+        addToast({ type: 'success', message: 'Welcome to SpendDeck!' });
+        router.push('/');
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        logger.error('Google redirect sign-in failed', err);
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+        const message = formatGoogleAuthError(err, hostname);
+        if (message) {
+          setError(message);
+          triggerHapticShake();
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [addToast, router]);
 
   // True theme state across all registered themes (default: Riviera light)
   const isLight = mounted ? isLightTheme(resolvedTheme || theme) : true;
@@ -68,6 +105,12 @@ export default function LoginPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isCapsLock, setIsCapsLock] = useState(false);
+
+  // Keep Firebase Auth persistence synced proactively so click handlers can open popups
+  // synchronously without losing browser user-activation across async IndexedDB awaits.
+  useEffect(() => {
+    void setAuthPersistence(rememberMe).catch(() => {});
+  }, [rememberMe]);
 
   // Error Shake Feedback
   const [shake, setShake] = useState(false);
@@ -108,25 +151,34 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (isAnyLoading) return;
     setError('');
     setSuccessMsg('');
     setIsGoogleLoading(true);
+    let navigatingToRedirect = false;
     try {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('spendwise_guest_mode');
       }
-      await setAuthPersistence(rememberMe);
-      await signInWithGoogle();
+      const res = await signInWithGoogle();
+      if (res.status === 'redirecting') {
+        navigatingToRedirect = true;
+        return;
+      }
       addToast({ type: 'success', message: 'Welcome to SpendDeck!' });
       router.push('/');
     } catch (err: unknown) {
-      const errorObj = err as { code?: string; message?: string };
-      if (errorObj?.code !== 'auth/popup-closed-by-user') {
-        setError('Google sign-in was interrupted. Please try again.');
+      logger.error('Google sign-in failed', err);
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+      const friendlyMessage = formatGoogleAuthError(err, hostname);
+      if (friendlyMessage) {
+        setError(friendlyMessage);
         triggerHapticShake();
       }
     } finally {
-      setIsGoogleLoading(false);
+      if (!navigatingToRedirect) {
+        setIsGoogleLoading(false);
+      }
     }
   };
 
@@ -762,6 +814,20 @@ export default function LoginPage() {
             <span>Expense tracking &amp; shared bill ledger</span>
           </div>
           <div className="flex items-center gap-4">
+            <Link
+              href="/privacy"
+              className={`hover:underline ${isDark ? 'text-zinc-400 hover:text-zinc-200' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              Privacy
+            </Link>
+            <span>·</span>
+            <Link
+              href="/terms"
+              className={`hover:underline ${isDark ? 'text-zinc-400 hover:text-zinc-200' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              Terms
+            </Link>
+            <span>·</span>
             <span className={isDark ? 'text-zinc-400' : 'text-slate-600'}>
               Local offline storage enabled
             </span>

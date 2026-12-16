@@ -19,7 +19,7 @@ vi.mock('@/lib/expenses', () => ({
   parseExpenseDate: (d: string) => new Date(d),
   getExpensesByDateRange: vi.fn().mockResolvedValue([]),
   addExpense: vi.fn().mockImplementation(async (_hId, userId, input) => ({
-    id: `remote_${Date.now()}`,
+    id: input.clientId || `remote_${Date.now()}`,
     amount: input.amount,
     categoryId: input.categoryId,
     note: input.note || null,
@@ -40,6 +40,19 @@ vi.mock('@/hooks/queries/useExpensesQuery', () => ({
   fetchExpenses: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock('@/lib/budget', () => ({
+  setBudgetAmount: vi.fn().mockResolvedValue(undefined),
+  setCategoryBudget: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/lib/accounts', () => ({
+  updateAccountBalance: vi.fn().mockResolvedValue(undefined),
+  transferAccountBalances: vi.fn().mockResolvedValue(undefined),
+}));
+
+import { addExpense, editExpense, softDeleteExpense } from '@/lib/expenses';
+import { setBudgetAmount, setCategoryBudget } from '@/lib/budget';
+import { updateAccountBalance, transferAccountBalances } from '@/lib/accounts';
 import {
   SpendWiseLocalDB,
   toLocalExpense,
@@ -47,8 +60,11 @@ import {
   localDb,
 } from '@/lib/db/dexie';
 import {
+  enqueueOutboxMutation,
+  getOutboxStatus,
   getPendingOutboxCount,
   isNetworkOnline,
+  retryFailedOutbox,
   syncOutbox,
   MAX_RETRY_ATTEMPTS,
 } from '@/lib/sync/outboxWorker';
@@ -340,6 +356,224 @@ describe('Phase 4: Local-First Dexie.js & Outbox Sync Architecture', () => {
 
       expect(created.id).toMatch(/^local_/);
       expect(await getPendingOutboxCount('guest_demo_household')).toBe(0);
+    });
+
+    it('uses canonical clientId cleanly without leaving duplicate expenses after syncOutbox', async () => {
+      const repo = new DexieExpenseRepository();
+      const created = await repo.addExpense('house_dedup_test', 'user_1', {
+        amount: 180,
+        categoryId: 'food',
+        date: '2026-12-16',
+        note: 'Coffee',
+        type: 'expense',
+        accountId: 'bank',
+        clientId: 'local_canonical_999',
+      });
+
+      expect(created.id).toBe('local_canonical_999');
+
+      const result = await syncOutbox('house_dedup_test');
+      expect(result.syncedCount).toBe(1);
+
+      const allRecords = await localDb.expenses
+        .where('householdId')
+        .equals('house_dedup_test')
+        .toArray();
+      expect(allRecords).toHaveLength(1);
+      expect(allRecords[0].id).toBe('local_canonical_999');
+      expect(allRecords[0].syncStatus).toBe('synced');
+    });
+
+    it('blocks dependent delete when add fails so deleted offline expense is never resurrected', async () => {
+      const repo = new DexieExpenseRepository();
+      vi.stubGlobal('navigator', { onLine: false });
+      try {
+        const created = await repo.addExpense('house_causal_test', 'user_1', {
+          amount: 250,
+          categoryId: 'food',
+          date: '2026-12-16',
+          note: 'Lunch',
+          type: 'expense',
+          accountId: 'cash',
+          clientId: 'local_causal_1',
+        });
+        await repo.softDeleteExpense('house_causal_test', created.id, 250, '2026-12', 'expense', 'cash', false, false);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      // Fail the first add attempt transiently when coming back online
+      vi.mocked(addExpense).mockRejectedValueOnce(new Error('network timeout'));
+
+      const pass1 = await syncOutbox('house_causal_test');
+      expect(pass1.failedCount).toBe(1);
+      expect(pass1.syncedCount).toBe(0);
+      // softDeleteExpense MUST NOT have been called when add failed
+      expect(vi.mocked(softDeleteExpense)).not.toHaveBeenCalled();
+      expect(await getPendingOutboxCount('house_causal_test')).toBe(2);
+
+      // Next sync pass succeeds in strict order: add then delete
+      const pass2 = await syncOutbox('house_causal_test');
+      expect(pass2.syncedCount).toBe(2);
+      expect(pass2.failedCount).toBe(0);
+      expect(vi.mocked(addExpense)).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(softDeleteExpense)).toHaveBeenCalledTimes(1);
+      expect(await getPendingOutboxCount('house_causal_test')).toBe(0);
+
+      const finalRec = await localDb.expenses.get('local_causal_1');
+      expect(finalRec?.isDeleted).toBe(1);
+      expect(finalRec?.syncStatus).toBe('synced');
+    });
+
+    it('keeps syncStatus pending until all queued mutations for an expense complete', async () => {
+      const repo = new DexieExpenseRepository();
+      vi.stubGlobal('navigator', { onLine: false });
+      try {
+        const created = await repo.addExpense('house_chain_test', 'user_1', {
+          amount: 100,
+          categoryId: 'food',
+          date: '2026-12-16',
+          note: 'Tea',
+          type: 'expense',
+          accountId: 'bank',
+          clientId: 'local_chain_1',
+        });
+        await repo.editExpense(
+          'house_chain_test',
+          {
+            id: created.id,
+            amount: 150,
+            categoryId: 'food',
+            date: '2026-12-16',
+            note: 'Tea + Snack',
+            type: 'expense',
+            accountId: 'bank',
+          },
+          100,
+          '2026-12'
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      let syncStatusDuringEdit: string | undefined;
+      vi.mocked(editExpense).mockImplementationOnce(async () => {
+        const mid = await localDb.expenses.get('local_chain_1');
+        syncStatusDuringEdit = mid?.syncStatus;
+      });
+
+      const res = await syncOutbox('house_chain_test');
+      expect(res.syncedCount).toBe(2);
+      expect(syncStatusDuringEdit).toBe('pending');
+      const finalRec = await localDb.expenses.get('local_chain_1');
+      expect(finalRec?.syncStatus).toBe('synced');
+      expect(finalRec?.amount).toBe(150);
+    });
+
+    it('cancels un-synced failed add + offline delete without hitting remote softDeleteExpense', async () => {
+      const now = Date.now();
+      await localDb.expenses.put({
+        id: 'local_dead_1',
+        householdId: 'house_cancel_test',
+        amount: 500,
+        categoryId: 'food',
+        note: null,
+        date: now,
+        month: '2026-12',
+        isDeleted: 1,
+        type: 'expense',
+        accountId: 'cash',
+        createdBy: 'user_1',
+        createdAt: now,
+        updatedAt: now,
+        syncStatus: 'failed',
+      });
+
+      await localDb.outbox.add({
+        mutationId: 'mut_dead_add',
+        householdId: 'house_cancel_test',
+        type: 'add',
+        payload: {
+          userId: 'user_1',
+          input: { amount: 500, categoryId: 'food', date: '2026-12-16', clientId: 'local_dead_1' },
+          localId: 'local_dead_1',
+        },
+        createdAt: now,
+        attempts: MAX_RETRY_ATTEMPTS,
+        lastAttemptAt: now,
+        error: 'network error',
+        status: 'failed',
+      });
+
+      await localDb.outbox.add({
+        mutationId: 'mut_dead_del',
+        householdId: 'house_cancel_test',
+        type: 'delete',
+        payload: { expenseId: 'local_dead_1', amount: 500, month: '2026-12' },
+        createdAt: now + 5,
+        attempts: 0,
+        lastAttemptAt: null,
+        error: null,
+        status: 'pending',
+      });
+
+      const res = await syncOutbox('house_cancel_test');
+      expect(res.syncedCount).toBe(1);
+      expect(vi.mocked(softDeleteExpense)).not.toHaveBeenCalled();
+      expect(await localDb.outbox.where('householdId').equals('house_cancel_test').count()).toBe(0);
+      const localRec = await localDb.expenses.get('local_dead_1');
+      expect(localRec?.syncStatus).toBe('synced');
+      expect(localRec?.isDeleted).toBe(1);
+    });
+
+    it('queues and syncs offline budget, category cap, and account mutations and supports retryFailedOutbox', async () => {
+      await enqueueOutboxMutation(
+        'house_meta_test',
+        'budget_amount',
+        { budgetAmount: 12000, month: '2026-12' },
+        false
+      );
+      await enqueueOutboxMutation(
+        'house_meta_test',
+        'category_budget',
+        { categoryId: 'food', amount: 4000, month: '2026-12' },
+        false
+      );
+      await enqueueOutboxMutation(
+        'house_meta_test',
+        'account_balance',
+        { accountId: 'savings', amountChange: 500 },
+        false
+      );
+      await enqueueOutboxMutation(
+        'house_meta_test',
+        'account_transfer',
+        { sourceAccountId: 'bank', targetAccountId: 'savings', amount: 300 },
+        false
+      );
+
+      vi.mocked(transferAccountBalances).mockRejectedValueOnce(new Error('offline'));
+      const firstRun = await syncOutbox('house_meta_test');
+      expect(firstRun.syncedCount).toBe(3);
+      expect(firstRun.failedCount).toBe(1);
+      expect(vi.mocked(setBudgetAmount)).toHaveBeenCalledWith('house_meta_test', 12000, '2026-12');
+      expect(vi.mocked(setCategoryBudget)).toHaveBeenCalledWith('house_meta_test', 'food', 4000, '2026-12');
+      expect(vi.mocked(updateAccountBalance)).toHaveBeenCalledWith('house_meta_test', 'savings', 500);
+
+      // Force failure into 'failed' state, then verify retryFailedOutbox recovers it
+      const remaining = await localDb.outbox.where('householdId').equals('house_meta_test').toArray();
+      expect(remaining).toHaveLength(1);
+      await localDb.outbox.update(remaining[0].id!, { status: 'failed', attempts: MAX_RETRY_ATTEMPTS });
+
+      const statusBeforeRetry = await getOutboxStatus('house_meta_test');
+      expect(statusBeforeRetry.failedCount).toBe(1);
+
+      const retryRes = await retryFailedOutbox('house_meta_test');
+      expect(retryRes.syncedCount).toBe(1);
+      expect(vi.mocked(transferAccountBalances)).toHaveBeenCalledTimes(2);
+      const statusAfterRetry = await getOutboxStatus('house_meta_test');
+      expect(statusAfterRetry.pendingCount).toBe(0);
+      expect(statusAfterRetry.failedCount).toBe(0);
     });
   });
 });

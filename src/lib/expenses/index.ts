@@ -59,7 +59,10 @@ export const addExpense = async (
 ): Promise<ExpenseDocument> => {
   const parsedDate = parseExpenseDate(input.date);
   const month = getLocalMonthString(parsedDate);
-  const expenseRef = doc(expensesColRef(householdId));
+  const canonicalId = input.clientId?.trim();
+  const expenseRef = canonicalId
+    ? doc(expensesColRef(householdId), canonicalId)
+    : doc(expensesColRef(householdId));
   const budgetRef = budgetDocRef(householdId, month);
   const isIncome = input.type === 'income';
   const isFromSavings = Boolean(input.fromSavings) && !isIncome;

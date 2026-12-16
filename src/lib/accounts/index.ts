@@ -12,7 +12,10 @@ export const DEFAULT_BANK_ACCOUNT_ID = 'bank';
  * Fetches all accounts for a given household and ensures deterministic default
  * 'cash' and 'bank' documents exist so ledger debits/credits target the same docs.
  */
-export async function getAccounts(householdId: string): Promise<AccountDocument[]> {
+export async function getAccounts(
+  householdId: string,
+  options?: { throwOnError?: boolean }
+): Promise<AccountDocument[]> {
   try {
     const accountsRef = collection(db, 'households', householdId, 'accounts');
     const snapshot = await getDocs(accountsRef);
@@ -77,6 +80,9 @@ export async function getAccounts(householdId: string): Promise<AccountDocument[
 
     return normalizeAccounts(fetchedAccounts);
   } catch (error) {
+    if (options?.throwOnError) {
+      throw error;
+    }
     console.error('Fatal error in getAccounts:', error);
     return [
       {

@@ -44,6 +44,7 @@ const offlineDocumentRules: RuntimeCaching[] = [
     matcher: ({ request, url: { pathname }, sameOrigin }) =>
       sameOrigin &&
       !pathname.startsWith("/api/") &&
+      !pathname.startsWith("/__/auth/") &&
       (request.mode === "navigate" || request.destination === "document"),
     handler: new NetworkFirst({
       cacheName: PAGES_CACHE_NAME.html,
@@ -64,6 +65,7 @@ const offlineDocumentRules: RuntimeCaching[] = [
     matcher: ({ request, url: { pathname }, sameOrigin }) =>
       sameOrigin &&
       !pathname.startsWith("/api/") &&
+      !pathname.startsWith("/__/auth/") &&
       request.headers.get("RSC") === "1",
     handler: new NetworkFirst({
       cacheName: PAGES_CACHE_NAME.rsc,

@@ -48,11 +48,12 @@ export const createExpensesSlice: StateCreator<AppStore, [], [], ExpensesSlice> 
   })),
 
   addExpenseOptimistic: (expense) =>
-    set((state) => ({
-      expenses: [expense, ...state.expenses].sort(
+    set((state) => {
+      const next = [expense, ...state.expenses.filter((e) => e.id !== expense.id)].sort(
         (a, b) => b.date.toMillis() - a.date.toMillis()
-      ),
-    })),
+      );
+      return { expenses: next };
+    }),
 
   removeExpenseOptimistic: (id) =>
     set((state) => ({
@@ -60,11 +61,12 @@ export const createExpensesSlice: StateCreator<AppStore, [], [], ExpensesSlice> 
     })),
 
   restoreExpenseOptimistic: (expense) =>
-    set((state) => ({
-      expenses: [expense, ...state.expenses].sort(
+    set((state) => {
+      const next = [expense, ...state.expenses.filter((e) => e.id !== expense.id)].sort(
         (a, b) => b.date.toMillis() - a.date.toMillis()
-      ),
-    })),
+      );
+      return { expenses: next };
+    }),
 
   updateExpenseOptimistic: (updated) =>
     set((state) => ({

@@ -89,10 +89,10 @@ export function useAddExpenseMutation() {
         ...(isFromSavings ? { fromSavings: true } : {}),
       };
 
-      // Optimistically update TanStack Query cache
+      // Optimistically update TanStack Query cache (deduped by clientId)
       queryClient.setQueryData<ExpenseDocument[]>(queryKey, (old = []) => [
         optimisticExpense,
-        ...old,
+        ...old.filter((e) => e.id !== clientId),
       ]);
 
       // Optimistically update Zustand store using the exact canonical clientId

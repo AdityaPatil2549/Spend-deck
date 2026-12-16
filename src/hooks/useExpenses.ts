@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { query, where, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { expensesColRef } from '@/lib/firebase/firestore';
 import { useStore } from '@/store';
@@ -9,6 +9,7 @@ import type { ExpenseDocument } from '@/types/firestore';
 import { useQueryClient } from '@tanstack/react-query';
 import { getExpensesQueryKey } from '@/hooks/queries/useExpensesQuery';
 import { localDb, toLocalExpense, toExpenseDocument } from '@/lib/db/dexie';
+import { subscribeOutboxSyncCompleted } from '@/lib/sync/outboxWorker';
 import { logger } from '@/lib/telemetry/logger';
 
 /**
@@ -20,8 +21,26 @@ export const useExpensesListener = (householdId: string | null, months: string[]
   const { setExpenses, setExpensesLoading } = useStore();
   const queryClient = useQueryClient();
   const unsubscribesRef = useRef<Unsubscribe[]>([]);
+  const [reconnectTick, setReconnectTick] = useState(0);
   const monthChunks = chunkMonths(months);
   const monthsKey = monthChunks.flat().join(',');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !householdId || householdId === 'guest_demo_household') {
+      return;
+    }
+    const triggerReconnect = () => setReconnectTick((t) => t + 1);
+    window.addEventListener('online', triggerReconnect);
+    const unsubSync = subscribeOutboxSyncCompleted((syncedHousehold) => {
+      if (syncedHousehold === householdId) {
+        triggerReconnect();
+      }
+    });
+    return () => {
+      window.removeEventListener('online', triggerReconnect);
+      unsubSync();
+    };
+  }, [householdId]);
 
   useEffect(() => {
     if (!householdId || !monthsKey) {
@@ -144,7 +163,9 @@ export const useExpensesListener = (householdId: string | null, months: string[]
 
             if (!preserveOfflineCache) {
               const pendingMap = new Map(
-                existingChunkLocal.filter((r) => r.syncStatus === 'pending').map((r) => [r.id, r])
+                existingChunkLocal
+                  .filter((r) => r.syncStatus === 'pending' || r.syncStatus === 'failed')
+                  .map((r) => [r.id, r])
               );
               const remoteIds = new Set(remoteChunkExpenses.map((e) => e.id));
 
@@ -175,7 +196,10 @@ export const useExpensesListener = (householdId: string | null, months: string[]
               .toArray();
 
             allLoadedLocal.sort((a, b) => b.date - a.date);
-            const merged = allLoadedLocal.map(toExpenseDocument);
+            const dedupedLocal = Array.from(
+              new Map(allLoadedLocal.map((item) => [item.id, item])).values()
+            );
+            const merged = dedupedLocal.map(toExpenseDocument);
             settledChunks.add(chunkIndex);
 
             if (!cancelled) {
@@ -214,5 +238,5 @@ export const useExpensesListener = (householdId: string | null, months: string[]
       unsubscribesRef.current.forEach((unsub) => unsub());
       unsubscribesRef.current = [];
     };
-  }, [householdId, monthsKey, setExpenses, setExpensesLoading, queryClient]);
+  }, [householdId, monthsKey, reconnectTick, setExpenses, setExpensesLoading, queryClient]);
 };

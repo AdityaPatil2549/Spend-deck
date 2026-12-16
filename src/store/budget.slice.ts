@@ -5,6 +5,7 @@ import type { BudgetDocument } from '@/types/firestore';
 import type { BudgetState } from '@/types/ui';
 import { BUDGET_WARNING_PERCENT } from '@/config/constants';
 import { addRupees, toPaise } from '@/lib/money';
+import { writeCachedBudget } from '@/lib/budget/cache';
 import { GUEST_HOUSEHOLD_ID, saveGuestWorkspaceSnapshot } from '@/lib/demo/guestData';
 
 export interface BudgetSlice {
@@ -32,8 +33,11 @@ export const createBudgetSlice: StateCreator<AppStore, [], [], BudgetSlice> = (s
 
  setBudget: (budget) => {
   set({ budget });
-  if (get().householdId === GUEST_HOUSEHOLD_ID && budget) {
+  const hid = get().householdId;
+  if (hid === GUEST_HOUSEHOLD_ID && budget) {
    saveGuestWorkspaceSnapshot({ budget });
+  } else if (hid && hid !== GUEST_HOUSEHOLD_ID && budget) {
+   writeCachedBudget(hid, budget.id, budget);
   }
  },
  setBudgetLoading: (isBudgetLoading) => set({ isBudgetLoading }),
@@ -49,6 +53,8 @@ export const createBudgetSlice: StateCreator<AppStore, [], [], BudgetSlice> = (s
  };
  if (state.householdId === GUEST_HOUSEHOLD_ID) {
   saveGuestWorkspaceSnapshot({ budget: nextBudget });
+ } else if (state.householdId) {
+  writeCachedBudget(state.householdId, nextBudget.id, nextBudget);
  }
  return { budget: nextBudget };
  }),
@@ -76,6 +82,8 @@ export const createBudgetSlice: StateCreator<AppStore, [], [], BudgetSlice> = (s
  };
  if (state.householdId === GUEST_HOUSEHOLD_ID) {
  saveGuestWorkspaceSnapshot({ budget: nextBudget });
+ } else if (state.householdId) {
+ writeCachedBudget(state.householdId, targetMonth, nextBudget);
  }
  return { budget: nextBudget };
  }),
@@ -105,6 +113,8 @@ export const createBudgetSlice: StateCreator<AppStore, [], [], BudgetSlice> = (s
  };
  if (state.householdId === GUEST_HOUSEHOLD_ID) {
  saveGuestWorkspaceSnapshot({ budget: nextBudget });
+ } else if (state.householdId) {
+ writeCachedBudget(state.householdId, targetMonth, nextBudget);
  }
  return { budget: nextBudget };
  }),

@@ -5,6 +5,14 @@ import './globals.css';
 import { GlobalProviders } from '@/components/layout/GlobalProviders';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import {
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_DESCRIPTION,
+  getSiteUrl,
+  getGoogleSiteVerification,
+  buildSoftwareApplicationJsonLd,
+} from '@/lib/seo/site';
 
 const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito', display: 'swap', preload: false });
 
@@ -32,15 +40,54 @@ const bungee = Bungee({ weight: '400', subsets: ['latin'], variable: '--font-bun
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap', preload: false });
 const anton = Anton({ weight: '400', subsets: ['latin'], variable: '--font-anton', display: 'swap', preload: false });
 
+const siteUrl = getSiteUrl();
+const googleVerification = getGoogleSiteVerification();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: 'SpendDeck — Personal Expense Tracker',
-    template: '%s | SpendDeck',
+    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    'Track your daily spends in 3 seconds. See your remaining budget headroom instantly. No bank linking required.',
-  keywords: ['expense tracker', 'personal treasury', 'upi expense tracker', 'budget pace', 'pwa', 'offline app'],
-  authors: [{ name: 'SpendDeck' }],
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    'SpendDeck',
+    'expense tracker',
+    'UPI expense tracker',
+    'personal finance app',
+    'monthly budget tracker',
+    'bill splitter',
+    'offline expense tracker PWA',
+  ],
+  authors: [{ name: SITE_NAME }],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    url: siteUrl,
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    locale: 'en_IN',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [
@@ -80,9 +127,15 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = JSON.stringify(buildSoftwareApplicationJsonLd()).replace(/</g, '\\u003c');
+
   return (
     <html lang="en" suppressHydrationWarning className={`${nunito.variable} ${inter.variable} ${outfit.variable} ${workSans.variable} ${comfortaa.variable} ${merriweather.variable} ${fraunces.variable} ${jetbrainsMono.variable} ${orbitron.variable} ${dmSans.variable} ${cinzel.variable} ${spaceGrotesk.variable} ${syne.variable} ${rubik.variable} ${bungee.variable} ${manrope.variable} ${anton.variable}`}>
       <body className="font-sans antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd }}
+        />
         <ThemeProvider 
           attribute="class" 
           defaultTheme="riviera-maritime" 
