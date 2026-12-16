@@ -1,7 +1,7 @@
 import {
  GoogleAuthProvider,
  signInWithPopup,
- signInWithRedirect,
+ signInWithCredential,
  getRedirectResult,
  signInWithEmailAndPassword,
  createUserWithEmailAndPassword,
@@ -37,6 +37,46 @@ export type GoogleSignInResult =
   | { status: 'signed_in'; user: User }
   | { status: 'redirecting' };
 
+const DEFAULT_GOOGLE_OAUTH_CLIENT_ID =
+  '973798570088-3v0t6frvs6b1qarjlejmcrofnjsqtgof.apps.googleusercontent.com';
+const OAUTH_TX_STORAGE_KEY = 'spenddeck_google_oauth_tx';
+const OAUTH_TX_MAX_AGE_MS = 10 * 60_000;
+
+interface StoredOAuthTransaction {
+  state: string;
+  nonce: string;
+  createdAt: number;
+}
+
+function getGoogleOAuthClientId(): string {
+  return process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID?.trim() || DEFAULT_GOOGLE_OAUTH_CLIENT_ID;
+}
+
+function generateOAuthRandomToken(byteLength: number = 24): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(byteLength);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  throw new Error('Secure cryptographic generator unavailable.');
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const jsonStr =
+      typeof atob === 'function'
+        ? atob(padded)
+        : Buffer.from(padded, 'base64').toString('utf8');
+    return JSON.parse(jsonStr) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 async function finalizeGoogleUser(user: User): Promise<User> {
   const googlePhoto = resolveGooglePhotoUrl(user);
   if (googlePhoto && !user.photoURL) {
@@ -50,12 +90,46 @@ async function finalizeGoogleUser(user: User): Promise<User> {
   return user;
 }
 
-function shouldFallbackToRedirect(err: unknown): boolean {
+function shouldFallbackToDirectOAuth(err: unknown): boolean {
   const code = (err as { code?: string } | null)?.code;
   return (
     code === 'auth/popup-blocked' ||
+    code === 'auth/internal-error' ||
+    code === 'auth/web-storage-unsupported' ||
     code === 'auth/operation-not-supported-in-this-environment'
   );
+}
+
+/**
+ * Initiates a direct first-party OAuth 2.0 `id_token` redirect to Google without
+ * loading `apis.google.com/js/api.js` or cross-origin `firebaseapp.com/__/auth/iframe`,
+ * ensuring Google Sign-In works even under strict tracking protection (Zen/Firefox/Brave/uBlock).
+ */
+export function buildDirectGoogleOAuthUrl(origin: string, pathname: string = '/login'): string {
+  const state = generateOAuthRandomToken(24);
+  const nonce = generateOAuthRandomToken(24);
+  const tx: StoredOAuthTransaction = {
+    state,
+    nonce,
+    createdAt: Date.now(),
+  };
+
+  if (typeof window !== 'undefined' && typeof window.sessionStorage !== 'undefined') {
+    window.sessionStorage.setItem(OAUTH_TX_STORAGE_KEY, JSON.stringify(tx));
+  }
+
+  const redirectUri = `${origin.replace(/\/+$/, '')}${pathname}`;
+  const params = new URLSearchParams({
+    client_id: getGoogleOAuthClientId(),
+    redirect_uri: redirectUri,
+    response_type: 'id_token',
+    scope: 'openid email profile',
+    nonce,
+    state,
+    prompt: 'select_account',
+  });
+
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
 /**
@@ -66,7 +140,11 @@ export function formatGoogleAuthError(err: unknown, hostname?: string): string |
   const errorObj = err as { code?: string; message?: string } | null;
   const code = errorObj?.code;
 
-  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    code === 'auth/cancelled-popup-request' ||
+    code === 'auth/oauth-cancelled'
+  ) {
     return null;
   }
   if (code === 'auth/unauthorized-domain') {
@@ -91,6 +169,9 @@ export function formatGoogleAuthError(err: unknown, hostname?: string): string |
   if (code === 'auth/web-storage-unsupported') {
     return 'Browser storage/cookies are blocked. Please enable site data and try again.';
   }
+  if (code === 'auth/internal-error') {
+    return 'Google Sign-In helper script was blocked by your browser. Try disabling strict tracking protection or using Email/Password.';
+  }
 
   return code
     ? `Google sign-in failed (${code}). Please try again.`
@@ -99,7 +180,8 @@ export function formatGoogleAuthError(err: unknown, hostname?: string): string |
 
 /**
  * Sign in with Google OAuth popup (preserving click user activation),
- * falling back to redirect flow if the browser blocks popups or runs in standalone PWA mode.
+ * automatically falling back to first-party OAuth `id_token` redirect + `signInWithCredential`
+ * if popups or `apis.google.com` are blocked by the browser.
  */
 export const signInWithGoogle = async (): Promise<GoogleSignInResult> => {
   try {
@@ -107,11 +189,12 @@ export const signInWithGoogle = async (): Promise<GoogleSignInResult> => {
     const user = await finalizeGoogleUser(result.user);
     return { status: 'signed_in', user };
   } catch (err: unknown) {
-    if (shouldFallbackToRedirect(err)) {
-      logger.warn('[Auth] Popup blocked or unsupported; falling back to Google redirect flow', {
+    if (shouldFallbackToDirectOAuth(err) && typeof window !== 'undefined') {
+      logger.warn('[Auth] Popup or gapi script blocked; falling back to first-party Google OAuth redirect', {
         code: (err as { code?: string })?.code,
       });
-      await signInWithRedirect(auth, googleProvider);
+      const authUrl = buildDirectGoogleOAuthUrl(window.location.origin, '/login');
+      window.location.assign(authUrl);
       return { status: 'redirecting' };
     }
     throw err;
@@ -119,14 +202,82 @@ export const signInWithGoogle = async (): Promise<GoogleSignInResult> => {
 };
 
 /**
- * Completes a pending Google OAuth redirect sign-in on page reload.
+ * Completes a returning Google OAuth redirect sign-in (either first-party `#id_token=...`
+ * callback via `signInWithCredential` or legacy Firebase `getRedirectResult`).
  */
 export const completeGoogleRedirectSignIn = async (): Promise<User | null> => {
-  const result = await getRedirectResult(auth);
-  if (!result?.user) {
-    return null;
+  if (typeof window !== 'undefined') {
+    const rawHash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+    const hashParams = new URLSearchParams(rawHash);
+    const searchParams = new URLSearchParams(window.location.search);
+
+    const oauthError = hashParams.get('error') || searchParams.get('error');
+    const idToken = hashParams.get('id_token');
+    const returnedState = hashParams.get('state');
+
+    if (oauthError || idToken) {
+      // Strip OAuth tokens/errors from address bar immediately
+      window.history.replaceState(null, '', window.location.pathname);
+
+      let storedTx: StoredOAuthTransaction | null = null;
+      try {
+        const rawTx = window.sessionStorage.getItem(OAUTH_TX_STORAGE_KEY);
+        window.sessionStorage.removeItem(OAUTH_TX_STORAGE_KEY);
+        if (rawTx) {
+          storedTx = JSON.parse(rawTx) as StoredOAuthTransaction;
+        }
+      } catch {
+        storedTx = null;
+      }
+
+      if (oauthError) {
+        if (oauthError === 'access_denied') {
+          return null;
+        }
+        throw Object.assign(new Error(`Google OAuth error: ${oauthError}`), {
+          code: `auth/${oauthError}`,
+        });
+      }
+
+      if (
+        !idToken ||
+        !storedTx ||
+        !returnedState ||
+        returnedState !== storedTx.state ||
+        Date.now() - storedTx.createdAt > OAUTH_TX_MAX_AGE_MS
+      ) {
+        throw Object.assign(new Error('Google sign-in state expired or failed verification.'), {
+          code: 'auth/invalid-credential',
+        });
+      }
+
+      const payload = decodeJwtPayload(idToken);
+      if (!payload || payload.nonce !== storedTx.nonce) {
+        throw Object.assign(new Error('Google sign-in nonce mismatch.'), {
+          code: 'auth/invalid-credential',
+        });
+      }
+
+      const credential = GoogleAuthProvider.credential(idToken);
+      const result = await signInWithCredential(auth, credential);
+      return finalizeGoogleUser(result.user);
+    }
   }
-  return finalizeGoogleUser(result.user);
+
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result?.user) {
+      return null;
+    }
+    return finalizeGoogleUser(result.user);
+  } catch (err: unknown) {
+    // Do not surface a false error on clean /login page load if gapi is blocked
+    // when no pending redirect callback exists.
+    if ((err as { code?: string })?.code === 'auth/internal-error') {
+      return null;
+    }
+    throw err;
+  }
 };
 
 /**

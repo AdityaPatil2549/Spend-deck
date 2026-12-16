@@ -56,34 +56,6 @@ export default function LoginPage() {
     setMounted(true);
   }, []);
 
-  // Complete any returning Google OAuth redirect sign-in on mount
-  useEffect(() => {
-    let cancelled = false;
-    completeGoogleRedirectSignIn()
-      .then((redirectUser) => {
-        if (cancelled || !redirectUser) return;
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('spendwise_guest_mode');
-        }
-        addToast({ type: 'success', message: 'Welcome to SpendDeck!' });
-        router.push('/');
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        logger.error('Google redirect sign-in failed', err);
-        const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
-        const message = formatGoogleAuthError(err, hostname);
-        if (message) {
-          setError(message);
-          triggerHapticShake();
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [addToast, router]);
-
   // True theme state across all registered themes (default: Riviera light)
   const isLight = mounted ? isLightTheme(resolvedTheme || theme) : true;
   const isDark = !isLight;
@@ -127,6 +99,46 @@ export default function LoginPage() {
   const [showResetDialog, setShowResetDialog] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | null>(null);
+
+  // Complete any returning Google OAuth redirect sign-in on mount
+  useEffect(() => {
+    let cancelled = false;
+    const hasHashToken =
+      typeof window !== 'undefined' &&
+      (window.location.hash.includes('id_token=') || window.location.hash.includes('error='));
+    if (hasHashToken) {
+      setIsGoogleLoading(true);
+    }
+
+    completeGoogleRedirectSignIn()
+      .then((redirectUser) => {
+        if (cancelled || !redirectUser) return;
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('spendwise_guest_mode');
+        }
+        addToast({ type: 'success', message: 'Welcome to SpendDeck!' });
+        router.push('/');
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        logger.error('Google redirect sign-in failed', err);
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
+        const message = formatGoogleAuthError(err, hostname);
+        if (message) {
+          setError(message);
+          triggerHapticShake();
+        }
+      })
+      .finally(() => {
+        if (!cancelled && hasHashToken) {
+          setIsGoogleLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [addToast, router]);
 
   // Password Strength Meter
   const getPasswordStrength = (pass: string): { score: number; label: string; color: string } => {
